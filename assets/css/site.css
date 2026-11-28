@@ -712,7 +712,7 @@ html.has-cursor .pdp__slide button { cursor: none; }
 .sizes { display: grid; gap: var(--s2); }
 .sizes__head { display: flex; justify-content: space-between; align-items: baseline; }
 .sizes__head .label { color: var(--fg); }
-.sizes__opts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s1); }
+.sizes__opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s1); }
 .sizes__opts.is-shaking { animation: shake 480ms var(--ease); }
 @keyframes shake { 0%, 100% { transform: none; } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
 .size-opt { position: relative; }

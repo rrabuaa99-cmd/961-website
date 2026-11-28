@@ -60,7 +60,7 @@
       views: [{ src: img('front', 1000), set: set('front'), src1500: img('front', 1500), alt: c.alt[0] }, { src: img('back', 1000), set: set('back'), src1500: img('back', 1500), alt: c.alt[1] }]
     };
   }
-  var SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+  var SIZES = ['S', 'M', 'L'];
   var ROUTES = ['index', 'shop', 'hoodie', 't-shirt', 'checkout', 'about', 'size-guide', 'faq', '404'];
 
   /* ------------------------------------------------------------------ utils */
@@ -406,7 +406,7 @@
   function quizCard(p) {
     return '<a class="quiz__card" href="' + p.url + (p.colourKey !== colourKeys(p.id)[0] ? '?colour=' + p.colourKey : '') + '">' +
       '<span class="quiz__card-media tile--' + p.tile + '"><img src="' + p.thumb600 + '" alt="' + esc(p.name) + ' in ' + p.colour.toLowerCase() + '" width="600" height="750" decoding="async"></span>' +
-      '<span class="quiz__card-info"><span class="quiz__card-name">' + esc(p.name) + '</span><span class="quiz__card-price">' + money(p.price) + '</span><span class="small muted">' + p.colour + ' / S to XXL</span><span class="quiz__card-cta">View ' + esc(p.name.replace('+961 ', 'the ').toLowerCase().replace('the ', 'the ')) + ' →</span></span>' +
+      '<span class="quiz__card-info"><span class="quiz__card-name">' + esc(p.name) + '</span><span class="quiz__card-price">' + money(p.price) + '</span><span class="small muted">' + p.colour + ' / S, M, L</span><span class="quiz__card-cta">View ' + esc(p.name.replace('+961 ', 'the ').toLowerCase().replace('the ', 'the ')) + ' →</span></span>' +
     '</a>';
   }
   function renderQuizResult() {
