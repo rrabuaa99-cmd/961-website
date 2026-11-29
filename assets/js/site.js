@@ -28,24 +28,44 @@
     // TEST ONLY: card payments through the Stripe sandbox "+961 official sandbox" (practice mode,
     // no real money). Hidden from customers: it only shows when the checkout is opened with
     // ?cardtest at the end of the address (checkout.html?cardtest), and ?cardtest=off hides it again.
-    // One Stripe payment link per number of hoodies and t-shirts ("hoodies,t-shirts"), each with
-    // the $4 delivery in Lebanon. Bigger orders pay cash or order on WhatsApp.
+    // One Stripe payment link per number of hoodies and t-shirts ("hoodies,t-shirts"), up to 5 of each,
+    // each with the $4 delivery in Lebanon. Bigger orders pay cash or order on WhatsApp.
     stripeTestLinks: {
-      '1,0': 'https://buy.stripe.com/test_eVq4gB0JIf4N3iU5Bv1wY00',
-      '2,0': 'https://buy.stripe.com/test_14AaEZ1NM9Ktg5Ggg91wY01',
-      '3,0': 'https://buy.stripe.com/test_bJecN7aki5ud9Hi9RL1wY02',
       '0,1': 'https://buy.stripe.com/test_6oU28tfEC4q9f1Cgg91wY03',
       '0,2': 'https://buy.stripe.com/test_14AbJ3642f4N1aMgg91wY04',
       '0,3': 'https://buy.stripe.com/test_eVq4gB9gebSB06I1lf1wY05',
+      '0,4': 'https://buy.stripe.com/test_4gMbJ36429Kt3iU6Fz1wY0h',
+      '0,5': 'https://buy.stripe.com/test_eVq4gB9ge9Kt9Hi6Fz1wY0i',
+      '1,0': 'https://buy.stripe.com/test_eVq4gB0JIf4N3iU5Bv1wY00',
       '1,1': 'https://buy.stripe.com/test_3cIaEZgIG09T3iU5Bv1wY06',
       '1,2': 'https://buy.stripe.com/test_4gM7sNfEC8Gp7zafc51wY07',
       '1,3': 'https://buy.stripe.com/test_28E8wRbom09T06I2pj1wY08',
+      '1,4': 'https://buy.stripe.com/test_4gM6oJ3VUe0Jg5G7JD1wY0t',
+      '1,5': 'https://buy.stripe.com/test_dRm8wR0JIf4N5r27JD1wY0w',
+      '2,0': 'https://buy.stripe.com/test_14AaEZ1NM9Ktg5Ggg91wY01',
       '2,1': 'https://buy.stripe.com/test_dRmaEZ786aOxcTud3X1wY09',
       '2,2': 'https://buy.stripe.com/test_8x26oJbom1dX06I7JD1wY0a',
       '2,3': 'https://buy.stripe.com/test_6oUbJ32RQ8Gp06Ifc51wY0b',
+      '2,4': 'https://buy.stripe.com/test_5kQbJ30JI6yh2eQfc51wY0u',
+      '2,5': 'https://buy.stripe.com/test_eVqfZj2RQ1dX9Hi4xr1wY0x',
+      '3,0': 'https://buy.stripe.com/test_bJecN7aki5ud9Hi9RL1wY02',
       '3,1': 'https://buy.stripe.com/test_28E7sNgIG7Cl6v6fc51wY0c',
       '3,2': 'https://buy.stripe.com/test_bJe8wR1NM2i1aLmaVP1wY0d',
-      '3,3': 'https://buy.stripe.com/test_5kQfZj642e0J5r23tn1wY0e'
+      '3,3': 'https://buy.stripe.com/test_5kQfZj642e0J5r23tn1wY0e',
+      '3,4': 'https://buy.stripe.com/test_14A3cxeAyg8RcTu8NH1wY0v',
+      '3,5': 'https://buy.stripe.com/test_eVqdRbgIG6yhg5Gd3X1wY0y',
+      '4,0': 'https://buy.stripe.com/test_7sYcN74ZY5ud6v68NH1wY0f',
+      '4,1': 'https://buy.stripe.com/test_9B600l9ge5ud9Hi7JD1wY0j',
+      '4,2': 'https://buy.stripe.com/test_6oU00l2RQ7Cl1aMfc51wY0k',
+      '4,3': 'https://buy.stripe.com/test_8x2aEZaki2i15r23tn1wY0l',
+      '4,4': 'https://buy.stripe.com/test_eVqaEZaki4q9cTu3tn1wY0m',
+      '4,5': 'https://buy.stripe.com/test_5kQ3cx4ZYg8R1aM8NH1wY0n',
+      '5,0': 'https://buy.stripe.com/test_28E8wR3VU4q9bPq2pj1wY0g',
+      '5,1': 'https://buy.stripe.com/test_aFa8wR0JI7Cl4mY0hb1wY0o',
+      '5,2': 'https://buy.stripe.com/test_4gM6oJgIG3m5dXy3tn1wY0p',
+      '5,3': 'https://buy.stripe.com/test_3cI4gB642e0J06Ie811wY0q',
+      '5,4': 'https://buy.stripe.com/test_8x228t7867Cl4mY4xr1wY0r',
+      '5,5': 'https://buy.stripe.com/test_dRm7sN6429Ktg5GbZT1wY0s'
     }
   };
 
@@ -1246,9 +1266,7 @@
     function statusFor(o) {
       if (o.intl) return 'Nothing charged yet. Send the shipping quote and how to pay';
       if (o.payment === 'cod') return 'Cash on delivery, collect ' + money(o.total);
-      if (o.payment === 'card' && o.cardLink) return o.cardLinkPaid
-        ? 'Card (Stripe' + (CARD_TEST ? ' TEST' : '') + '), the customer finished paying ' + money(o.total) + ' on Stripe. Check the payment in Stripe' + (CARD_TEST ? ' (sandbox)' : '') + ' for order ' + o.ref + (o.sessionId ? ', session ' + o.sessionId : '') + ' before you ship'
-        : 'Card (Stripe' + (CARD_TEST ? ' TEST' : '') + '), NOT PAID YET. The customer was sent to Stripe to pay ' + money(o.total) + '. Ship only after Stripe shows a payment for order ' + o.ref;
+      if (o.payment === 'card' && o.cardLink) return 'Card (Stripe' + (testPay(o) ? ' TEST' : '') + '), PAID ' + money(o.total) + ' on Stripe. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.sessionId ? ', session ' + o.sessionId : '');
       if (o.payment === 'card') return (o.cardPaid ? 'Card (Stripe), PAID ' + money(o.total) : 'Card (Stripe), check this payment in your Stripe dashboard before you ship') + (o.sessionId ? '. Stripe session ' + o.sessionId : '');
       return o.payLabel;
     }
@@ -1323,6 +1341,7 @@
       var o = collect();
       if (paysByCard()) { if (cardLinks) startCardLink(o); else startCard(o); return; }
       var kind = o.intl ? 'intl' : o.payment;
+      clearPending();
       if (EMBEDDED) { showConfirmation(o, kind, { preview: true }); return; }
       if (!CONFIG.web3formsKey) { showNotice('Online orders are not switched on yet. Send this order on WhatsApp and we will confirm it there.', o); return; }
       setSending(true);
@@ -1361,19 +1380,35 @@
 
     // card payment on a Stripe payment link: the order email goes first (marked NOT PAID YET),
     // then the customer pays on Stripe, which sends them back here to finish
-    function startCardLink(o) {
+    // a Stripe test payment has a session number starting cs_test_; without one, go by the saved order or this visit
+    function testPay(o) { return o.sessionId ? /^cs_test_/.test(o.sessionId) : !!(o.test || CARD_TEST); }
+    function cardCounts(items) {
       var h = 0, t = 0;
-      o.items.forEach(function (i) { if (i.id === 'hoodie') h += i.qty; else if (i.id === 'tshirt') t += i.qty; });
-      var link = CONFIG.stripeTestLinks[h + ',' + t];
-      if (!link) { showNotice('Card payment works for up to 3 hoodies and 3 t-shirts per order. Choose cash on delivery, or send this order on WhatsApp.', o); return; }
-      o.cardLink = true;
-      var url = link + '?client_reference_id=' + encodeURIComponent(o.ref) + (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email) ? '&prefilled_email=' + encodeURIComponent(o.email) : '');
-      try { sessionStorage.setItem('961-card-pending', JSON.stringify(o)); } catch (e) { /* the return page then shows Stripe's own receipt only */ }
-      setSending(true, 'Opening Stripe');
-      var go = function () { location.href = url; };
-      if (!CONFIG.web3formsKey) { go(); return; }
-      sendOrder(o, statusFor(o), 'New +961 order ' + o.ref + ': ' + money(o.total) + ', card payment pending' + (CARD_TEST ? ' (Stripe test)' : '')).then(go, go);
+      items.forEach(function (i) { if (i.id === 'hoodie') h += i.qty; else if (i.id === 'tshirt') t += i.qty; });
+      return h + ',' + t;
     }
+    function startCardLink(o) {
+      var link = CONFIG.stripeTestLinks[cardCounts(o.items)];
+      if (!link) { showNotice('Card payment works for up to 5 hoodies and 5 t-shirts per order. Choose cash on delivery, or send this order on WhatsApp.', o); return; }
+      o.cardLink = true;
+      o.test = CARD_TEST;
+      o.savedAt = Date.now();
+      var url = link + '?client_reference_id=' + encodeURIComponent(o.ref) + (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email) ? '&prefilled_email=' + encodeURIComponent(o.email) : '');
+      // the order waits in this browser; the email goes out only after Stripe sends the customer back paid
+      var saved = JSON.stringify(o);
+      try { sessionStorage.setItem(PENDING, saved); } catch (e) { /* ignore */ }
+      try { localStorage.setItem(PENDING, saved); } catch (e) { /* ignore */ }
+      setSending(true, 'Opening Stripe');
+      location.href = url;
+    }
+
+    var PENDING = '961-card-pending';
+    function clearPending() {
+      try { sessionStorage.removeItem(PENDING); } catch (e) { /* ignore */ }
+      try { localStorage.removeItem(PENDING); } catch (e) { /* ignore */ }
+    }
+    // pressing Back on the Stripe page can bring this page back exactly as it was: unlock the button
+    window.addEventListener('pageshow', function (e) { if (e.persisted && sending) setSending(false); }, sig);
 
     function startCard(o) {
       if (EMBEDDED || !CONFIG.stripePublishableKey) {
@@ -1435,22 +1470,33 @@
 
     function showConfirmation(o, kind, opts) {
       var node = $('#confirm-template', co).content.cloneNode(true);
-      var first = o.name.split(/\s+/)[0];
+      var first = (o.name || '').split(/\s+/)[0];
       var copy = {
         cod: ['Thank you, ' + first + '.', 'We have your order. We will call you on ' + o.phone + ' to arrange delivery, and you pay ' + money(o.total) + ' in cash when it arrives.'],
         card: ['Thank you, ' + first + '.', 'Your card payment of ' + money(o.total) + ' went through and your order is confirmed. We will call you on ' + o.phone + ' to arrange delivery.'],
         intl: ['Thank you, ' + first + '.', 'We have your order. Nothing has been charged. We will contact you on ' + o.phone + ' with the shipping cost to ' + o.dest + ' and how to pay.'],
-        cardlink: ['Thank you, ' + first + '.', 'Your ' + (CARD_TEST ? 'test ' : '') + 'card payment of ' + money(o.total) + ' went through on Stripe and your order is confirmed.' + (CARD_TEST ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
+        cardlink: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + 'card payment of ' + money(o.total) + ' went through on Stripe and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
+        cardlinkUnknown: ['Thank you.', 'Your ' + (testPay(o) ? 'test ' : '') + 'card payment went through on Stripe.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will contact you to arrange delivery. If you do not hear from us within a day, message us on WhatsApp.'],
         whatsapp: ['Thank you, ' + first + '.', 'Your order is ready in WhatsApp. Press send to confirm it, and we will reply with your delivery details.']
       }[kind] || ['Thank you, ' + first + '.', 'We have your order.'];
       $('[data-confirm-title]', node).textContent = copy[0];
       $('[data-confirm-text]', node).textContent = copy[1];
-      $('[data-confirm-ref]', node).textContent = o.ref;
-      $('[data-confirm-help]', node).href = waLink('Hi +961, I have a question about order ' + o.ref + '.');
+      $('[data-confirm-ref]', node).textContent = o.ref || '';
+      if (!o.ref) $('[data-confirm-ref]', node).parentNode.hidden = true;
+      $('[data-confirm-help]', node).href = waLink(o.ref ? 'Hi +961, I have a question about order ' + o.ref + '.' : 'Hi +961, I paid by card on your website and have a question about my order.');
       if ((kind === 'card' || kind === 'cardlink') && o.mailFailed) {
         var t = $('[data-confirm-txn]', node);
-        t.textContent = 'Keep your order number. If you do not hear from us within a day, message us on WhatsApp.';
+        t.textContent = kind === 'cardlink'
+          ? 'Your payment went through, but your order details did not reach us. Tap the button below to send them on WhatsApp.'
+          : 'Keep your order number. If you do not hear from us within a day, message us on WhatsApp.';
         t.hidden = false;
+        if (kind === 'cardlink') {
+          var wb = $('[data-confirm-wa]', node);
+          wb.href = waLink(waMessage(o) + '\nPaid by card on Stripe' + (o.sessionId ? ' (' + o.sessionId + ')' : '') + '.');
+          $('.btn__label', wb).lastChild.textContent = 'Send my order on WhatsApp';
+          wb.hidden = false;
+          $('[data-confirm-shop]', node).classList.add('btn--outline');
+        }
       }
       if (kind === 'whatsapp') {
         var waBtn = $('[data-confirm-wa]', node);
@@ -1481,17 +1527,24 @@
     var back = null;
     try { back = new URLSearchParams(location.search); } catch (e) { back = null; }
     if (back && back.get('card') === 'paid') {
-      var pending = null;
-      try { pending = JSON.parse(sessionStorage.getItem('961-card-pending') || 'null'); sessionStorage.removeItem('961-card-pending'); } catch (e) { pending = null; }
+      var read = function (store) { try { return JSON.parse(store.getItem(PENDING) || 'null'); } catch (e) { return null; } };
+      var pending = read(sessionStorage) || read(localStorage);
+      clearPending();
       try { history.replaceState(history.state, '', location.pathname); } catch (e) { /* ignore */ }
-      if (pending && pending.ref && pending.name) {
-        var sid = back.get('session_id') || '';
+      // ignore an order saved more than a day ago (an old, unfinished attempt)
+      if (pending && !(pending.ref && pending.name && pending.items && Date.now() - (pending.savedAt || 0) < 864e5)) pending = null;
+      var sid = back.get('session_id') || '';
+      sid = /^cs_(test|live)_[A-Za-z0-9]+$/.test(sid) ? sid : '';
+      if (pending) {
         pending.cardLink = true;
-        pending.cardLinkPaid = true;
-        pending.sessionId = /^cs_(test|live)_[A-Za-z0-9]+$/.test(sid) ? sid : '';
+        pending.sessionId = sid;
         var finish = function () { showConfirmation(pending, 'cardlink'); };
+        setSending(true, 'Confirming payment');
         if (!CONFIG.web3formsKey) { pending.mailFailed = true; finish(); }
-        else sendOrder(pending, statusFor(pending), 'Card payment finished: +961 order ' + pending.ref + ', ' + money(pending.total) + (CARD_TEST ? ' (Stripe test)' : '')).then(finish, function () { pending.mailFailed = true; finish(); });
+        else sendOrder(pending, statusFor(pending), 'New +961 order ' + pending.ref + ': ' + money(pending.total) + ', paid by card' + (testPay(pending) ? ' (Stripe test)' : '')).then(finish, function () { pending.mailFailed = true; finish(); });
+      } else {
+        // paid, but this browser does not have the order (another phone or browser): thank them, do not charge again
+        showConfirmation({ ref: '', name: '', phone: '', total: 0, sessionId: sid }, 'cardlinkUnknown');
       }
     }
   }
