@@ -31,18 +31,22 @@
       id: 'hoodie', name: '+961 Hoodie', price: 19, url: 'hoodie.html', short: 'Hoodie',
       colours: {
         black: { label: 'Black', img: 'hoodie', tile: 'light',
-          alt: ['+961 Hoodie in black, front view with the white +961 logo on the chest', '+961 Hoodie in black, back view with a large white +961 logo across the back'],
-          desc: 'A black hoodie with the +961 logo in white on the chest and large across the back. Relaxed through the body, made for every day.',
-          print: 'The +961 logo printed in white on the chest and across the back' }
+          alt: ['+961 Hoodie in black, front view with a small white +961 print on the chest', '+961 Hoodie in black, back view with a large white +961 print across the back'],
+          desc: 'A black hoodie with +961 printed small on the chest and large across the back. Relaxed through the body, made for every day.',
+          print: '+961 printed in white on the chest and across the back' }
       }
     },
     tshirt: {
       id: 'tshirt', name: '+961 T-Shirt', price: 13, url: 't-shirt.html', short: 'T-Shirt',
       colours: {
         white: { label: 'White', img: 'tshirt', tile: 'dark',
-          alt: ['+961 T-Shirt in white, front view with the black +961 logo on the chest', '+961 T-Shirt in white, back view with a large black +961 logo across the back'],
-          desc: 'A white t-shirt with the +961 logo in black on the chest and large across the back. Crew neck, short sleeves, an easy everyday fit.',
-          print: 'The +961 logo printed in black on the chest and across the back' }
+          alt: ['+961 T-Shirt in white, front view with a small black +961 print on the chest', '+961 T-Shirt in white, back view with a large black +961 print across the back'],
+          desc: 'A white t-shirt with +961 printed small on the chest and large across the back. Crew neck, short sleeves, an easy everyday fit.',
+          print: '+961 printed in black on the chest and across the back' },
+        black: { label: 'Black', img: 'tshirt-black', tile: 'light',
+          alt: ['+961 T-Shirt in black, front view with a small white +961 print on the chest', '+961 T-Shirt in black, back view, plain'],
+          desc: 'A black t-shirt with +961 printed small in white on the chest and a clean back. Crew neck, short sleeves, an easy everyday fit.',
+          print: '+961 printed in white on the chest, plain back' }
       }
     }
   };
@@ -135,8 +139,7 @@
       var v = [];
       try { v = JSON.parse(store.get('961-cart') || '[]'); } catch (e) { v = []; }
       this.items = Array.isArray(v) ? v.filter(function (i) {
-        // a colour or size that is no longer sold is taken out (no colour saved at all means the default colour)
-        return i && PRODUCTS[i.id] && SIZES.indexOf(i.size) > -1 && i.qty > 0 && (!i.colour || PRODUCTS[i.id].colours[i.colour]);
+        return i && PRODUCTS[i.id] && SIZES.indexOf(i.size) > -1 && i.qty > 0;
       }).map(function (i) { return { id: i.id, colour: validColour(i.id, i.colour), size: i.size, qty: Math.min(99, Math.max(1, i.qty | 0)) }; }) : [];
       var merged = [];
       this.items.forEach(function (i) {
@@ -369,7 +372,7 @@
   ];
   var QUIZ_TRAITS = {
     hoodie: { sleeves: 'long', fabric: 'heavy', colour: 'black', season: 'cool', hood: 'yes', pocket: 'yes', place: 'mountain', feel: 'cosy' },
-    tshirt: { sleeves: 'short', fabric: 'light', colour: 'white', season: 'warm', hood: 'no', pocket: 'no', place: 'coast', feel: 'light' }
+    tshirt: { sleeves: 'short', fabric: 'light', colour: ['white', 'black'], season: 'warm', hood: 'no', pocket: 'no', place: 'coast', feel: 'light' }
   };
   var quizEl = $('#quiz'), quizBody = quizEl ? $('[data-quiz-body]', quizEl) : null, quiz = null, lastQuizSet = '';
   function shuffle(list) {
@@ -753,7 +756,9 @@
   function initFooterMotion() {
     var logo = $('.footer__logo');
     if (!logo || !G || !ST || logo.dataset.splitDone) return;
-    logo.innerHTML = '<span class="split-char" aria-hidden="true"><span class="split-char__in">' + logo.innerHTML + '</span></span>';
+    logo.innerHTML = Array.prototype.map.call(logo.textContent.trim(), function (c) {
+      return '<span class="split-char" aria-hidden="true"><span class="split-char__in">' + esc(c) + '</span></span>';
+    }).join('');
     logo.dataset.splitDone = '1';
     var chars = $$('.split-char__in', logo);
     G.set(chars, { yPercent: 110 });
@@ -837,7 +842,7 @@
     $$('[data-statement]', scope).forEach(function (el) {
       var sec = el.closest('section');
       G.fromTo(el, { xPercent: -14, scale: 0.86 }, { xPercent: 12, scale: 1.08, ease: 'none', scrollTrigger: { trigger: sec, start: 'top bottom', end: 'bottom top', scrub: true } });
-      if (lite || el.querySelector('svg')) return;
+      if (lite) return;
       if (!el.dataset.chars) {
         el.innerHTML = Array.prototype.map.call(el.textContent.trim(), function (c) { return '<span class="st-ch">' + esc(c) + '</span>'; }).join('');
         el.dataset.chars = '1';
