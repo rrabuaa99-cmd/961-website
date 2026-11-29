@@ -23,7 +23,30 @@
     // Until it is set, the card option is hidden at checkout.
     stripePublishableKey: '',
     stripeCheckoutUrl: '/api/create-checkout',
-    stripeStatusUrl: '/api/checkout-status'
+    stripeStatusUrl: '/api/checkout-status',
+
+    // TEST ONLY: card payments through the Stripe sandbox "+961 official sandbox" (practice mode,
+    // no real money). Hidden from customers: it only shows when the checkout is opened with
+    // ?cardtest at the end of the address (checkout.html?cardtest), and ?cardtest=off hides it again.
+    // One Stripe payment link per number of hoodies and t-shirts ("hoodies,t-shirts"), each with
+    // the $4 delivery in Lebanon. Bigger orders pay cash or order on WhatsApp.
+    stripeTestLinks: {
+      '1,0': 'https://buy.stripe.com/test_eVq4gB0JIf4N3iU5Bv1wY00',
+      '2,0': 'https://buy.stripe.com/test_14AaEZ1NM9Ktg5Ggg91wY01',
+      '3,0': 'https://buy.stripe.com/test_bJecN7aki5ud9Hi9RL1wY02',
+      '0,1': 'https://buy.stripe.com/test_6oU28tfEC4q9f1Cgg91wY03',
+      '0,2': 'https://buy.stripe.com/test_14AbJ3642f4N1aMgg91wY04',
+      '0,3': 'https://buy.stripe.com/test_eVq4gB9gebSB06I1lf1wY05',
+      '1,1': 'https://buy.stripe.com/test_3cIaEZgIG09T3iU5Bv1wY06',
+      '1,2': 'https://buy.stripe.com/test_4gM7sNfEC8Gp7zafc51wY07',
+      '1,3': 'https://buy.stripe.com/test_28E8wRbom09T06I2pj1wY08',
+      '2,1': 'https://buy.stripe.com/test_dRmaEZ786aOxcTud3X1wY09',
+      '2,2': 'https://buy.stripe.com/test_8x26oJbom1dX06I7JD1wY0a',
+      '2,3': 'https://buy.stripe.com/test_6oUbJ32RQ8Gp06Ifc51wY0b',
+      '3,1': 'https://buy.stripe.com/test_28E7sNgIG7Cl6v6fc51wY0c',
+      '3,2': 'https://buy.stripe.com/test_bJe8wR1NM2i1aLmaVP1wY0d',
+      '3,3': 'https://buy.stripe.com/test_5kQfZj642e0J5r23tn1wY0e'
+    }
   };
 
   // Each product lists its colours. The first colour is the default.
@@ -51,6 +74,14 @@
       }
     }
   };
+  var CARD_TEST = (function () {
+    try {
+      var q = new URLSearchParams(location.search).get('cardtest');
+      if (q === 'off') sessionStorage.removeItem('961-cardtest');
+      else if (q !== null) sessionStorage.setItem('961-cardtest', '1');
+      return sessionStorage.getItem('961-cardtest') === '1';
+    } catch (e) { return false; }
+  })();
   function colourKeys(id) { return Object.keys(PRODUCTS[id].colours); }
   function validColour(id, c) { return PRODUCTS[id].colours[c] ? c : colourKeys(id)[0]; }
   // One product in one colour, with everything the page needs to show it
@@ -1042,7 +1073,13 @@
     var notice = $('[data-send-notice]', co), waAlt = $('[data-wa-order]', co);
     var dest = 'lebanon', sending = false, lastOrder = null;
     var cardInput = $('#pay-card', co), quoteInput = $('#pay-quote', co);
-    var cardOn = !!CONFIG.stripePublishableKey;
+    var cardLinks = !CONFIG.stripePublishableKey && CARD_TEST && !EMBEDDED && !!CONFIG.stripeTestLinks;
+    var cardOn = !!CONFIG.stripePublishableKey || cardLinks;
+    if (cardLinks && cardInput) {
+      var cl = cardInput.closest('.choice');
+      $('.choice__title', cl).textContent = 'Debit or credit card (test)';
+      $('.choice__text', cl).textContent = 'Test mode: no real money is taken. On the Stripe page, pay with card 4242 4242 4242 4242, any future date and any 3 digits.';
+    }
     function showPaymentChoices() {
       var abroad = dest !== 'lebanon';
       $('#pay-cod', co).closest('.choice').hidden = abroad;
@@ -1086,7 +1123,7 @@
     // the button and note under the form follow the payment method
     var NOTES = {
       cod: 'You pay in cash when your order arrives. We call you to arrange delivery.',
-      card: 'Next, enter your Visa or Mastercard details in the secure card form. Your order is confirmed as soon as the payment goes through.',
+      card: CARD_TEST && !CONFIG.stripePublishableKey ? "Next, you go to Stripe's secure page to pay. Your order is confirmed as soon as the payment goes through." : 'Next, enter your Visa or Mastercard details in the secure card form. Your order is confirmed as soon as the payment goes through.',
       intl: 'Nothing is charged now. We contact you with the shipping cost and how to pay.'
     };
     function submitLabel() { return paysByCard() ? 'Continue to payment' : 'Place order'; }
@@ -1214,6 +1251,9 @@
     function statusFor(o) {
       if (o.intl) return 'Nothing charged yet. Send the shipping quote and how to pay';
       if (o.payment === 'cod') return 'Cash on delivery, collect ' + money(o.total);
+      if (o.payment === 'card' && o.cardLink) return o.cardLinkPaid
+        ? 'Card (Stripe' + (CARD_TEST ? ' TEST' : '') + '), the customer finished paying ' + money(o.total) + ' on Stripe. Check the payment in Stripe' + (CARD_TEST ? ' (sandbox)' : '') + ' for order ' + o.ref + (o.sessionId ? ', session ' + o.sessionId : '') + ' before you ship'
+        : 'Card (Stripe' + (CARD_TEST ? ' TEST' : '') + '), NOT PAID YET. The customer was sent to Stripe to pay ' + money(o.total) + '. Ship only after Stripe shows a payment for order ' + o.ref;
       if (o.payment === 'card') return (o.cardPaid ? 'Card (Stripe), PAID ' + money(o.total) : 'Card (Stripe), check this payment in your Stripe dashboard before you ship') + (o.sessionId ? '. Stripe session ' + o.sessionId : '');
       return o.payLabel;
     }
@@ -1286,7 +1326,7 @@
       notice.hidden = true;
       if (!check()) return;
       var o = collect();
-      if (paysByCard()) { startCard(o); return; }
+      if (paysByCard()) { if (cardLinks) startCardLink(o); else startCard(o); return; }
       var kind = o.intl ? 'intl' : o.payment;
       if (EMBEDDED) { showConfirmation(o, kind, { preview: true }); return; }
       if (!CONFIG.web3formsKey) { showNotice('Online orders are not switched on yet. Send this order on WhatsApp and we will confirm it there.', o); return; }
@@ -1323,6 +1363,22 @@
       lockForm(false);
     }
     $('[data-card-edit]', co).addEventListener('click', function () { resetCard(); field('fullname').focus(); }, sig);
+
+    // card payment on a Stripe payment link: the order email goes first (marked NOT PAID YET),
+    // then the customer pays on Stripe, which sends them back here to finish
+    function startCardLink(o) {
+      var h = 0, t = 0;
+      o.items.forEach(function (i) { if (i.id === 'hoodie') h += i.qty; else if (i.id === 'tshirt') t += i.qty; });
+      var link = CONFIG.stripeTestLinks[h + ',' + t];
+      if (!link) { showNotice('Card payment works for up to 3 hoodies and 3 t-shirts per order. Choose cash on delivery, or send this order on WhatsApp.', o); return; }
+      o.cardLink = true;
+      var url = link + '?client_reference_id=' + encodeURIComponent(o.ref) + (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email) ? '&prefilled_email=' + encodeURIComponent(o.email) : '');
+      try { sessionStorage.setItem('961-card-pending', JSON.stringify(o)); } catch (e) { /* the return page then shows Stripe's own receipt only */ }
+      setSending(true, 'Opening Stripe');
+      var go = function () { location.href = url; };
+      if (!CONFIG.web3formsKey) { go(); return; }
+      sendOrder(o, statusFor(o), 'New +961 order ' + o.ref + ': ' + money(o.total) + ', card payment pending' + (CARD_TEST ? ' (Stripe test)' : '')).then(go, go);
+    }
 
     function startCard(o) {
       if (EMBEDDED || !CONFIG.stripePublishableKey) {
@@ -1389,13 +1445,14 @@
         cod: ['Thank you, ' + first + '.', 'We have your order. We will call you on ' + o.phone + ' to arrange delivery, and you pay ' + money(o.total) + ' in cash when it arrives.'],
         card: ['Thank you, ' + first + '.', 'Your card payment of ' + money(o.total) + ' went through and your order is confirmed. We will call you on ' + o.phone + ' to arrange delivery.'],
         intl: ['Thank you, ' + first + '.', 'We have your order. Nothing has been charged. We will contact you on ' + o.phone + ' with the shipping cost to ' + o.dest + ' and how to pay.'],
+        cardlink: ['Thank you, ' + first + '.', 'Your ' + (CARD_TEST ? 'test ' : '') + 'card payment of ' + money(o.total) + ' went through on Stripe and your order is confirmed.' + (CARD_TEST ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
         whatsapp: ['Thank you, ' + first + '.', 'Your order is ready in WhatsApp. Press send to confirm it, and we will reply with your delivery details.']
       }[kind] || ['Thank you, ' + first + '.', 'We have your order.'];
       $('[data-confirm-title]', node).textContent = copy[0];
       $('[data-confirm-text]', node).textContent = copy[1];
       $('[data-confirm-ref]', node).textContent = o.ref;
       $('[data-confirm-help]', node).href = waLink('Hi +961, I have a question about order ' + o.ref + '.');
-      if (kind === 'card' && o.mailFailed) {
+      if ((kind === 'card' || kind === 'cardlink') && o.mailFailed) {
         var t = $('[data-confirm-txn]', node);
         t.textContent = 'Keep your order number. If you do not hear from us within a day, message us on WhatsApp.';
         t.hidden = false;
@@ -1424,6 +1481,24 @@
       else swap();
     }
     updateSubmit();
+
+    // back from Stripe after paying on a payment link: email that the payment finished, then confirm
+    var back = null;
+    try { back = new URLSearchParams(location.search); } catch (e) { back = null; }
+    if (back && back.get('card') === 'paid') {
+      var pending = null;
+      try { pending = JSON.parse(sessionStorage.getItem('961-card-pending') || 'null'); sessionStorage.removeItem('961-card-pending'); } catch (e) { pending = null; }
+      try { history.replaceState(history.state, '', location.pathname); } catch (e) { /* ignore */ }
+      if (pending && pending.ref && pending.name) {
+        var sid = back.get('session_id') || '';
+        pending.cardLink = true;
+        pending.cardLinkPaid = true;
+        pending.sessionId = /^cs_(test|live)_[A-Za-z0-9]+$/.test(sid) ? sid : '';
+        var finish = function () { showConfirmation(pending, 'cardlink'); };
+        if (!CONFIG.web3formsKey) { pending.mailFailed = true; finish(); }
+        else sendOrder(pending, statusFor(pending), 'Card payment finished: +961 order ' + pending.ref + ', ' + money(pending.total) + (CARD_TEST ? ' (Stripe test)' : '')).then(finish, function () { pending.mailFailed = true; finish(); });
+      }
+    }
   }
 
   /* home: reviews and customer photos appear only once real content is added in content.js */
