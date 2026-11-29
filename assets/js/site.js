@@ -30,7 +30,7 @@
     hoodie: {
       id: 'hoodie', name: '+961 Hoodie', price: 19, url: 'hoodie.html', short: 'Hoodie',
       colours: {
-        black: { label: 'Black', img: 'hoodie-astro', tile: 'light',
+        black: { label: 'Black', img: 'hoodie', tile: 'light',
           alt: ['+961 Hoodie in black, front view with a white astronaut and +961 on the chest', '+961 Hoodie in black, back view with a large white astronaut and +961 across the back'],
           desc: 'A black hoodie with a white astronaut and +961 on the chest, and the same print large across the back. Relaxed through the body, made for every day.',
           print: 'An astronaut and +961 printed in white on the chest and across the back' }
