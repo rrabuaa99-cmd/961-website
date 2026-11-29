@@ -1293,3 +1293,8 @@ html.has-bag .co__empty { display: none; }
 .modal .diagram--tshirt { max-width: 260px; }
 .guide { margin-top: var(--s4); }
 .modal__foot { margin-top: var(--s3); }
+
+/* Visa and Mastercard logos next to the card payment choice */
+.choice__title--logos { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.pay-logos { display: inline-flex; gap: 6px; }
+.pay-logo { display: block; width: 38px; height: 24px; flex: none; }

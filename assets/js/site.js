@@ -1075,11 +1075,6 @@
     var cardInput = $('#pay-card', co), quoteInput = $('#pay-quote', co);
     var cardLinks = !CONFIG.stripePublishableKey && CARD_TEST && !EMBEDDED && !!CONFIG.stripeTestLinks;
     var cardOn = !!CONFIG.stripePublishableKey || cardLinks;
-    if (cardLinks && cardInput) {
-      var cl = cardInput.closest('.choice');
-      $('.choice__title', cl).textContent = 'Debit or credit card (test)';
-      $('.choice__text', cl).textContent = 'Test mode: no real money is taken. On the Stripe page, pay with card 4242 4242 4242 4242, any future date and any 3 digits.';
-    }
     function showPaymentChoices() {
       var abroad = dest !== 'lebanon';
       $('#pay-cod', co).closest('.choice').hidden = abroad;
