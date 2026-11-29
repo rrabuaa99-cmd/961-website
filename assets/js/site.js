@@ -22,7 +22,8 @@
     // PUBLISHABLE key (pk_live_...) here. The SECRET key goes in Netlify, never here.
     // Until it is set, the card option is hidden at checkout.
     stripePublishableKey: '',
-    stripeCheckoutUrl: '/api/create-checkout'
+    stripeCheckoutUrl: '/api/create-checkout',
+    stripeStatusUrl: '/api/checkout-status'
   };
 
   // Each product lists its colours. The first colour is the default.
@@ -1213,7 +1214,7 @@
     function statusFor(o) {
       if (o.intl) return 'Nothing charged yet. Send the shipping quote and how to pay';
       if (o.payment === 'cod') return 'Cash on delivery, collect ' + money(o.total);
-      if (o.payment === 'card') return 'Card (Stripe), PAID ' + money(o.total) + (o.sessionId ? '. Stripe session ' + o.sessionId : '');
+      if (o.payment === 'card') return (o.cardPaid ? 'Card (Stripe), PAID ' + money(o.total) : 'Card (Stripe), check this payment in your Stripe dashboard before you ship') + (o.sessionId ? '. Stripe session ' + o.sessionId : '');
       return o.payLabel;
     }
     function sendOrder(o, status, subject) {
@@ -1364,11 +1365,21 @@
       });
     }
 
+    // Stripe says the form is done; ask Stripe (through our server) whether the money really arrived
+    function checkPaid(o) {
+      if (!o.sessionId) return Promise.resolve(false);
+      return fetch(CONFIG.stripeStatusUrl + '?session_id=' + encodeURIComponent(o.sessionId), { headers: { Accept: 'application/json' }, cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : {}; })
+        .then(function (j) { return j.status === 'complete' && j.paymentStatus === 'paid'; }, function () { return false; });
+    }
     function onCardComplete() {
       var o = cardOrder;
       var done = function () { showConfirmation(o, 'card'); };
-      if (!CONFIG.web3formsKey) { o.mailFailed = true; done(); return; }
-      sendOrder(o, statusFor(o)).then(done, function () { o.mailFailed = true; done(); });
+      checkPaid(o).then(function (paid) {
+        o.cardPaid = paid;
+        if (!CONFIG.web3formsKey) { o.mailFailed = true; done(); return; }
+        sendOrder(o, statusFor(o)).then(done, function () { o.mailFailed = true; done(); });
+      });
     }
 
     function showConfirmation(o, kind, opts) {

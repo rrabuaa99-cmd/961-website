@@ -45,7 +45,7 @@ The access key is `web3formsKey` in `assets/js/site.js`. It is linked to your Gm
 
 **2. Card payments (Stripe: Visa and Mastercard)**
 
-Card payments need a small piece of server code, `netlify/functions/create-checkout.mjs`, because the Stripe secret key must never be in the website files. It runs on Netlify for free.
+Card payments need two small pieces of server code, because the Stripe secret key must never be in the website files: `netlify/functions/create-checkout.mjs` starts the payment, and `netlify/functions/checkout-status.mjs` asks Stripe whether it really went through before the order email says PAID. Both run on Netlify for free. Customers can pay by card, and by Apple Pay, Google Pay or Link when those are turned on in Stripe (Dashboard > Settings > Payment methods).
 
 You need:
 - A Stripe account. Stripe only accepts businesses registered in its supported countries, and I couldn't find Lebanon on that list. Check stripe.com/global. If Lebanon isn't there, the account has to belong to a business registered in a supported country, such as the UAE.

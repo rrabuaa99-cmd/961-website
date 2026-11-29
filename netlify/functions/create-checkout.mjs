@@ -32,7 +32,8 @@ export default async (req) => {
   params.append('mode', 'payment');
   params.append('ui_mode', 'embedded_page');
   params.append('redirect_on_completion', 'never');
-  params.append('allowed_payment_method_types[]', 'card');
+  // No payment method list: Stripe shows cards plus Apple Pay, Google Pay and Link
+  // (whatever is turned on in Dashboard > Settings > Payment methods).
   params.append('client_reference_id', ref);
 
   items.forEach((item, n) => {
