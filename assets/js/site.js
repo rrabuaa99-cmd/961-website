@@ -25,6 +25,11 @@
     stripeCheckoutUrl: '/api/create-checkout',
     stripeStatusUrl: '/api/checkout-status',
 
+    // Show the sandbox card option to EVERY visitor, not only with ?cardtest. It is still TEST MODE:
+    // no real money moves, real cards are declined on Stripe's page, and your order email is marked TEST.
+    // Set this to false to hide it from customers again.
+    stripeTestLinksPublic: true,
+
     // TEST ONLY: card payments through the Stripe sandbox "+961 official sandbox" (practice mode,
     // no real money). Hidden from customers: it only shows when the checkout is opened with
     // ?cardtest at the end of the address (checkout.html?cardtest), and ?cardtest=off hides it again.
@@ -1093,8 +1098,13 @@
     var notice = $('[data-send-notice]', co), waAlt = $('[data-wa-order]', co);
     var dest = 'lebanon', sending = false, lastOrder = null;
     var cardInput = $('#pay-card', co), quoteInput = $('#pay-quote', co);
-    var cardLinks = !CONFIG.stripePublishableKey && CARD_TEST && !EMBEDDED && !!CONFIG.stripeTestLinks;
+    var cardLinks = !CONFIG.stripePublishableKey && (CARD_TEST || CONFIG.stripeTestLinksPublic) && !EMBEDDED && !!CONFIG.stripeTestLinks;
     var cardOn = !!CONFIG.stripePublishableKey || cardLinks;
+    // real customers now see this, so say plainly it is in test mode and no money is taken yet
+    if (cardLinks && cardInput) {
+      var cardChoice = cardInput.closest('.choice'), cardText = $('.choice__text', cardChoice);
+      if (cardText) cardText.textContent = 'Pay securely on Stripe. Card payments are in test mode right now, so your card is not charged yet — for a real order, choose cash on delivery or WhatsApp.';
+    }
     function showPaymentChoices() {
       var abroad = dest !== 'lebanon';
       $('#pay-cod', co).closest('.choice').hidden = abroad;
