@@ -92,6 +92,6 @@ Page changes animate smoothly when the site runs on a real host. If you open the
 ## Libraries
 
 - GSAP 3.12.5 with ScrollTrigger (animations) and Lenis 1.1.13 (smooth scrolling), loaded from public CDNs.
-- Fonts: EB Garamond and Inter from Google Fonts.
+- Fonts: Archivo (headings) and Inter (text). The site serves them itself from `assets/fonts/`.
 
 If a library fails to load, the site still works with all content visible. Visitors who turn on "reduce motion" on their device get the site without animations.
