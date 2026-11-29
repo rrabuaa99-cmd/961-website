@@ -595,6 +595,7 @@ html.has-cursor input, html.has-cursor textarea { cursor: text; }
 .stock { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px 6px 8px; background: var(--fg); color: var(--bg); border-radius: var(--radius); font-family: var(--sans); font-size: 12px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; line-height: 1; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .stock .icon { width: 14px; height: 14px; stroke-width: 1.5; }
 .card .stock { margin-bottom: -4px; }
+.stock[hidden] { display: none; }
 @media (min-width: 768px) {
   .card__view { display: inline; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; opacity: 0; transform: translateX(-8px); transition: opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease); }
   .card__link:hover .card__view { opacity: 1; transform: none; }
