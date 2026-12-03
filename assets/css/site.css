@@ -1311,3 +1311,7 @@ html.has-bag .co__empty { display: none; }
 .btn:active, .icon-btn:active, .fab:active, .qty button:active, .size-opt label:active, .colour-opt label:active,
 .link:hover .icon, .link--arrow-up:hover .icon { transform: none !important; }
 .btn.is-loading::after { display: none !important; }
+
+/* ---------- no animations anywhere: everything shows and changes instantly ---------- */
+*, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+.intro, .curtain, .progress { display: none !important; }  /* no intro, no page curtain, no scroll bar that grows */

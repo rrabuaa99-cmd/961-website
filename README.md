@@ -17,7 +17,7 @@ A complete static website for +961. It needs no server code or database: upload 
 | `404.html` | Page not found |
 
 - `assets/css/site.css` holds all styles.
-- `assets/js/site.js` runs the cart, WhatsApp ordering, checkout and animations.
+- `assets/js/site.js` runs the cart, WhatsApp ordering and checkout.
 - `assets/js/content.js` holds your reviews and customer photos.
 - `assets/img/` holds the product photos, link-preview images and icons.
 
@@ -87,11 +87,9 @@ The home page has a reviews section and a customer photo section. Both stay hidd
 2. Connect your domain.
 3. Once the site is live, make the link previews work everywhere: in each HTML file, change the `og:image` path from `assets/img/og-home.jpg` to the full address, for example `https://yourdomain.com/assets/img/og-home.jpg`. WhatsApp and Instagram need the full address to show the preview image.
 
-Page changes animate smoothly when the site runs on a real host. If you open the files straight from your computer, links still work but load as normal pages.
+The site has no animations: pages, menus and pop-ups open instantly. If you open the files straight from your computer, links still work but load as normal pages.
 
 ## Libraries
 
-- GSAP 3.12.5 with ScrollTrigger (animations) and Lenis 1.1.13 (smooth scrolling), loaded from public CDNs.
-- Fonts: EB Garamond and Inter from Google Fonts.
-
-If a library fails to load, the site still works with all content visible. Visitors who turn on "reduce motion" on their device get the site without animations.
+- No animation libraries are loaded (the site has no animations).
+- Fonts: EB Garamond and Inter, served from `assets/fonts/`.

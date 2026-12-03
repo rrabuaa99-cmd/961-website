@@ -135,7 +135,7 @@
     set: function (k, v, s) { try { (s ? sessionStorage : localStorage).setItem(k, v); } catch (e) { /* storage unavailable */ } },
     del: function (k, s) { try { (s ? sessionStorage : localStorage).removeItem(k); } catch (e) { /* storage unavailable */ } }
   };
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduce = true;  // no animations anywhere on the site: content shows straight away, pages change instantly
   var G = (!reduce && window.gsap) ? window.gsap : null;
   var ST = G && window.ScrollTrigger ? window.ScrollTrigger : null;
   if (ST) G.registerPlugin(ST);
