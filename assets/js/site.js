@@ -661,9 +661,10 @@
     fab.href = waLink(p ? 'Hi +961, I have a question about the ' + p.waName + '.' : 'Hi +961, I have a question.');
   }
 
-  /* ------------------------------------------------------------------ custom cursor */
+  /* ------------------------------------------------------------------ custom cursor (switched off: the normal mouse pointer is used) */
+  var CUSTOM_CURSOR = false;
   var cursor = $('.cursor'), cursorLabel = $('.cursor__label');
-  if (cursor && G && finePointer) {
+  if (CUSTOM_CURSOR && cursor && G && finePointer) {
     root.classList.add('has-cursor');
     var xTo = G.quickTo(cursor, 'x', { duration: 0.35, ease: 'power3' });
     var yTo = G.quickTo(cursor, 'y', { duration: 0.35, ease: 'power3' });
@@ -699,8 +700,8 @@
     if (lenis) lenis.on('scroll', function () { if (!cPending) { cPending = true; requestAnimationFrame(checkUnder); } });
   }
 
-  /* ------------------------------------------------------------------ magnetic buttons (mouse only) */
-  if (G && finePointer && !lite) {
+  /* ------------------------------------------------------------------ magnetic logo (switched off: nothing follows the mouse) */
+  if (false && G && finePointer && !lite) {
     var MAG = '.logo, .footer__logo';  // buttons do not move
     var magEl = null;
     var magnet = function (el) {
