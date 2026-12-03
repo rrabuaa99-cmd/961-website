@@ -1109,6 +1109,8 @@
       var abroad = dest !== 'lebanon';
       $('#pay-cod', co).closest('.choice').hidden = abroad;
       if (cardInput) cardInput.closest('.choice').hidden = abroad || !cardOn;
+      var suyoolInput = $('#pay-suyool', co);
+      if (suyoolInput) suyoolInput.closest('.choice').hidden = abroad;
       quoteInput.closest('.choice').hidden = !abroad;
       var current = form.querySelector('input[name="payment"]:checked');
       if (abroad) quoteInput.checked = true;
@@ -1148,7 +1150,8 @@
     // the button and note under the form follow the payment method
     var NOTES = {
       cod: 'You pay in cash when your order arrives. We call you to arrange delivery.',
-      card: CARD_TEST && !CONFIG.stripePublishableKey ? "Next, you go to Stripe's secure page to pay. Your order is confirmed as soon as the payment goes through." : 'Next, enter your Visa or Mastercard details in the secure card form. Your order is confirmed as soon as the payment goes through.',
+      suyool: 'After you place your order, send the total from your Suyool app to +961 3 179 666 and write your order number in the note. We ship as soon as it arrives.',
+      card: !CONFIG.stripePublishableKey ? "Next, you go to Stripe's secure page to pay. Your order is confirmed as soon as the payment goes through." : 'Next, enter your Visa or Mastercard details in the secure card form. Your order is confirmed as soon as the payment goes through.',
       intl: 'Nothing is charged now. We contact you with the shipping cost and how to pay.'
     };
     function submitLabel() { return paysByCard() ? 'Continue to payment' : 'Place order'; }
@@ -1275,6 +1278,7 @@
     }
     function statusFor(o) {
       if (o.intl) return 'Nothing charged yet. Send the shipping quote and how to pay';
+      if (o.payment === 'suyool') return 'Suyool, NOT PAID YET. The customer will send ' + money(o.total) + ' to your Suyool (+961 3 179 666) with order number ' + o.ref + ' in the note. Check your Suyool app before you ship';
       if (o.payment === 'cod') return 'Cash on delivery, collect ' + money(o.total);
       if (o.payment === 'card' && o.cardLink) return 'Card (Stripe' + (testPay(o) ? ' TEST' : '') + '), PAID ' + money(o.total) + ' on Stripe. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.sessionId ? ', session ' + o.sessionId : '');
       if (o.payment === 'card') return (o.cardPaid ? 'Card (Stripe), PAID ' + money(o.total) : 'Card (Stripe), check this payment in your Stripe dashboard before you ship') + (o.sessionId ? '. Stripe session ' + o.sessionId : '');
@@ -1355,7 +1359,7 @@
       if (EMBEDDED) { showConfirmation(o, kind, { preview: true }); return; }
       if (!CONFIG.web3formsKey) { showNotice('Online orders are not switched on yet. Send this order on WhatsApp and we will confirm it there.', o); return; }
       setSending(true);
-      sendOrder(o, statusFor(o)).then(function () { showConfirmation(o, kind); }, function (err) {
+      sendOrder(o, statusFor(o), o.payment === 'suyool' && !o.intl ? 'New +961 order ' + o.ref + ': ' + money(o.total) + ', Suyool (waiting for payment)' : undefined).then(function () { showConfirmation(o, kind); }, function (err) {
         setSending(false);
         if (window.console) console.warn('Order email failed:', err && err.message);
         showNotice('We could not send your order. Check your connection and try again, or send it on WhatsApp instead.', o);
@@ -1484,6 +1488,7 @@
       var copy = {
         cod: ['Thank you, ' + first + '.', 'We have your order. We will call you on ' + o.phone + ' to arrange delivery, and you pay ' + money(o.total) + ' in cash when it arrives.'],
         card: ['Thank you, ' + first + '.', 'Your card payment of ' + money(o.total) + ' went through and your order is confirmed. We will call you on ' + o.phone + ' to arrange delivery.'],
+        suyool: ['Almost done, ' + first + '.', 'Your order is saved. Now open your Suyool app and send ' + money(o.total) + ' to +961 3 179 666, with your order number ' + o.ref + ' in the note. We ship as soon as the money arrives, and we will call you on ' + o.phone + ' to arrange delivery.'],
         intl: ['Thank you, ' + first + '.', 'We have your order. Nothing has been charged. We will contact you on ' + o.phone + ' with the shipping cost to ' + o.dest + ' and how to pay.'],
         cardlink: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + 'card payment of ' + money(o.total) + ' went through on Stripe and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
         cardlinkUnknown: ['Thank you.', 'Your ' + (testPay(o) ? 'test ' : '') + 'card payment went through on Stripe.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will contact you to arrange delivery. If you do not hear from us within a day, message us on WhatsApp.'],
@@ -1507,6 +1512,16 @@
           wb.hidden = false;
           $('[data-confirm-shop]', node).classList.add('btn--outline');
         }
+      }
+      if (kind === 'suyool') {
+        var st = $('[data-confirm-txn]', node);
+        st.innerHTML = 'Suyool number: <strong>+961 3 179 666</strong> &middot; Amount: <strong>' + esc(money(o.total)) + '</strong> &middot; Note: <strong>' + esc(o.ref) + '</strong> <button class="text-link small" type="button" data-copy-suyool>Copy number</button>';
+        st.hidden = false;
+        var cb = $('[data-copy-suyool]', st);
+        cb.addEventListener('click', function () {
+          var done = function () { cb.textContent = 'Copied'; setTimeout(function () { cb.textContent = 'Copy number'; }, 1800); };
+          try { navigator.clipboard.writeText('+9613179666').then(done, done); } catch (e) { done(); }
+        });
       }
       if (kind === 'whatsapp') {
         var waBtn = $('[data-confirm-wa]', node);
