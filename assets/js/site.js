@@ -278,9 +278,7 @@
     });
   }
 
-  function bounceCart() {
-    $$('.cart-btn').forEach(function (b) { b.classList.remove('is-bouncing'); void b.offsetWidth; b.classList.add('is-bouncing'); });
-  }
+  function bounceCart() { /* the bag icon no longer bounces */ }
   // A copy of the product photo flies from the page into the bag icon.
   function flyToBag(from) {
     var target = $('.header .cart-btn');
@@ -703,7 +701,7 @@
 
   /* ------------------------------------------------------------------ magnetic buttons (mouse only) */
   if (G && finePointer && !lite) {
-    var MAG = '.btn:not(.btn--block), .fab, .icon-btn, .logo, .footer__logo';
+    var MAG = '.logo, .footer__logo';  // buttons do not move
     var magEl = null;
     var magnet = function (el) {
       if (!el._mag) {
@@ -1039,8 +1037,7 @@
     buy.addEventListener('click', function () {
       if (!need()) return;
       Cart.ensure(id, colour, size);
-      morph(buy); bounceCart();
-      setTimeout(function () { go(parseHref('checkout.html')); }, reduce ? 0 : 700);
+      go(parseHref('checkout.html'));
     }, sig);
     add.addEventListener('click', function () {
       if (!need()) return;

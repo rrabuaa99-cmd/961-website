@@ -1298,3 +1298,16 @@ html.has-bag .co__empty { display: none; }
 .choice__title--logos { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
 .pay-logos { display: inline-flex; gap: 6px; }
 .pay-logo { display: block; width: 38px; height: 24px; flex: none; }
+
+/* ---------- no button animations: buttons change instantly and never move ---------- */
+.btn, .btn::before, .btn::after, .btn__label, .btn__done,
+.icon-btn, .icon-btn .icon, .fab, .cart-btn .icon, .qty button,
+.size-opt label, .size-opt label::before, .colour-opt label, .choice label,
+.tab, .tab::after, .link, .link::after, .link .icon, .text-link,
+.buy__add, .buy__add .icon, .buy__add-icon {
+  transition: none !important;
+  animation: none !important;
+}
+.btn:active, .icon-btn:active, .fab:active, .qty button:active, .size-opt label:active, .colour-opt label:active,
+.link:hover .icon, .link--arrow-up:hover .icon { transform: none !important; }
+.btn.is-loading::after { display: none !important; }
