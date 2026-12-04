@@ -70,6 +70,7 @@ You didn't give me some business details, so the site uses realistic placeholder
 | What | Where |
 | --- | --- |
 | Delivery fee: $4 in Lebanon | `assets/js/site.js` (`deliveryLebanon`) and `netlify/functions/lib/catalog.mjs` (`DELIVERY_LEBANON_CENTS`), plus the text on Shop, product pages, FAQ and Checkout |
+| Free delivery in Lebanon on orders over $99 | `assets/js/site.js` (`freeDeliveryOver`) and `netlify/functions/lib/catalog.mjs` (`FREE_DELIVERY_OVER_CENTS`), plus the text in the home page ticker, Shop, product pages and FAQ. The bag shows how much is left to get it. Card payments for these orders need Stripe links without the delivery line in `stripeTestLinksFreeDelivery`; until then the card option is hidden for them |
 | Delivery time: 2 to 4 working days | Shop, product pages (Delivery), FAQ |
 | Exchange policy: 7 days, unworn, $4 exchange fee, 48 hours for damaged items | Product pages (Exchanges), Shop, FAQ |
 | Size measurements | Size Guide page and the size guide pop-up (the `MEASURE` table) |

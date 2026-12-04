@@ -8,6 +8,7 @@ export const PRODUCTS = {
 export const SIZES = ['S', 'M', 'L'];
 export const COLOURS = { hoodie: { black: 'Black' }, tshirt: { white: 'White', black: 'Black' } };
 export const DELIVERY_LEBANON_CENTS = 400; // PLACEHOLDER: keep equal to deliveryLebanon in assets/js/site.js
+export const FREE_DELIVERY_OVER_CENTS = 9900; // orders over this get free delivery; keep equal to freeDeliveryOver in assets/js/site.js
 
 export function cleanItems(raw) {
   return (Array.isArray(raw) ? raw : [])

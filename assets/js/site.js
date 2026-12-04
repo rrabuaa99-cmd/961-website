@@ -13,6 +13,7 @@
     phoneDisplay: '+961 3 179 666',
     instagram: 'https://www.instagram.com/961o.fficial/',
     deliveryLebanon: 4,                  // PLACEHOLDER: delivery fee in USD inside Lebanon
+    freeDeliveryOver: 99,                // orders over this amount (USD, before delivery) get free delivery in Lebanon
 
     // Every order is emailed to your Gmail inbox through Web3Forms (free).
     // This access key is linked to that inbox. It is public by design.
@@ -34,6 +35,9 @@
     // ?cardtest at the end of the address (checkout.html?cardtest), and ?cardtest=off hides it again.
     // One Stripe payment link per number of hoodies and t-shirts ("hoodies,t-shirts"), up to 5 of each,
     // each with the $4 delivery in Lebanon. Bigger orders pay cash or order on WhatsApp.
+    // Orders over freeDeliveryOver use stripeTestLinksFreeDelivery below instead (same keys, no delivery line).
+    // Until a bag has a link, the card option is hidden for that bag and the customer pays cash or orders on WhatsApp.
+    stripeTestLinksFreeDelivery: {},
     stripeTestLinks: {
       '0,1': 'https://buy.stripe.com/test_6oU28tfEC4q9f1Cgg91wY03',
       '0,2': 'https://buy.stripe.com/test_14AbJ3642f4N1aMgg91wY04',
@@ -128,6 +132,14 @@
   function $(s, c) { return (c || doc).querySelector(s); }
   function $$(s, c) { return Array.prototype.slice.call((c || doc).querySelectorAll(s)); }
   function money(n) { return '$' + n; }
+  // free delivery in Lebanon on orders over CONFIG.freeDeliveryOver
+  function freeDelivery(sub) { return sub > CONFIG.freeDeliveryOver; }
+  function deliveryFee(sub) { return freeDelivery(sub) ? 0 : CONFIG.deliveryLebanon; }
+  function feeText(f) { return f === 0 ? 'Free' : money(f); }
+  function freeDeliveryGap(sub) { return Math.floor(CONFIG.freeDeliveryOver - sub) + 1; }  // dollars to add to go over
+  function freeDeliveryLine(sub) {
+    return freeDelivery(sub) ? 'Your order gets free delivery in Lebanon.' : 'Add ' + money(freeDeliveryGap(sub)) + ' more for free delivery in Lebanon.';
+  }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function waLink(text) { return 'https://wa.me/' + CONFIG.whatsapp + (text ? '?text=' + encodeURIComponent(text) : ''); }
   var store = {
@@ -222,7 +234,7 @@
       var p = pv(i.id, i.colour);
       return '- ' + p.waName + ', size ' + i.size + ', quantity ' + i.qty + ': ' + money(p.price * i.qty);
     });
-    return "Hi +961, I'd like to order:\n" + lines.join('\n') + '\nTotal: ' + money(Cart.subtotal()) + ' (delivery not included)';
+    return "Hi +961, I'd like to order:\n" + lines.join('\n') + '\nTotal: ' + money(Cart.subtotal()) + (freeDelivery(Cart.subtotal()) ? ' (free delivery in Lebanon)' : ' (delivery not included)');
   }
 
   var cartEl = $('#cart');
@@ -261,6 +273,10 @@
         '</div></li>';
     }).join('');
     $('[data-cart-subtotal]', cartEl).textContent = money(Cart.subtotal());
+    var freeText = $('[data-free-del-text]', cartEl), freeBar = $('[data-free-del-bar]', cartEl);
+    if (freeText) freeText.textContent = freeDeliveryLine(Cart.subtotal());
+    if (freeBar) freeBar.style.width = Math.min(100, Cart.subtotal() / (CONFIG.freeDeliveryOver + 1) * 100) + '%';
+    $$('[data-free-del]', cartEl).forEach(function (el) { el.classList.toggle('is-free', freeDelivery(Cart.subtotal())); });
     var wa = $('[data-cart-wa]', cartEl);
     if (wa) wa.href = waLink(n ? cartMessage() : "Hi +961, I'd like to place an order.");
   }
@@ -1100,14 +1116,14 @@
     function showPaymentChoices() {
       var abroad = dest !== 'lebanon';
       $('#pay-cod', co).closest('.choice').hidden = abroad;
-      if (cardInput) cardInput.closest('.choice').hidden = abroad || !cardOn;
+      if (cardInput) cardInput.closest('.choice').hidden = abroad || !cardOn || (cardLinks && !cardLinkFor(Cart.items));
       quoteInput.closest('.choice').hidden = !abroad;
       var current = form.querySelector('input[name="payment"]:checked');
       if (abroad) quoteInput.checked = true;
       else if (!current || current.closest('.choice').hidden) $('#pay-cod', co).checked = true;
     }
 
-    function fee() { return dest === 'lebanon' ? CONFIG.deliveryLebanon : null; }
+    function fee() { return dest === 'lebanon' ? deliveryFee(Cart.subtotal()) : null; }
     function render() {
       if (!doc.contains(layout)) return;
       var n = Cart.count();
@@ -1121,7 +1137,9 @@
       }).join('');
       var f = fee();
       $('[data-co-subtotal]', co).textContent = money(Cart.subtotal());
-      $('[data-co-delivery]', co).textContent = f === null ? 'Quoted after you order' : money(f);
+      $('[data-co-delivery]', co).textContent = f === null ? 'Quoted after you order' : feeText(f);
+      var freeNote = $('[data-co-free-note]', co);
+      if (freeNote) { freeNote.hidden = f !== CONFIG.deliveryLebanon; freeNote.textContent = freeDeliveryLine(Cart.subtotal()); }
       $('[data-co-total]', co).textContent = money(Cart.subtotal() + (f || 0));
       $('[data-co-total-note]', co).hidden = f !== null;
       $$('[data-co-count]', co).forEach(function (el) { el.textContent = n + (n === 1 ? ' item' : ' items'); });
@@ -1129,6 +1147,7 @@
     render();
     doc.addEventListener('961:cart', function () {
       render();
+      if (Cart.count()) { showPaymentChoices(); updateSubmit(); }
       if (cardCheckout && doc.contains(form) && Cart.count()) { resetCard(); cardNote('Your bag changed. Continue to payment again.'); }
     }, sig);
 
@@ -1251,7 +1270,7 @@
         'Order: ' + o.ref,
         itemLines(o).map(function (l) { return '- ' + l; }).join('\n'),
         'Subtotal: ' + money(o.subtotal),
-        'Delivery: ' + (o.fee === null ? 'to be confirmed' : money(o.fee)),
+        'Delivery: ' + (o.fee === null ? 'to be confirmed' : feeText(o.fee)),
         'Total: ' + totalText(o), '',
         'Name: ' + o.name,
         'Phone: ' + o.phone,
@@ -1289,7 +1308,7 @@
           return i.qty + ' x ' + p.name + ' (' + p.colour + ', size ' + i.size + '): ' + money(p.price * i.qty);
         }).join(' | '),
         'Subtotal': money(o.subtotal),
-        'Delivery fee': o.fee === null ? 'To be quoted (outside Lebanon)' : money(o.fee),
+        'Delivery fee': o.fee === null ? 'To be quoted (outside Lebanon)' : o.fee === 0 ? 'Free (order over ' + money(CONFIG.freeDeliveryOver) + ')' : money(o.fee),
         'Total': totalText(o),
         'Full name': o.name,
         'Phone number': o.phone,
@@ -1389,9 +1408,15 @@
       items.forEach(function (i) { if (i.id === 'hoodie') h += i.qty; else if (i.id === 'tshirt') t += i.qty; });
       return h + ',' + t;
     }
+    function cardLinkFor(items) {
+      var sub = 0;
+      items.forEach(function (i) { sub += pv(i.id, i.colour).price * i.qty; });
+      var links = freeDelivery(sub) ? CONFIG.stripeTestLinksFreeDelivery : CONFIG.stripeTestLinks;
+      return (links && links[cardCounts(items)]) || '';
+    }
     function startCardLink(o) {
-      var link = CONFIG.stripeTestLinks[cardCounts(o.items)];
-      if (!link) { showNotice('Card payment works for up to 5 hoodies and 5 t-shirts per order. Choose cash on delivery, or send this order on WhatsApp.', o); return; }
+      var link = cardLinkFor(o.items);
+      if (!link) { showNotice('Card payment is not available for this order. Choose cash on delivery, or send this order on WhatsApp.', o); return; }
       o.cardLink = true;
       o.test = CARD_TEST;
       o.savedAt = Date.now();

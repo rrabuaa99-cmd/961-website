@@ -1315,3 +1315,9 @@ html.has-bag .co__empty { display: none; }
 /* ---------- no animations anywhere: everything shows and changes instantly ---------- */
 *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 .intro, .curtain, .progress { display: none !important; }  /* no intro, no page curtain, no scroll bar that grows */
+
+/* ---------- free delivery over $99: a line and a thin bar in the bag ---------- */
+.free-del { display: grid; gap: var(--s1); }
+.free-del p { margin: 0; }
+.free-del__bar { height: 3px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.free-del__bar span { display: block; height: 100%; width: 0; background: var(--fg); border-radius: inherit; }
