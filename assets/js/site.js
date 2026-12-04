@@ -25,9 +25,9 @@
     stripeCheckoutUrl: '/api/create-checkout',
     stripeStatusUrl: '/api/checkout-status',
 
-    // true shows the sandbox card option to EVERY visitor. It is TEST MODE (no real money moves),
-    // so it is off: customers see cash on delivery only. You can still try it with ?cardtest.
-    stripeTestLinksPublic: false,
+    // true shows the card option (Stripe sandbox, test mode) to EVERY visitor. false hides it again
+    // (you can still try it with ?cardtest). Stripe's page says "Test mode", and your order email says TEST.
+    stripeTestLinksPublic: true,
 
     // TEST ONLY: card payments through the Stripe sandbox "+961 official sandbox" (practice mode,
     // no real money). Hidden from customers: it only shows when the checkout is opened with
@@ -1097,11 +1097,6 @@
     var cardInput = $('#pay-card', co), quoteInput = $('#pay-quote', co);
     var cardLinks = !CONFIG.stripePublishableKey && (CARD_TEST || CONFIG.stripeTestLinksPublic) && !EMBEDDED && !!CONFIG.stripeTestLinks;
     var cardOn = !!CONFIG.stripePublishableKey || cardLinks;
-    // real customers now see this, so say plainly it is in test mode and no money is taken yet
-    if (cardLinks && cardInput) {
-      var cardChoice = cardInput.closest('.choice'), cardText = $('.choice__text', cardChoice);
-      if (cardText) cardText.textContent = 'Pay securely on Stripe. Card payments are in test mode right now, so your card is not charged yet — for a real order, choose cash on delivery or WhatsApp.';
-    }
     function showPaymentChoices() {
       var abroad = dest !== 'lebanon';
       $('#pay-cod', co).closest('.choice').hidden = abroad;
@@ -1145,7 +1140,7 @@
     // the button and note under the form follow the payment method
     var NOTES = {
       cod: 'You pay in cash when your order arrives. We call you to arrange delivery.',
-      card: CARD_TEST && !CONFIG.stripePublishableKey ? "Next, you go to Stripe's secure page to pay. Your order is confirmed as soon as the payment goes through." : 'Next, enter your Visa or Mastercard details in the secure card form. Your order is confirmed as soon as the payment goes through.',
+      card: !CONFIG.stripePublishableKey ? "Next, you go to Stripe's secure page to pay. Your order is confirmed as soon as the payment goes through." : 'Next, enter your Visa or Mastercard details in the secure card form. Your order is confirmed as soon as the payment goes through.',
       intl: 'Nothing is charged now. We contact you with the shipping cost and how to pay.'
     };
     function submitLabel() { return paysByCard() ? 'Continue to payment' : 'Place order'; }
