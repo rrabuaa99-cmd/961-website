@@ -1400,7 +1400,7 @@
       var saved = JSON.stringify(o);
       try { sessionStorage.setItem(PENDING, saved); } catch (e) { /* ignore */ }
       try { localStorage.setItem(PENDING, saved); } catch (e) { /* ignore */ }
-      setSending(true, 'Opening Stripe');
+      setSending(true, 'Opening checkout');
       location.href = url;
     }
 
