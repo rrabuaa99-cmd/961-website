@@ -1321,3 +1321,6 @@ html.has-bag .co__empty { display: none; }
 .free-del p { margin: 0; }
 .free-del__bar { height: 3px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .free-del__bar span { display: block; height: 100%; width: 0; background: var(--fg); border-radius: inherit; }
+
+/* the dollar bill next to Cash on delivery is longer than the card logos, like real money */
+.pay-logo--bill { width: 52px; }
