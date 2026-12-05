@@ -1324,3 +1324,23 @@ html.has-bag .co__empty { display: none; }
 
 /* the dollar bill next to Cash on delivery is longer than the card logos, like real money */
 .pay-logo--bill { width: 52px; }
+
+/* ---------- a normal website: nothing changes while scrolling ---------- */
+/* top bar: solid and the same size all the time */
+.header .header__bg { opacity: 1 !important; transform: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.header .header__inner, .header .logo { transform: none !important; }
+.header[data-theme="light"] { --hbg: #FFFFFF; }
+.header[data-theme="dark"] { --hbg: #0A0A0A; }
+.progress, .scroll-cue { display: none !important; }
+/* home page info strip: still, wrapped and fully readable on every screen */
+.ticker__viewport { padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px)); }
+.ticker__track { width: auto; transform: none !important; will-change: auto; }
+.ticker__set { flex: 1 1 auto; flex-wrap: wrap; justify-content: center; gap: 6px clamp(20px, 3vw, 48px); }
+.ticker__item { white-space: normal; text-align: center; padding-inline: 0; font-size: clamp(20px, 2.4vw, 34px); }
+.ticker__sep { display: none; }
+
+/* WhatsApp in the top bar, next to the bag: a small green square, like the WhatsApp app icon */
+.header-wa::before { content: ""; position: absolute; inset: 9px; border-radius: var(--radius); background: var(--wa); }
+.header-wa .icon { position: relative; width: 20px; height: 20px; color: var(--black); }
+@media (hover: hover) { .header-wa:hover::before { background: #1EBE5A; } }
+.fab { display: none !important; }

@@ -607,34 +607,32 @@
   /* ------------------------------------------------------------------ header, progress, floating button */
   var header = $('#header'), progressBar = $('.progress span'), fab = $('.fab');
   var themed = [], ticking = false;
-  function collectThemed() { themed = $$('main > [data-theme], main > * > [data-theme].section, .footer'); avoidEls = $$('[data-fab-avoid]'); }
+  // The top bar keeps one look per page: its colour comes from the section at the very top of the page
+  // (worked out when the page opens, not while scrolling), and it never shrinks or changes as you scroll.
+  var pageTheme = 'light';
+  function collectThemed() {
+    themed = $$('main > [data-theme], main > * > [data-theme].section, .footer'); avoidEls = $$('[data-fab-avoid]');
+    pageTheme = 'light';
+    var probe = header ? header.offsetHeight / 2 : 32;
+    for (var i = 0; i < themed.length; i++) {
+      var r = themed[i].getBoundingClientRect(), top = r.top + (window.scrollY || 0);
+      if (top <= probe && top + r.height > probe) pageTheme = themed[i].getAttribute('data-theme') || pageTheme;
+    }
+  }
   function updateChrome() {
     ticking = false;
-    var y = window.scrollY || root.scrollTop || 0;
-    var vh = window.innerHeight;
     if (header) {
-      header.classList.toggle('is-scrolled', y > 24);
-      var theme = 'light';
-      if (root.classList.contains('menu-open')) theme = 'dark';
-      else {
-        var probe = header.offsetHeight / 2;
-        for (var i = 0; i < themed.length; i++) {
-          var r = themed[i].getBoundingClientRect();
-          if (r.top <= probe && r.bottom > probe) theme = themed[i].getAttribute('data-theme') || theme;
-        }
-      }
+      var theme = root.classList.contains('menu-open') ? 'dark' : pageTheme;
       if (header.getAttribute('data-theme') !== theme) header.setAttribute('data-theme', theme);
     }
-    if (progressBar) {
-      var max = root.scrollHeight - vh;
-      progressBar.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, y / max) : 0) + ')';
-    }
-    if (fab) checkFab(vh);
+    if (fab) checkFab();
   }
-  // The floating button checks what sits under it at most every 120 ms, plus once
-  // when scrolling stops, instead of on every frame.
-  var fabLast = 0, fabTimer = null, avoidEls = [];
+  // The WhatsApp button stays put: always shown, except while the menu or bag is open and on checkout
+  // (the checkout form has its own WhatsApp option). It does not hide or appear while scrolling.
+  var avoidEls = [];
+  var FAB_STILL = true;
   function checkFab(vh) {
+    if (FAB_STILL) { fab.classList.toggle('is-hidden', layers.length > 0 || mainEl.getAttribute('data-template') === 'checkout'); return; }
     clearTimeout(fabTimer);
     if (layers.length) { fab.classList.add('is-hidden'); return; }
     var now = Date.now();
@@ -666,15 +664,16 @@
       fab.classList.toggle('is-hidden', hide);
     }
   }
+  var fabLast = 0, fabTimer = null;
   function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(updateChrome); } }
-  if (lenis) lenis.on('scroll', onScroll);
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll);
+  // nothing on the page reacts to scrolling; only a change of window size rechecks the top bar
+  window.addEventListener('resize', function () { collectThemed(); onScroll(); });
 
+  // the WhatsApp icon in the top bar starts a message about the product you are looking at
   function setFabMessage(route) {
-    if (!fab) return;
     var p = route === 'hoodie' ? pv('hoodie') : route === 't-shirt' ? pv('tshirt') : null;
-    fab.href = waLink(p ? 'Hi +961, I have a question about the ' + p.waName + '.' : 'Hi +961, I have a question.');
+    var href = waLink(p ? 'Hi +961, I have a question about the ' + p.waName + '.' : 'Hi +961, I have a question.');
+    $$('[data-wa-quick]').forEach(function (a) { a.href = href; });
   }
 
   /* ------------------------------------------------------------------ custom cursor (switched off: the normal mouse pointer is used) */

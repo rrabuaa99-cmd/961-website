@@ -88,7 +88,7 @@ The home page has a reviews section and a customer photo section. Both stay hidd
 2. Connect your domain.
 3. Once the site is live, make the link previews work everywhere: in each HTML file, change the `og:image` path from `assets/img/og-home.jpg` to the full address, for example `https://yourdomain.com/assets/img/og-home.jpg`. WhatsApp and Instagram need the full address to show the preview image.
 
-The site has no animations: pages, menus and pop-ups open instantly. If you open the files straight from your computer, links still work but load as normal pages.
+The site has no animations and nothing reacts to scrolling: pages, menus and pop-ups open instantly, the top bar stays the same, and the WhatsApp shortcut sits in the top bar next to the bag. If you open the files straight from your computer, links still work but load as normal pages.
 
 ## Libraries
 
