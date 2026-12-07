@@ -36,8 +36,21 @@
     // One Stripe payment link per number of hoodies and t-shirts ("hoodies,t-shirts"), up to 5 of each,
     // each with the $4 delivery in Lebanon. Bigger orders pay cash or order on WhatsApp.
     // Orders over freeDeliveryOver use stripeTestLinksFreeDelivery below instead (same keys, no delivery line).
-    // Until a bag has a link, the card option is hidden for that bag and the customer pays cash or orders on WhatsApp.
-    stripeTestLinksFreeDelivery: {},
+    // A bag with no link (more than 5 of a kind) hides the card option; the customer pays cash or orders on WhatsApp.
+    stripeTestLinksFreeDelivery: {
+      '2,5': 'https://buy.stripe.com/test_7sY28t6423m5f1C9RL1wY0K',
+      '3,4': 'https://buy.stripe.com/test_dRm6oJ4ZY1dX7zagg91wY0I',
+      '3,5': 'https://buy.stripe.com/test_8x29AV2RQg8R5r29RL1wY0J',
+      '4,2': 'https://buy.stripe.com/test_28E14pfEC09TaLm8NH1wY0E',
+      '4,3': 'https://buy.stripe.com/test_bJe4gB64209T5r2d3X1wY0F',
+      '4,4': 'https://buy.stripe.com/test_5kQfZj3VU3m5dXy0hb1wY0G',
+      '4,5': 'https://buy.stripe.com/test_9B614pgIG4q9aLm1lf1wY0H',
+      '5,1': 'https://buy.stripe.com/test_3cI6oJ3VU2i12eQbZT1wY0z',
+      '5,2': 'https://buy.stripe.com/test_eVqcN74ZYg8Rg5G2pj1wY0A',
+      '5,3': 'https://buy.stripe.com/test_cNi28tfEC8Gp6v64xr1wY0B',
+      '5,4': 'https://buy.stripe.com/test_7sYcN7csq8Gp4mY6Fz1wY0C',
+      '5,5': 'https://buy.stripe.com/test_28E28t1NMaOxcTu6Fz1wY0D'
+    },
     stripeTestLinks: {
       '0,1': 'https://buy.stripe.com/test_6oU28tfEC4q9f1Cgg91wY03',
       '0,2': 'https://buy.stripe.com/test_14AbJ3642f4N1aMgg91wY04',
