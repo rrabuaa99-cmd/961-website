@@ -1358,3 +1358,12 @@ html.has-bag .co__empty { display: none; }
 /* keep Take the quiz and the free delivery tag side by side (the tag goes under it only on very small phones) */
 .hero__quiz { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 12px 14px; }
 .hero__cta .free-tag { margin: 0; }
+
+/* main photo: the +961 hoodie poster, always shown whole (never cropped); tapping it opens the hoodie */
+.hero__frame { aspect-ratio: 1216 / 1294; margin-inline: auto; }
+.hero__frame .mask__img img { object-fit: contain; }
+.hero__link { display: block; width: 100%; height: 100%; }
+.hero__link:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+@media (min-width: 768px) { .hero__frame { width: min(100%, calc(64svh * 1216 / 1294)); } }
+@media (min-width: 1024px) { .hero__frame { width: min(100%, calc((100svh - var(--header-h) - 64px) * 1216 / 1294)); } }
+@media (orientation: landscape) and (max-height: 600px) and (min-width: 600px) and (max-width: 1023px) { .hero__frame { width: min(100%, calc((100svh - var(--header-h) - 32px) * 1216 / 1294)); } }
