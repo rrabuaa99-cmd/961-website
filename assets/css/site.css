@@ -1608,3 +1608,31 @@ html { scrollbar-color: var(--black) var(--paper-2); }
 .shot__note .pen--arrow { position: absolute; left: -1.5em; top: .55em; transform: scaleX(-1); }
 .shot__note--a { left: 29%; top: 56.5%; }
 .shot__note--b { left: 41%; top: 55%; }
+
+/* ---------- star rating after an order ---------- */
+.rate__panel { text-align: center; }
+@media (min-width: 768px) { .rate__panel { width: min(480px, 100%); } }
+.rate__kicker { margin: 0 0 6px; font-size: 25px; color: var(--muted); }
+.rate__title { margin: 0; outline: none; }
+.rate__text { margin: var(--s1) auto 0; max-width: 34ch; }
+.rate__stars { display: flex; justify-content: center; gap: 4px; margin: var(--s3) 0 0; padding: 0; border: 0; min-inline-size: 0; }
+.rate__star { position: relative; display: grid; place-items: center; width: 52px; height: 52px; cursor: pointer; color: var(--fg); -webkit-tap-highlight-color: transparent; }
+.rate__star svg { width: 40px; height: 40px; fill: transparent; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; }
+.rate__star.is-on svg { fill: currentColor; }
+.rate__star input:focus-visible + svg { outline: 2px solid var(--fg); outline-offset: 3px; border-radius: 6px; }
+.rate__word { min-height: 1.3em; margin: var(--s1) 0 0; font-size: 27px; line-height: 1.3; }
+.rate__actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1); margin-top: var(--s3); }
+.rate__actions .btn { width: 100%; padding-left: var(--s2); padding-right: var(--s2); }
+.rate [data-rate-submit]:disabled:not(.is-loading) { opacity: .4; cursor: not-allowed; }
+@media (max-width: 359px) { .rate__star { width: 46px; height: 46px; } .rate__star svg { width: 36px; height: 36px; } }
+/* short screens (a phone held sideways): the whole rating fits without scrolling */
+@media (max-height: 520px) {
+  .rate__panel { padding-top: var(--s2); padding-bottom: calc(var(--s2) + env(safe-area-inset-bottom, 0px)); }
+  .rate__kicker { display: none; }
+  .rate__text { margin-top: 4px; }
+  .rate__stars { margin-top: var(--s1); }
+  .rate__star { height: 46px; }
+  .rate__star svg { width: 34px; height: 34px; }
+  .rate__word { margin-top: 0; font-size: 23px; }
+  .rate__actions { margin-top: var(--s1); }
+}

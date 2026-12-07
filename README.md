@@ -32,6 +32,8 @@ Checkout happens on the site. Each order is emailed to your Gmail inbox with its
 | Debit or credit card | Continue to payment opens Stripe's secure card form inside the checkout. They pay with Visa or Mastercard, and your email says PAID with the Stripe session number. |
 | Outside Lebanon | Place order with nothing charged. You contact them with the shipping cost and how to pay. |
 
+**Star rating.** Right after a customer places an order (or comes back from paying by card), a small window asks "How was ordering from +961?" with 1 to 5 stars and two buttons, Not now and Submit. Submit only works once they pick a star. The order email is sent after they answer, and its last line is "Star rating", for example "4 out of 5 stars ★★★★☆", or "Skipped" if they pressed Not now. If they close the page or leave while the stars are showing, the order is still sent straight away with "Skipped (left the page before rating)", so no order is lost. Orders sent through WhatsApp have no rating.
+
 WhatsApp is a second option: a "Prefer WhatsApp?" link under the main button sends the same order as a WhatsApp message. The product pages and the bag also keep their "Order on WhatsApp" buttons.
 
 ## Switching on email orders and card payments

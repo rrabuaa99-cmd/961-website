@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-page="about" data-template="about" data-build="31ce9071">
+<html lang="en" data-page="about" data-template="about" data-build="98d94344">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -22,7 +22,7 @@
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/eb-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/site.css?v=e32268a8">
+  <link rel="stylesheet" href="assets/css/site.css?v=e58df976">
   <style>.is-entering .curtain{animation:curtain-safety 0s 2.5s forwards}@keyframes curtain-safety{to{visibility:hidden}}</style>
   <script>(function(){var d=document.documentElement;d.classList.add('js');try{var c=JSON.parse(localStorage.getItem('961-cart')||'[]');if(Array.isArray(c)&&c.length){d.classList.add('has-bag');d.style.setProperty('--bag-lines',c.length)}}catch(e){}try{sessionStorage.removeItem('961-nav');}catch(e){}})();</script>
   
@@ -262,6 +262,24 @@
     </div>
   </div>
 
+  <div class="modal rate" id="rate" role="dialog" aria-modal="true" aria-labelledby="rate-title" aria-describedby="rate-text" aria-hidden="true">
+    <div class="modal__backdrop"></div>
+    <div class="modal__panel rate__panel" data-theme="light" data-lenis-prevent>
+      <p class="hand rate__kicker">one last thing</p>
+      <h2 class="h3 rate__title" id="rate-title" tabindex="-1">How was ordering from +961?</h2>
+      <p class="small muted rate__text" id="rate-text">Tap the stars: 1 is not good, 5 is great. Your order goes through either way.</p>
+      <fieldset class="rate__stars">
+        <legend class="sr-only">Your rating, from 1 to 5 stars</legend>
+        <label class="rate__star"><input class="sr-only" type="radio" name="rate" value="1" data-rate-input><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.24l-5.66 2.97 1.08-6.3L2.85 9.45l6.32-.92z"/></svg><span class="sr-only">1 star</span></label><label class="rate__star"><input class="sr-only" type="radio" name="rate" value="2" data-rate-input><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.24l-5.66 2.97 1.08-6.3L2.85 9.45l6.32-.92z"/></svg><span class="sr-only">2 stars</span></label><label class="rate__star"><input class="sr-only" type="radio" name="rate" value="3" data-rate-input><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.24l-5.66 2.97 1.08-6.3L2.85 9.45l6.32-.92z"/></svg><span class="sr-only">3 stars</span></label><label class="rate__star"><input class="sr-only" type="radio" name="rate" value="4" data-rate-input><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.24l-5.66 2.97 1.08-6.3L2.85 9.45l6.32-.92z"/></svg><span class="sr-only">4 stars</span></label><label class="rate__star"><input class="sr-only" type="radio" name="rate" value="5" data-rate-input><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.24l-5.66 2.97 1.08-6.3L2.85 9.45l6.32-.92z"/></svg><span class="sr-only">5 stars</span></label>
+      </fieldset>
+      <p class="hand rate__word" data-rate-word aria-live="polite"></p>
+      <div class="rate__actions">
+        <button class="btn btn--outline" type="button" data-rate-skip><span class="btn__label">Not now</span></button>
+        <button class="btn" type="button" data-rate-submit disabled><span class="btn__label">Submit</span></button>
+      </div>
+    </div>
+  </div>
+
   <div class="lightbox" id="lightbox" data-theme="light" role="dialog" aria-modal="true" aria-label="Product images" aria-hidden="true">
     <div class="wrap lightbox__bar">
       <span class="lightbox__count" aria-live="polite">1 / 2</span>
@@ -284,6 +302,6 @@
   <div class="intro" aria-hidden="true"><div class="intro__word"><span>+</span><span>9</span><span>6</span><span>1</span></div></div>
   <p class="sr-only" id="route-announcer" aria-live="polite"></p>
   <script src="assets/js/content.js?v=32404138" defer></script>
-  <script src="assets/js/site.js?v=fedeb64e" defer></script>
+  <script src="assets/js/site.js?v=ffc6ceb1" defer></script>
 </body>
 </html>
