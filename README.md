@@ -70,7 +70,7 @@ You didn't give me some business details, so the site uses realistic placeholder
 | What | Where |
 | --- | --- |
 | Delivery fee: $4 in Lebanon | `assets/js/site.js` (`deliveryLebanon`) and `netlify/functions/lib/catalog.mjs` (`DELIVERY_LEBANON_CENTS`), plus the text on Shop, product pages, FAQ and Checkout |
-| Free delivery in Lebanon on orders over $99 | `assets/js/site.js` (`freeDeliveryOver`) and `netlify/functions/lib/catalog.mjs` (`FREE_DELIVERY_OVER_CENTS`), plus the text in the home page ticker, Shop, product pages and FAQ. The bag shows how much is left to get it. Card payments for these orders use the Stripe links without the delivery line in `stripeTestLinksFreeDelivery` |
+| Free delivery in Lebanon on orders over $99 | `assets/js/site.js` (`freeDeliveryOver`) and `netlify/functions/lib/catalog.mjs` (`FREE_DELIVERY_OVER_CENTS`), plus the text in the home page ticker, Shop, product pages and FAQ. The bag shows how much is left to get it. Card payments for these orders use the Stripe links without the delivery line in `stripeTestLinksFreeDelivery`. There is a card link for every bag of up to 10 hoodies and 10 t-shirts, except a few mixes with many t-shirts (1 hoodie with 8-10 t-shirts, or 3-5 hoodies with 6-10 t-shirts). Those bags show a short note and pay cash on delivery |
 | Delivery time: 2 to 4 working days | Shop, product pages (Delivery), FAQ |
 | Exchange policy: 7 days, unworn, $4 exchange fee, 48 hours for damaged items | Product pages (Exchanges), Shop, FAQ |
 | Size measurements | Size Guide page and the size guide pop-up (the `MEASURE` table) |

@@ -33,12 +33,21 @@
     // TEST ONLY: card payments through the Stripe sandbox "+961 official sandbox" (practice mode,
     // no real money). Hidden from customers: it only shows when the checkout is opened with
     // ?cardtest at the end of the address (checkout.html?cardtest), and ?cardtest=off hides it again.
-    // One Stripe payment link per number of hoodies and t-shirts ("hoodies,t-shirts"), up to 5 of each,
-    // each with the $4 delivery in Lebanon. Bigger orders pay cash or order on WhatsApp.
+    // One Stripe payment link per number of hoodies and t-shirts ("hoodies,t-shirts"), up to 10 of each
+    // (a few mixes with many t-shirts are not made yet), each with the $4 delivery in Lebanon.
     // Orders over freeDeliveryOver use stripeTestLinksFreeDelivery below instead (same keys, no delivery line).
-    // A bag with no link (more than 5 of a kind) hides the card option; the customer pays cash or orders on WhatsApp.
+    // A bag with no link hides the card option and shows a short note; the customer pays cash or orders on WhatsApp.
     stripeTestLinksFreeDelivery: {
+      '0,8': 'https://buy.stripe.com/test_fZu00l7867Cl1aM5Bv1wY1G',
+      '0,9': 'https://buy.stripe.com/test_9B69AV6427ClaLmgg91wY1H',
+      '0,10': 'https://buy.stripe.com/test_4gM00l6423m54mYgg91wY1I',
+      '1,7': 'https://buy.stripe.com/test_8x23cx3VUaOxaLm8NH1wY1K',
       '2,5': 'https://buy.stripe.com/test_7sY28t6423m5f1C9RL1wY0K',
+      '2,6': 'https://buy.stripe.com/test_7sY28t78609T06IbZT1wY1L',
+      '2,7': 'https://buy.stripe.com/test_bJe7sNfECg8RdXy2pj1wY1M',
+      '2,8': 'https://buy.stripe.com/test_5kQ14peAyaOx4mY0hb1wY1N',
+      '2,9': 'https://buy.stripe.com/test_bJe4gB4ZY5ud1aM0hb1wY1O',
+      '2,10': 'https://buy.stripe.com/test_8x214pcsq8Gp3iUd3X1wY1P',
       '3,4': 'https://buy.stripe.com/test_dRm6oJ4ZY1dX7zagg91wY0I',
       '3,5': 'https://buy.stripe.com/test_8x29AV2RQg8R5r29RL1wY0J',
       '4,2': 'https://buy.stripe.com/test_28E14pfEC09TaLm8NH1wY0E',
@@ -49,7 +58,62 @@
       '5,2': 'https://buy.stripe.com/test_eVqcN74ZYg8Rg5G2pj1wY0A',
       '5,3': 'https://buy.stripe.com/test_cNi28tfEC8Gp6v64xr1wY0B',
       '5,4': 'https://buy.stripe.com/test_7sYcN7csq8Gp4mY6Fz1wY0C',
-      '5,5': 'https://buy.stripe.com/test_28E28t1NMaOxcTu6Fz1wY0D'
+      '5,5': 'https://buy.stripe.com/test_28E28t1NMaOxcTu6Fz1wY0D',
+      '6,0': 'https://buy.stripe.com/test_6oU3cxgIG8Gp7zad3X1wY0L',
+      '6,1': 'https://buy.stripe.com/test_fZudRbaki2i1f1C8NH1wY0M',
+      '6,2': 'https://buy.stripe.com/test_14A7sN3VU09TdXy0hb1wY0N',
+      '6,3': 'https://buy.stripe.com/test_00wbJ38cacWFcTu1lf1wY0O',
+      '6,4': 'https://buy.stripe.com/test_6oU7sNgIGf4N9Hi2pj1wY0P',
+      '6,5': 'https://buy.stripe.com/test_4gMdRbaki5ud4mY2pj1wY0Q',
+      '6,6': 'https://buy.stripe.com/test_7sY5kF6425ud7za0hb1wY0R',
+      '6,7': 'https://buy.stripe.com/test_bJe28teAy8Gpg5G0hb1wY0S',
+      '6,8': 'https://buy.stripe.com/test_eVq3cxfEC3m52eQd3X1wY0T',
+      '6,9': 'https://buy.stripe.com/test_fZubJ3dwu2i16v60hb1wY0U',
+      '6,10': 'https://buy.stripe.com/test_eVq7sN9ge9Kt5r27JD1wY0V',
+      '7,0': 'https://buy.stripe.com/test_28E14p9ge9Kt5r2bZT1wY0W',
+      '7,1': 'https://buy.stripe.com/test_00w28t2RQ6yh6v6gg91wY0X',
+      '7,2': 'https://buy.stripe.com/test_6oU4gB8ca8GpaLm5Bv1wY0Y',
+      '7,3': 'https://buy.stripe.com/test_3cI7sN4ZY9Kt1aMaVP1wY0Z',
+      '7,4': 'https://buy.stripe.com/test_14AaEZaki6yh8DeaVP1wY10',
+      '7,5': 'https://buy.stripe.com/test_3cI4gBdwu2i18Degg91wY11',
+      '7,6': 'https://buy.stripe.com/test_6oU28tdwu9Kt8Degg91wY12',
+      '7,7': 'https://buy.stripe.com/test_3cI3cxfEC1dXbPqgg91wY13',
+      '7,8': 'https://buy.stripe.com/test_00wcN72RQ7Cl1aM4xr1wY14',
+      '7,9': 'https://buy.stripe.com/test_3cI5kF7866yh9HibZT1wY15',
+      '7,10': 'https://buy.stripe.com/test_8x2dRb642f4N3iU2pj1wY16',
+      '8,0': 'https://buy.stripe.com/test_aFadRb0JIg8RbPq7JD1wY17',
+      '8,1': 'https://buy.stripe.com/test_00wcN72RQ7Clf1Ce811wY18',
+      '8,2': 'https://buy.stripe.com/test_8x2bJ36429Kt5r2e811wY19',
+      '8,3': 'https://buy.stripe.com/test_bJe9AVeAy2i1aLm1lf1wY1a',
+      '8,4': 'https://buy.stripe.com/test_eVq6oJdwue0J8De5Bv1wY1b',
+      '8,5': 'https://buy.stripe.com/test_8x27sNbome0Jf1C4xr1wY1c',
+      '8,6': 'https://buy.stripe.com/test_28EbJ38ca1dX4mY1lf1wY1d',
+      '8,7': 'https://buy.stripe.com/test_28EbJ3aki4q9dXy0hb1wY1e',
+      '8,8': 'https://buy.stripe.com/test_bJedRb0JI09T6v60hb1wY1f',
+      '8,9': 'https://buy.stripe.com/test_6oU3cx8cae0J9Hifc51wY1g',
+      '8,10': 'https://buy.stripe.com/test_7sYeVfcsq5ud9Hi6Fz1wY1h',
+      '9,0': 'https://buy.stripe.com/test_9B69AV642bSB06I8NH1wY1i',
+      '9,1': 'https://buy.stripe.com/test_3cI7sN9ge4q93iU8NH1wY1j',
+      '9,2': 'https://buy.stripe.com/test_6oU6oJbom8GpaLm2pj1wY1k',
+      '9,3': 'https://buy.stripe.com/test_dRm3cx7863m5dXye811wY1l',
+      '9,4': 'https://buy.stripe.com/test_7sY5kFdwug8Rg5Ggg91wY1m',
+      '9,5': 'https://buy.stripe.com/test_00weVf9gecWF1aM2pj1wY1n',
+      '9,6': 'https://buy.stripe.com/test_5kQcN71NM7ClaLm4xr1wY1o',
+      '9,7': 'https://buy.stripe.com/test_28E14pgIGbSBf1C1lf1wY1p',
+      '9,8': 'https://buy.stripe.com/test_28E14p0JI1dXaLm5Bv1wY1q',
+      '9,9': 'https://buy.stripe.com/test_5kQaEZbomaOxdXy6Fz1wY1r',
+      '9,10': 'https://buy.stripe.com/test_7sY8wR8ca9Ktg5G6Fz1wY1s',
+      '10,0': 'https://buy.stripe.com/test_eVq28t0JI7ClaLm4xr1wY1t',
+      '10,1': 'https://buy.stripe.com/test_bJe4gB9ge09T5r2aVP1wY1u',
+      '10,2': 'https://buy.stripe.com/test_00waEZ9ge3m51aM3tn1wY1v',
+      '10,3': 'https://buy.stripe.com/test_cNiaEZ9ge6yhf1C9RL1wY1w',
+      '10,4': 'https://buy.stripe.com/test_eVq3cx4ZYcWFbPq1lf1wY1x',
+      '10,5': 'https://buy.stripe.com/test_bJe4gBeAyaOxcTufc51wY1y',
+      '10,6': 'https://buy.stripe.com/test_28E00l786e0J5r2fc51wY1z',
+      '10,7': 'https://buy.stripe.com/test_28EaEZdwuf4N3iU1lf1wY1A',
+      '10,8': 'https://buy.stripe.com/test_dRmfZj3VUbSB6v60hb1wY1B',
+      '10,9': 'https://buy.stripe.com/test_eVq4gBeAy4q97za4xr1wY1C',
+      '10,10': 'https://buy.stripe.com/test_28EaEZ6426yh3iU1lf1wY1D'
     },
     stripeTestLinks: {
       '0,1': 'https://buy.stripe.com/test_6oU28tfEC4q9f1Cgg91wY03',
@@ -57,12 +121,15 @@
       '0,3': 'https://buy.stripe.com/test_eVq4gB9gebSB06I1lf1wY05',
       '0,4': 'https://buy.stripe.com/test_4gMbJ36429Kt3iU6Fz1wY0h',
       '0,5': 'https://buy.stripe.com/test_eVq4gB9ge9Kt9Hi6Fz1wY0i',
+      '0,6': 'https://buy.stripe.com/test_6oUeVfbom4q91aM6Fz1wY1E',
+      '0,7': 'https://buy.stripe.com/test_aFaeVf0JI8GpcTu5Bv1wY1F',
       '1,0': 'https://buy.stripe.com/test_eVq4gB0JIf4N3iU5Bv1wY00',
       '1,1': 'https://buy.stripe.com/test_3cIaEZgIG09T3iU5Bv1wY06',
       '1,2': 'https://buy.stripe.com/test_4gM7sNfEC8Gp7zafc51wY07',
       '1,3': 'https://buy.stripe.com/test_28E8wRbom09T06I2pj1wY08',
       '1,4': 'https://buy.stripe.com/test_4gM6oJ3VUe0Jg5G7JD1wY0t',
       '1,5': 'https://buy.stripe.com/test_dRm8wR0JIf4N5r27JD1wY0w',
+      '1,6': 'https://buy.stripe.com/test_28EcN72RQ6yhaLmfc51wY1J',
       '2,0': 'https://buy.stripe.com/test_14AaEZ1NM9Ktg5Ggg91wY01',
       '2,1': 'https://buy.stripe.com/test_dRmaEZ786aOxcTud3X1wY09',
       '2,2': 'https://buy.stripe.com/test_8x26oJbom1dX06I7JD1wY0a',
@@ -1128,7 +1195,10 @@
     function showPaymentChoices() {
       var abroad = dest !== 'lebanon';
       $('#pay-cod', co).closest('.choice').hidden = abroad;
-      if (cardInput) cardInput.closest('.choice').hidden = abroad || !cardOn || (cardLinks && !cardLinkFor(Cart.items));
+      var noLink = cardLinks && Cart.count() > 0 && !cardLinkFor(Cart.items);
+      if (cardInput) cardInput.closest('.choice').hidden = abroad || !cardOn || noLink;
+      var unavail = $('[data-card-unavail]', co);
+      if (unavail) unavail.hidden = abroad || !noLink;
       quoteInput.closest('.choice').hidden = !abroad;
       var current = form.querySelector('input[name="payment"]:checked');
       if (abroad) quoteInput.checked = true;
