@@ -1467,3 +1467,20 @@ html.has-bag .co__empty { display: none; }
 @media (min-width: 768px) {
   .cookie { right: auto; width: min(460px, calc(100vw - 24px)); left: max(var(--s3), env(safe-area-inset-left, 0px)); bottom: calc(var(--s3) + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* Instagram in the top bar, next to WhatsApp: a small square in the Instagram colours */
+.header-ig::before { content: ""; position: absolute; inset: 9px; border-radius: var(--radius); background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%); }
+.header-ig .icon { position: relative; width: 20px; height: 20px; color: #fff; stroke-width: 1.8; }
+@media (hover: hover) { .header-ig:hover::before { filter: brightness(1.08); } }
+/* three icons on the right: keep them close together on phones so the logo stays centred */
+@media (max-width: 767px) {
+  .header__right { gap: 0; }
+  .header__right .icon-btn { width: 40px; }
+  .header__right .header-ig::before, .header__right .header-wa::before { inset: 9px 5px; }
+  .header__right .cart-btn { margin-right: -8px; }
+}
+@media (max-width: 359px) {
+  .header__right .icon-btn { width: 36px; }
+  .header__right .header-ig::before, .header__right .header-wa::before { inset: 9px 3px; }
+  .header__right .cart-btn { margin-right: -6px; }
+}
