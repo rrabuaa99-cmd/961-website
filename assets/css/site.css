@@ -1639,3 +1639,6 @@ html { scrollbar-color: var(--black) var(--paper-2); }
 .confirm__rated { margin: 0; font-size: 27px; color: var(--muted); }
 /* no animations: the thank-you check mark shows fully drawn straight away */
 .confirm__mark circle, .confirm__mark path { stroke-dashoffset: 0 !important; }
+
+/* thank-you screen: keep the words off the screen edges on small phones */
+.confirm { padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px)); }

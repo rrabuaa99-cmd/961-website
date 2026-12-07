@@ -1162,10 +1162,11 @@
 
   /* checkout */
   /* ------------------------------------------------------------------ star rating after an order */
-  // The order is finished first (email sent, thank-you screen showing). A moment later the stars show.
+  // The thank-you screen shows first. A moment later the stars show.
   // Whatever the customer does, the callback runs exactly once: { stars: 1-5 } after Submit,
   // { stars: 0 } after Not now or Escape, { stars: 0, left: true } if they leave the page first.
-  var RATE_DELAY = 2000;
+  // The order email waits for that answer, so each order sends ONE email with the stars as its last line.
+  var RATE_DELAY = typeof window.__961RateDelay === 'number' ? window.__961RateDelay : 2000;   // the number is only set by the site's own checks
   var rateEl = $('#rate'), rateCb = null, rateValue = 0, rateWait = null;
   var RATE_WORDS = ['', 'not good', 'could be better', 'okay', 'good', 'great'];
   function ratePaint(n) { $$('.rate__star', rateEl).forEach(function (s, k) { s.classList.toggle('is-on', k < n); }); }
@@ -1226,6 +1227,7 @@
   window.addEventListener('pagehide', rateLeaving);
   function ratingText(r) {
     if (r.stars) return r.stars + ' out of 5 stars ' + '\u2605\u2605\u2605\u2605\u2605'.slice(0, r.stars) + '\u2606\u2606\u2606\u2606\u2606'.slice(0, 5 - r.stars);
+    if (r.timeout) return 'Skipped (no answer within 3 minutes)';
     return r.left ? 'Skipped (left the page before rating)' : 'Skipped';
   }
 
@@ -1441,7 +1443,7 @@
       if (o.payment === 'card') return (o.cardPaid ? 'Card (Stripe), PAID ' + money(o.total) : 'Card (Stripe), check this payment in your Stripe dashboard before you ship') + (o.sessionId ? '. Stripe session ' + o.sessionId : '');
       return o.payLabel;
     }
-    // rating: the text for the last line ("Star rating"); the rating email repeats the whole order above it
+    // rating: the text for the last line ("Star rating")
     function orderData(o, status, subject, rating) {
       var bot = form.elements.botcheck;
       if (bot && bot.checked) return null;                        // spam bots tick the hidden box
@@ -1470,13 +1472,12 @@
         'Billing address': o.billing
       };
       if (o.email) body.replyto = o.email;                       // press Reply to answer the customer
-      body['Star rating'] = rating || 'Sent in a second email after the customer rates or skips';   // always the last line
+      body['Star rating'] = rating || 'Skipped';                  // always the last line
       // Sent as a plain form, so browsers send it straight away without an extra check
       var data = new FormData();
       Object.keys(body).forEach(function (k) { data.append(k, body[k] === false ? '' : String(body[k])); });
       return data;
     }
-    function sendOrder(o, status, subject) { return postForm(orderData(o, status, subject)); }
     function postForm(data) {
       if (!data) return Promise.resolve();
       var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -1485,6 +1486,7 @@
         method: 'POST',
         headers: { Accept: 'application/json' },
         body: data,
+        keepalive: true,                                          // closing the page right after does not stop it
         signal: ctrl ? ctrl.signal : undefined
       }).then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
@@ -1501,34 +1503,95 @@
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(ORDER_ENDPOINT, data)); } catch (e) { ok = false; }
       if (!ok) { try { fetch(ORDER_ENDPOINT, { method: 'POST', body: data, keepalive: true, mode: 'no-cors' }); } catch (e) { /* nothing more to try */ } }
     }
-    // the second, short email: which order, and the stars (or that they skipped)
-    // the second email: the full order again (same lines as the order email), with the stars on the last line
-    function ratingData(o, r) {
-      return orderData(o, statusFor(o), '+961 order ' + o.ref + ': ' + (r.stars ? 'rated ' + r.stars + ' out of 5 stars' : 'star rating skipped'), ratingText(r));
-    }
-    // the order is done and the thank-you screen is showing: a moment later, ask for the stars
-    function rateAfterOrder(o) {
-      if (!o.ref || o.mailFailed || (!EMBEDDED && !CONFIG.web3formsKey)) return;
-      var send = function (r, leaving) {
-        if (EMBEDDED) return Promise.resolve();                   // preview: nothing is sent
-        if (leaving) { beaconForm(ratingData(o, r)); return Promise.resolve(); }
-        return postForm(ratingData(o, r));
+    // ONE email per order. The thank-you screen shows first, the stars a moment later, and the order
+    // email goes out once the customer presses Submit or Not now, with the stars as its last line.
+    // Leaving the page (or no answer for 3 minutes) sends it straight away, marked Skipped.
+    var RATE_GIVEUP = 180000;
+    function mailAfterRating(o, kind, mail) {
+      var base = mail.subject || 'New +961 order ' + o.ref + ': ' + totalText(o) + ', ' + o.payLabel;
+      var sent = false, giveUp = null;
+      var dataFor = function (r) {
+        return orderData(o, mail.status, base + (r.stars ? ', rated ' + r.stars + ' out of 5 stars' : ', rating skipped'), ratingText(r));
       };
-      rateSoon(function () {
-        if (!doc.contains(co)) { send({ stars: 0, left: true }, true); return; }
-        askRating(function (r) {
-          if (r.left) { send(r, true); rateClose(); return; }
-          rateBusy(r.stars ? 'submit' : 'skip');
-          var done = function () {
-            rateClose();
-            var note = $('[data-confirm-rated]', co);
-            if (note && r.stars) { note.textContent = 'thank you for the ' + r.stars + (r.stars > 1 ? ' stars' : ' star'); note.hidden = false; }
-          };
-          send(r).then(done, done);                               // the order is already in: close the stars either way
+      // runs once per order, however the customer finishes; resolves true once the email is on its way
+      var deliver = function (r, leaving) {
+        if (sent) return Promise.resolve(true);
+        sent = true;
+        clearTimeout(giveUp);
+        if (EMBEDDED) return Promise.resolve(true);               // preview: nothing is sent
+        var data = dataFor(r);
+        if (leaving) { beaconForm(data); return Promise.resolve(true); }
+        return postForm(data).then(function () { return true; }, function (err) {
+          if (window.console) console.warn('Order email failed:', err && err.message);
+          sendProblem(o, kind, data);
+          return false;
         });
-      }, function () { send({ stars: 0, left: true }, true); });
+      };
+      var answer = function (r) {
+        if (r.left) { deliver(r, true); rateClose(); return; }
+        rateBusy(r.stars ? 'submit' : 'skip');
+        deliver(r).then(function (ok) {
+          rateClose();
+          if (!doc.contains(co)) return;
+          if (!ok) { var h = $('[data-confirm-title]', co); if (h) h.focus({ preventScroll: true }); return; }
+          var note = $('[data-confirm-rated]', co);
+          if (note && r.stars) { note.textContent = 'thank you for the ' + r.stars + (r.stars > 1 ? ' stars' : ' star'); note.hidden = false; }
+        });
+      };
+      // already on another page (they moved on while the payment was being checked): send it now
+      if (!doc.contains(co)) { deliver({ stars: 0, left: true }); return; }
+      rateSoon(function () {
+        if (!doc.contains(co)) { deliver({ stars: 0, left: true }, true); return; }
+        askRating(answer);
+      }, function () { deliver({ stars: 0, left: true }, true); });
+      giveUp = setTimeout(function () {
+        if (sent) return;
+        if (rateCb === answer) rateFinish({ stars: 0, timeout: true });
+        else { rateLeft(true); deliver({ stars: 0, timeout: true }); }
+      }, RATE_GIVEUP);
       // leaving this page (Continue shopping, the menu, Back) before answering counts as skipped
-      pageCleanups.push(function () { if (rateCb) rateFinish({ stars: 0, left: true }); else rateLeft(); });
+      pageCleanups.push(function () {
+        if (rateCb === answer) rateFinish({ stars: 0, left: true });
+        else if (!sent) { rateLeft(true); deliver({ stars: 0, left: true }, true); }
+      });
+    }
+    // the order email did not go through: say so on the thank-you screen, with Try again and WhatsApp
+    function sendProblem(o, kind, data) {
+      if (!doc.contains(co)) { beaconForm(data); return; }        // already on another page: one last try
+      var c = $('.confirm', co);
+      if (!c) return;
+      var card = kind === 'card' || kind === 'cardlink';
+      var title = $('[data-confirm-title]', c), text = $('[data-confirm-text]', c);
+      var was = [title.textContent, text.textContent];
+      var wb = $('[data-confirm-wa]', c), retry = $('[data-confirm-retry]', c), shop = $('[data-confirm-shop]', c), txn = $('[data-confirm-txn]', c);
+      var mark = $('.confirm__mark', c);
+      if (!card && mark) mark.style.display = 'none';            // no tick while the order has not arrived
+      title.textContent = card ? 'Your payment went through.' : 'Your order has not reached us yet.';
+      text.textContent = card
+        ? 'But your order details did not reach us. Check your internet, then tap Try again, or send your order on WhatsApp.'
+        : 'Check your internet, then tap Try again, or send your order on WhatsApp instead.';
+      txn.hidden = true;
+      wb.href = waLink(waMessage(o) + (card ? '\nPaid by card on Stripe' + (o.sessionId ? ' (' + o.sessionId + ')' : '') + '.' : ''));
+      $('.btn__label', wb).lastChild.textContent = 'Send my order on WhatsApp';
+      wb.hidden = false;
+      shop.classList.add('btn--outline');
+      retry.hidden = false;
+      var label = $('.btn__label', retry);
+      retry.onclick = function () {
+        if (retry.disabled) return;
+        retry.disabled = true; retry.classList.add('is-loading'); label.textContent = 'Sending';
+        postForm(data).then(function () {
+          title.textContent = was[0]; text.textContent = was[1];
+          if (mark) mark.style.display = '';
+          retry.hidden = true; wb.hidden = true; shop.classList.remove('btn--outline');
+          txn.hidden = true;
+          title.focus({ preventScroll: true });
+        }, function () {
+          retry.disabled = false; retry.classList.remove('is-loading'); label.textContent = 'Try again';
+          txn.textContent = 'Still not sent. Check your internet and try again, or send your order on WhatsApp.';
+          txn.hidden = false;
+        });
+      };
     }
 
     function setSending(on, label) {
@@ -1556,14 +1619,8 @@
       if (paysByCard()) { if (cardLinks) startCardLink(o); else startCard(o); return; }
       var kind = o.intl ? 'intl' : o.payment;
       clearPending();
-      if (EMBEDDED) { showConfirmation(o, kind, { preview: true }); return; }
-      if (!CONFIG.web3formsKey) { showNotice('Online orders are not switched on yet. Send this order on WhatsApp and we will confirm it there.', o); return; }
-      setSending(true);
-      sendOrder(o, statusFor(o)).then(function () { showConfirmation(o, kind); }, function (err) {
-        setSending(false);
-        if (window.console) console.warn('Order email failed:', err && err.message);
-        showNotice('We could not send your order. Check your connection and try again, or send it on WhatsApp instead.', o);
-      });
+      if (!EMBEDDED && !CONFIG.web3formsKey) { showNotice('Online orders are not switched on yet. Send this order on WhatsApp and we will confirm it there.', o); return; }
+      showConfirmation(o, kind, { preview: EMBEDDED, mail: { status: statusFor(o) } });
     }, sig);
 
     // WhatsApp stays available as a second option
@@ -1680,16 +1737,16 @@
     }
     function onCardComplete() {
       var o = cardOrder;
-      var done = function () { showConfirmation(o, 'card'); };
       checkPaid(o).then(function (paid) {
         o.cardPaid = paid;
-        if (!CONFIG.web3formsKey) { o.mailFailed = true; done(); return; }
-        sendOrder(o, statusFor(o)).then(done, function () { o.mailFailed = true; done(); });
+        if (!CONFIG.web3formsKey) { o.mailFailed = true; showConfirmation(o, 'card'); return; }
+        showConfirmation(o, 'card', { mail: { status: statusFor(o) } });
       });
     }
 
+    // opts.mail: { status, subject } for orders whose email goes out after the stars
     function showConfirmation(o, kind, opts) {
-      if (!doc.contains(co)) { Cart.clear(); return; }
+      if (!doc.contains(co)) { if (opts && opts.mail) mailAfterRating(o, kind, opts.mail); Cart.clear(); return; }
       var node = $('#confirm-template', co).content.cloneNode(true);
       var first = (o.name || '').split(/\s+/)[0];
       var copy = {
@@ -1738,14 +1795,14 @@
         var h = $('h1', c); if (h) h.focus({ preventScroll: true });
         if (ST) ST.refresh();
         onScroll();
-        if (kind === 'cod' || kind === 'intl' || kind === 'card' || kind === 'cardlink') rateAfterOrder(o);
+        if (opts && opts.mail) mailAfterRating(o, kind, opts.mail);
       };
       if (G) G.to(co, { opacity: 0, y: -16, duration: 0.35, ease: 'power2.in', onComplete: function () { swap(); G.set(co, { clearProps: 'all' }); } });
       else swap();
     }
     updateSubmit();
 
-    // back from Stripe after paying on a payment link: email that the payment finished, then confirm
+    // back from Stripe after paying on a payment link: confirm, then (after the stars) email the order marked paid
     var back = null;
     try { back = new URLSearchParams(location.search); } catch (e) { back = null; }
     if (back && back.get('card') === 'paid') {
@@ -1760,10 +1817,8 @@
       if (pending) {
         pending.cardLink = true;
         pending.sessionId = sid;
-        var finish = function () { showConfirmation(pending, 'cardlink'); };
-        setSending(true, 'Confirming payment');
-        if (!CONFIG.web3formsKey) { pending.mailFailed = true; finish(); }
-        else sendOrder(pending, statusFor(pending), 'New +961 order ' + pending.ref + ': ' + money(pending.total) + ', paid by card' + (testPay(pending) ? ' (Stripe test)' : '')).then(finish, function () { pending.mailFailed = true; finish(); });
+        if (!CONFIG.web3formsKey) { pending.mailFailed = true; showConfirmation(pending, 'cardlink'); }
+        else showConfirmation(pending, 'cardlink', { mail: { status: statusFor(pending), subject: 'New +961 order ' + pending.ref + ': ' + money(pending.total) + ', paid by card' + (testPay(pending) ? ' (Stripe test)' : '') } });
       } else {
         // paid, but this browser does not have the order (another phone or browser): thank them, do not charge again
         showConfirmation({ ref: '', name: '', phone: '', total: 0, sessionId: sid }, 'cardlinkUnknown');
