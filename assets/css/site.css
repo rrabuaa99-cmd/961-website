@@ -1367,3 +1367,12 @@ html.has-bag .co__empty { display: none; }
 @media (min-width: 768px) { .hero__frame { width: min(100%, calc(64svh * 1216 / 1294)); } }
 @media (min-width: 1024px) { .hero__frame { width: min(100%, calc((100svh - var(--header-h) - 64px) * 1216 / 1294)); } }
 @media (orientation: landscape) and (max-height: 600px) and (min-width: 600px) and (max-width: 1023px) { .hero__frame { width: min(100%, calc((100svh - var(--header-h) - 32px) * 1216 / 1294)); } }
+
+/* main photo size: about the same space the old photo took, never too big or too small */
+@media (max-width: 767px) {
+  .hero__media { margin-left: 0; margin-right: 0; padding-top: var(--s2); }
+  .hero__frame { width: min(84vw, 340px); }
+}
+@media (min-width: 768px) { .hero__frame { width: calc(min(560px, 50svh) * 1216 / 1294); } }
+@media (min-width: 1024px) { .hero__frame { width: calc(min(600px, 100svh - var(--header-h) - 120px) * 1216 / 1294); } }
+@media (orientation: landscape) and (max-height: 600px) and (min-width: 600px) and (max-width: 1023px) { .hero__frame { width: calc((100svh - var(--header-h) - 32px) * 1216 / 1294); } }
