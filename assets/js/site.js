@@ -1441,7 +1441,8 @@
       if (o.payment === 'card') return (o.cardPaid ? 'Card (Stripe), PAID ' + money(o.total) : 'Card (Stripe), check this payment in your Stripe dashboard before you ship') + (o.sessionId ? '. Stripe session ' + o.sessionId : '');
       return o.payLabel;
     }
-    function orderData(o, status, subject) {
+    // rating: the text for the last line ("Star rating"); the rating email repeats the whole order above it
+    function orderData(o, status, subject, rating) {
       var bot = form.elements.botcheck;
       if (bot && bot.checked) return null;                        // spam bots tick the hidden box
       // The email lists the order in the same order as the checkout form, with the star rating last
@@ -1469,7 +1470,7 @@
         'Billing address': o.billing
       };
       if (o.email) body.replyto = o.email;                       // press Reply to answer the customer
-      body['Star rating'] = 'Sent in a second email after the customer rates or skips';   // always the last line
+      body['Star rating'] = rating || 'Sent in a second email after the customer rates or skips';   // always the last line
       // Sent as a plain form, so browsers send it straight away without an extra check
       var data = new FormData();
       Object.keys(body).forEach(function (k) { data.append(k, body[k] === false ? '' : String(body[k])); });
@@ -1501,21 +1502,9 @@
       if (!ok) { try { fetch(ORDER_ENDPOINT, { method: 'POST', body: data, keepalive: true, mode: 'no-cors' }); } catch (e) { /* nothing more to try */ } }
     }
     // the second, short email: which order, and the stars (or that they skipped)
+    // the second email: the full order again (same lines as the order email), with the stars on the last line
     function ratingData(o, r) {
-      var bot = form.elements.botcheck;
-      if (bot && bot.checked) return null;
-      var body = {
-        access_key: CONFIG.web3formsKey,
-        subject: '+961 order ' + o.ref + ': ' + (r.stars ? 'rated ' + r.stars + ' out of 5 stars' : 'star rating skipped'),
-        from_name: '+961 Website',
-        botcheck: '',
-        'Order number': o.ref,
-        'Customer': [o.name, o.phone].filter(Boolean).join(', '),
-        'Star rating': ratingText(r)
-      };
-      var data = new FormData();
-      Object.keys(body).forEach(function (k) { data.append(k, String(body[k])); });
-      return data;
+      return orderData(o, statusFor(o), '+961 order ' + o.ref + ': ' + (r.stars ? 'rated ' + r.stars + ' out of 5 stars' : 'star rating skipped'), ratingText(r));
     }
     // the order is done and the thank-you screen is showing: a moment later, ask for the stars
     function rateAfterOrder(o) {
