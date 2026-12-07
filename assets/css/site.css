@@ -1348,3 +1348,10 @@ html.has-bag .co__empty { display: none; }
 /* note shown when this bag has no card payment page */
 .pay-unavail { margin: 0; padding: 12px 14px; border: 1px dashed var(--line, currentColor); font-size: 13px; line-height: 1.5; opacity: .85; }
 .pay-unavail[hidden] { display: none; }
+
+/* small "Free delivery over $99" tag with a motorcycle emoji */
+.free-tag { display: inline-flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; margin: 12px 0 0; padding: 5px 11px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 13px; line-height: 1.3; font-weight: 500; }
+.free-tag[hidden] { display: none; }
+.summary .free-tag { margin: 0 0 4px; }
+.moto { font-size: 1.15em; line-height: 1; font-style: normal; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.free-tag .moto { font-size: 16px; }

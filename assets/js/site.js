@@ -354,7 +354,7 @@
     }).join('');
     $('[data-cart-subtotal]', cartEl).textContent = money(Cart.subtotal());
     var freeText = $('[data-free-del-text]', cartEl), freeBar = $('[data-free-del-bar]', cartEl);
-    if (freeText) freeText.textContent = freeDeliveryLine(Cart.subtotal());
+    if (freeText) freeText.textContent = freeDeliveryLine(Cart.subtotal()).replace(/\.$/, '');  // the motorcycle emoji follows
     if (freeBar) freeBar.style.width = Math.min(100, Cart.subtotal() / (CONFIG.freeDeliveryOver + 1) * 100) + '%';
     $$('[data-free-del]', cartEl).forEach(function (el) { el.classList.toggle('is-free', freeDelivery(Cart.subtotal())); });
     var wa = $('[data-cart-wa]', cartEl);
@@ -1220,6 +1220,8 @@
       var f = fee();
       $('[data-co-subtotal]', co).textContent = money(Cart.subtotal());
       $('[data-co-delivery]', co).textContent = f === null ? 'Quoted after you order' : feeText(f);
+      var freeTag = $('[data-co-free-tag]', co);
+      if (freeTag) freeTag.hidden = f === null;  // free delivery is for Lebanon only
       var freeNote = $('[data-co-free-note]', co);
       if (freeNote) { freeNote.hidden = f !== CONFIG.deliveryLebanon; freeNote.textContent = freeDeliveryLine(Cart.subtotal()); }
       $('[data-co-total]', co).textContent = money(Cart.subtotal() + (f || 0));
