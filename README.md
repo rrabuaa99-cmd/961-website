@@ -14,6 +14,7 @@ A complete static website for +961. It needs no server code or database: upload 
 | `about.html` | About |
 | `size-guide.html` | Size Guide |
 | `faq.html` | FAQ |
+| `privacy.html` | Privacy & cookies (linked from the footer, the checkout and the cookie notice) |
 | `404.html` | Page not found |
 
 - `assets/css/site.css` holds all styles.
@@ -74,7 +75,8 @@ You didn't give me some business details, so the site uses realistic placeholder
 | Delivery time: 2 to 4 working days | Shop, product pages (Delivery), FAQ |
 | Exchange policy: 7 days, unworn, $4 exchange fee, 48 hours for damaged items | Product pages (Exchanges), Shop, FAQ |
 | Size measurements | Size Guide page and the size guide pop-up (the `MEASURE` table) |
-| Fabric and care lines | Product pages (Details) |
+| Fabric, care and product descriptions | Product pages (Description and Fabric & material) and the short line on the shop cards. Change `about`, `fabric`, `fabricName` and `blurb` for each product in `P` in the build script |
+| Privacy policy | `privacy.html`. If you change how you handle orders (a new delivery company, a new payment method), update it and the date at the top (`PRIVACY_UPDATED`) |
 | "Relaxed fit. Take your usual size." | Product pages, Size Guide |
 | Order changes, paying in Lebanese pounds, international shipping, gift orders | FAQ |
 

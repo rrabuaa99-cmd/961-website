@@ -205,7 +205,7 @@
     };
   }
   var SIZES = ['S', 'M', 'L'];
-  var ROUTES = ['index', 'shop', 'hoodie', 't-shirt', 'checkout', 'about', 'size-guide', 'faq', '404'];
+  var ROUTES = ['index', 'shop', 'hoodie', 't-shirt', 'checkout', 'about', 'size-guide', 'faq', 'privacy', '404'];
 
   /* ------------------------------------------------------------------ utils */
   var doc = document, root = doc.documentElement;
@@ -1699,8 +1699,8 @@
     var STOP = ['the', 'a', 'an', 'i', 'im', 'is', 'are', 'do', 'does', 'you', 'your', 'to', 'for', 'of', 'in', 'on', 'my', 'me', 'and', 'or', 'can', 'want', 'need', 'looking', 'find', 'where', 'what', 'please', 'with', 'it', 'have', 'get', 'any'];
     function norm(s) {
       s = String(s || '').toLowerCase();
-      if (s.normalize) s = s.normalize('NFD').replace(/[̀-ͯ]/g, '');
-      return s.replace(/t[\s-]?shirts?/g, 'tshirt').replace(/\btees?\b/g, 'tshirt').replace(/[^a-z0-9؀-ۿ]+/g, ' ').replace(/\s+/g, ' ').trim();
+      if (s.normalize) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      return s.replace(/t[\s-]?shirts?/g, 'tshirt').replace(/\btees?\b/g, 'tshirt').replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ').replace(/\s+/g, ' ').trim();
     }
     function stem(w) { return w.length > 3 && /s$/.test(w) && !/ss$/.test(w) ? w.slice(0, -1) : w; }
     function words(s) { return norm(s).split(' ').filter(Boolean).map(stem); }
@@ -1750,7 +1750,7 @@
     function itemHtml(it) {
       var media = it.img
         ? '<span class="sr-item__media tile--' + (it.tile || 'light') + '"><img src="' + esc(it.img) + '" alt="" width="44" height="55" loading="lazy" decoding="async"></span>'
-        : '<span class="sr-item__media sr-item__media--icon" aria-hidden="true">' + (it.ext ? '&#8599;' : it.quiz ? '?' : '&#8250;') + '</span>';
+        : '<span class="sr-item__media sr-item__media--icon" aria-hidden="true">' + (it.svg ? it.svg : it.ext ? '&#8599;' : it.quiz ? '?' : '&#8250;') + '</span>';
       var inner = media + '<span class="sr-item__text"><span class="sr-item__title">' + esc(it.t) + '</span><span class="sr-item__sub">' + esc(it.s || '') + '</span></span><span class="sr-item__type">' + esc(it.g || '') + '</span>';
       if (it.quiz) return '<li><button class="sr-item" type="button" data-open-quiz data-search-item>' + inner + '</button></li>';
       return '<li><a class="sr-item" href="' + esc(it.u) + '"' + (it.ext ? ' target="_blank" rel="noopener"' : '') + ' data-search-item>' + inner + '</a></li>';
@@ -1806,6 +1806,20 @@
     clear.addEventListener('click', function () { input.value = ''; render(); input.focus(); }, sig);
     doc.addEventListener('pointerdown', function (e) { if (!panel.hidden && !box.contains(e.target)) close(); }, sig);
     doc.addEventListener('focusin', function (e) { if (!panel.hidden && !box.contains(e.target)) close(); }, sig);
+  }
+
+  // Cookie notice: shown once to new visitors, until they tap OK
+  function initCookieNotice() {
+    var box = $('[data-cookie]');
+    if (!box || store.get('961-cookies')) return;
+    box.hidden = false;
+    root.classList.add('has-cookie');
+    var ok = $('[data-cookie-ok]', box);
+    ok.addEventListener('click', function () {
+      store.set('961-cookies', '1');
+      box.hidden = true;
+      root.classList.remove('has-cookie');
+    });
   }
 
   function initPage() {
@@ -2063,6 +2077,7 @@
     }
     setRouteAttrs();
     initFooterMotion();
+    initCookieNotice();
     initPage();
     if (root.classList.contains('has-intro')) store.set('961-intro', '1');
     checkVersion();

@@ -1420,3 +1420,50 @@ html.has-bag .co__empty { display: none; }
   .hero__media { grid-row: 1 / span 2; }
   .hero__frame { width: calc((100svh - var(--header-h) - 40px) * 1216 / 1294); }
 }
+
+/* ---------- Instagram icon ---------- */
+.icon--ig { width: 18px; height: 18px; }
+.link .icon--ig { width: 16px; height: 16px; }
+.footer__col a.footer__ig { display: inline-flex; align-items: center; gap: 8px; }
+.footer__ig .icon--ig { width: 16px; height: 16px; }
+.sr-item__media--icon .icon { width: 18px; height: 18px; }
+.footer__legal { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.footer__legal:hover { color: var(--fg); }
+
+/* ---------- product cards: short line ---------- */
+.card__desc { margin-top: -10px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+
+/* ---------- product page: fabric & material ---------- */
+.specs { display: grid; gap: 0; max-width: 40em; }
+.specs > div { display: grid; grid-template-columns: minmax(96px, 34%) 1fr; gap: var(--s2); padding: 10px 0; border-top: 1px solid var(--line); }
+.specs > div:first-child { border-top: 0; padding-top: 0; }
+.specs dt { color: var(--fg); font-weight: 500; }
+.specs dd { margin: 0; }
+
+/* ---------- privacy page ---------- */
+.legal__groups { gap: var(--s8); }
+.legal__group { gap: var(--s2); }
+.legal__body { display: grid; gap: var(--s2); font-size: 16px; line-height: 1.7; color: var(--muted); max-width: 40em; }
+.legal__body ul { display: grid; gap: 6px; }
+.legal__body li { padding-left: 18px; position: relative; }
+.legal__body li::before { content: ""; position: absolute; left: 0; top: .85em; width: 8px; height: 1px; background: currentColor; }
+.legal__body strong { color: var(--fg); font-weight: 500; }
+
+/* ---------- cookie notice ---------- */
+.cookie {
+  position: fixed; z-index: 47;
+  left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  display: flex; align-items: center; gap: var(--s2);
+  padding: 14px 14px 14px 18px;
+  background: var(--bg); color: var(--fg);
+  border: 1px solid var(--line-strong); border-radius: var(--radius);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .28);
+}
+.cookie[hidden] { display: none; }
+.cookie__text { flex: 1; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.cookie__text .text-link { color: var(--fg); white-space: nowrap; }
+.btn.cookie__ok { flex: none; min-height: 44px; padding-inline: 22px; }
+@media (min-width: 768px) {
+  .cookie { right: auto; width: min(460px, calc(100vw - 24px)); left: max(var(--s3), env(safe-area-inset-left, 0px)); bottom: calc(var(--s3) + env(safe-area-inset-bottom, 0px)); }
+}
