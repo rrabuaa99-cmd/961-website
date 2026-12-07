@@ -1355,3 +1355,6 @@ html.has-bag .co__empty { display: none; }
 .summary .free-tag { margin: 0 0 4px; }
 .moto { font-size: 1.15em; line-height: 1; font-style: normal; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
 .free-tag .moto { font-size: 16px; }
+/* keep Take the quiz and the free delivery tag side by side (the tag goes under it only on very small phones) */
+.hero__quiz { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 12px 14px; }
+.hero__cta .free-tag { margin: 0; }
