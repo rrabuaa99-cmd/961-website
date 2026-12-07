@@ -1688,6 +1688,126 @@
     });
   }
 
+
+  /* ------------------------------------------------------------------ search on the home page */
+  function initSearch(sig) {
+    var box = $('[data-search]', mainEl);
+    if (!box) return;
+    var data;
+    try { data = JSON.parse($('[data-search-index]', box).textContent); } catch (e) { return; }
+    var input = $('[data-search-input]', box), panel = $('[data-search-panel]', box), clear = $('[data-search-clear]', box), status = $('[data-search-status]', box);
+    var STOP = ['the', 'a', 'an', 'i', 'im', 'is', 'are', 'do', 'does', 'you', 'your', 'to', 'for', 'of', 'in', 'on', 'my', 'me', 'and', 'or', 'can', 'want', 'need', 'looking', 'find', 'where', 'what', 'please', 'with', 'it', 'have', 'get', 'any'];
+    function norm(s) {
+      s = String(s || '').toLowerCase();
+      if (s.normalize) s = s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+      return s.replace(/t[\s-]?shirts?/g, 'tshirt').replace(/\btees?\b/g, 'tshirt').replace(/[^a-z0-9؀-ۿ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    function stem(w) { return w.length > 3 && /s$/.test(w) && !/ss$/.test(w) ? w.slice(0, -1) : w; }
+    function words(s) { return norm(s).split(' ').filter(Boolean).map(stem); }
+    function near(a, b) {  // true when a and b differ by at most one letter (a typo)
+      if (Math.abs(a.length - b.length) > 1) return false;
+      var i = 0, j = 0, diff = 0;
+      while (i < a.length && j < b.length) {
+        if (a[i] === b[j]) { i++; j++; continue; }
+        if (++diff > 1) return false;
+        if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+      }
+      return diff + (a.length - i) + (b.length - j) <= 1;
+    }
+    var items = data.items.map(function (it, n) {
+      return { it: it, n: n, f: [[words(it.t), 3], [words(it.k || ''), 2], [words(it.s || ''), 1]] };
+    });
+    function tokenScore(tok, entry) {
+      var best = 0;
+      entry.f.forEach(function (pair) {
+        var ws = pair[0], w = pair[1];
+        for (var x = 0; x < ws.length; x++) {
+          var word = ws[x], s = 0;
+          if (word === tok) s = 4;
+          else if (tok.length >= 2 && word.indexOf(tok) === 0) s = 3;
+          else if (tok.length >= 3 && word.indexOf(tok) > 0) s = 1.5;
+          else if (tok.length >= 4 && near(tok, word)) s = 1.2;
+          if (s * w > best) best = s * w;
+        }
+      });
+      return best;
+    }
+    function search(q) {
+      var toks = words(q), useful = toks.filter(function (t) { return STOP.indexOf(t) < 0; });
+      if (useful.length) toks = useful;
+      if (!toks.length) return [];
+      var all = [], some = [];
+      items.forEach(function (e) {
+        var total = 0, hits = 0;
+        toks.forEach(function (t) { var s = tokenScore(t, e); total += s; if (s) hits++; });
+        if (hits === toks.length) all.push({ e: e, s: total });
+        else if (hits) some.push({ e: e, s: total * hits / toks.length });
+      });
+      var list = all.length ? all : some;
+      list.sort(function (a, b) { return b.s - a.s || a.e.n - b.e.n; });
+      return list.slice(0, 7).map(function (r) { return r.e.it; });
+    }
+    function itemHtml(it) {
+      var media = it.img
+        ? '<span class="sr-item__media tile--' + (it.tile || 'light') + '"><img src="' + esc(it.img) + '" alt="" width="44" height="55" loading="lazy" decoding="async"></span>'
+        : '<span class="sr-item__media sr-item__media--icon" aria-hidden="true">' + (it.ext ? '&#8599;' : it.quiz ? '?' : '&#8250;') + '</span>';
+      var inner = media + '<span class="sr-item__text"><span class="sr-item__title">' + esc(it.t) + '</span><span class="sr-item__sub">' + esc(it.s || '') + '</span></span><span class="sr-item__type">' + esc(it.g || '') + '</span>';
+      if (it.quiz) return '<li><button class="sr-item" type="button" data-open-quiz data-search-item>' + inner + '</button></li>';
+      return '<li><a class="sr-item" href="' + esc(it.u) + '"' + (it.ext ? ' target="_blank" rel="noopener"' : '') + ' data-search-item>' + inner + '</a></li>';
+    }
+    function show(html, count) {
+      panel.innerHTML = html;
+      panel.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      status.textContent = count === null ? '' : count ? count + (count === 1 ? ' result' : ' results') : 'No results';
+    }
+    function close() { panel.hidden = true; input.setAttribute('aria-expanded', 'false'); }
+    function render() {
+      var q = input.value.trim();
+      clear.hidden = !q;
+      if (!q) {
+        show('<p class="site-search__label">Popular</p><ul class="site-search__list">' + data.popular.map(function (n) { return itemHtml(data.items[n]); }).join('') + '</ul>', null);
+        return;
+      }
+      var res = search(q);
+      if (!res.length) {
+        var waItem = data.items.filter(function (it) { return it.ext && /wa\.me/.test(it.u); })[0];
+        show('<p class="site-search__empty">No results for “' + esc(q) + '”. Try <button type="button" class="text-link" data-search-try="hoodie">hoodie</button>, <button type="button" class="text-link" data-search-try="t-shirt">t-shirt</button>, <button type="button" class="text-link" data-search-try="size">size</button> or <button type="button" class="text-link" data-search-try="delivery">delivery</button>.</p>' +
+          (waItem ? '<ul class="site-search__list">' + itemHtml(waItem) + '</ul>' : ''), 0);
+        return;
+      }
+      show('<ul class="site-search__list">' + res.map(itemHtml).join('') + '</ul>', res.length);
+    }
+    function results() { return $$('[data-search-item]', panel); }
+    input.addEventListener('focus', render, sig);
+    input.addEventListener('input', render, sig);
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { var r = results(); if (r.length) { e.preventDefault(); r[0].focus(); } }
+      else if (e.key === 'Escape') { if (!panel.hidden) { e.preventDefault(); close(); } else if (input.value) { input.value = ''; clear.hidden = true; } }
+    }, sig);
+    $('[data-search-form]', box).addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!input.value.trim()) { input.focus(); return; }
+      render();
+      var first = results()[0];
+      if (first) first.click();
+    }, sig);
+    panel.addEventListener('keydown', function (e) {
+      var r = results(), k = r.indexOf(doc.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (k < r.length - 1) r[k + 1].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (k > 0) r[k - 1].focus(); else input.focus(); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(); input.focus(); }
+    }, sig);
+    panel.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-search-try]');
+      if (t) { input.value = t.getAttribute('data-search-try'); render(); input.focus(); return; }
+      if (e.target.closest('[data-search-item]')) close();
+    }, sig);
+    clear.addEventListener('click', function () { input.value = ''; render(); input.focus(); }, sig);
+    doc.addEventListener('pointerdown', function (e) { if (!panel.hidden && !box.contains(e.target)) close(); }, sig);
+    doc.addEventListener('focusin', function (e) { if (!panel.hidden && !box.contains(e.target)) close(); }, sig);
+  }
+
   function initPage() {
     pageAC = typeof AbortController !== 'undefined' ? new AbortController() : { signal: undefined, abort: function () {} };
     var sig = { signal: pageAC.signal };
@@ -1698,6 +1818,7 @@
     initSizeGuideLinks(sig);
     initTabs(sig);
     initCheckout(sig);
+    initSearch(sig);
     initAnchors(sig);
     initMotion(sig);
     setFabMessage(mainEl.getAttribute('data-route'));

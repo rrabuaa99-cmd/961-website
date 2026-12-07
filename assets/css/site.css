@@ -1376,3 +1376,47 @@ html.has-bag .co__empty { display: none; }
 @media (min-width: 768px) { .hero__frame { width: calc(min(560px, 50svh) * 1216 / 1294); } }
 @media (min-width: 1024px) { .hero__frame { width: calc(min(600px, 100svh - var(--header-h) - 120px) * 1216 / 1294); } }
 @media (orientation: landscape) and (max-height: 600px) and (min-width: 600px) and (max-width: 1023px) { .hero__frame { width: calc((100svh - var(--header-h) - 32px) * 1216 / 1294); } }
+
+/* ---------- search on the home page ---------- */
+.hero__search { grid-column: 1 / -1; grid-row: 1; position: relative; z-index: 20; padding-top: var(--s2); }
+.hero__media { grid-row: 2; }
+.hero__text { grid-row: 3; }
+.site-search__field { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 6px 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--bg); color: var(--fg); }
+.site-search__field:focus-within { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+.site-search__field > .icon { width: 20px; height: 20px; flex: none; color: var(--muted); }
+.site-search__input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: none; color: inherit; font: inherit; font-size: 16px; outline: none; -webkit-appearance: none; appearance: none; }
+.site-search__input::placeholder { color: var(--muted); opacity: 1; }
+.site-search__input::-webkit-search-cancel-button, .site-search__input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
+.site-search__clear { flex: none; width: 38px; height: 38px; display: grid; place-items: center; color: var(--muted); }
+.site-search__clear[hidden] { display: none; }
+.site-search__clear .icon { width: 18px; height: 18px; }
+.site-search__clear:hover { color: var(--fg); }
+.site-search__panel { position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: var(--bg); color: var(--fg); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: 0 14px 36px rgba(10, 10, 10, .14); max-height: min(460px, 62svh); overflow-y: auto; overscroll-behavior: contain; padding: 6px; }
+.site-search__panel[hidden] { display: none; }
+.site-search__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.site-search__label { margin: 0; padding: 8px 10px 6px; font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.site-search__empty { margin: 0; padding: 12px 10px; font-size: 14px; line-height: 1.6; }
+.site-search__empty .text-link { font-size: inherit; }
+.sr-item { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 8px; border-radius: var(--radius); color: inherit; text-align: left; text-decoration: none; }
+.sr-item:hover, .sr-item:focus-visible { background: var(--line); outline: none; }
+.sr-item__media { width: 44px; height: 44px; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); }
+.sr-item__media img { width: 100%; height: 100%; object-fit: cover; }
+.sr-item__media--icon { font-size: 18px; line-height: 1; color: var(--muted); }
+.sr-item__text { min-width: 0; display: grid; gap: 2px; }
+.sr-item__title { font-size: 15px; font-weight: 500; line-height: 1.3; }
+.sr-item__sub { font-size: 13px; line-height: 1.4; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sr-item__type { font-size: 10px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+@media (max-width: 420px) { .sr-item__type { display: none; } .sr-item { grid-template-columns: 44px minmax(0, 1fr); } }
+@media (min-width: 1024px) {
+  .hero__grid { grid-template-rows: auto 1fr; }
+  .hero__search { grid-column: 1 / span 5; padding-top: var(--s3); }
+  .hero__text, .hero__media { grid-row: 2; }
+  .hero__frame { width: calc(min(600px, 100svh - var(--header-h) - 190px) * 1216 / 1294); }
+}
+@media (orientation: landscape) and (max-height: 600px) and (min-width: 600px) and (max-width: 1023px) {
+  .hero__grid { grid-template-rows: auto 1fr; }
+  .hero__search { grid-column: 1 / span 6; padding-top: var(--s1); padding-bottom: var(--s2); }
+  .hero__text { grid-row: 2; }
+  .hero__media { grid-row: 1 / span 2; }
+  .hero__frame { width: calc((100svh - var(--header-h) - 40px) * 1216 / 1294); }
+}
