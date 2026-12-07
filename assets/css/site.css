@@ -1636,3 +1636,6 @@ html { scrollbar-color: var(--black) var(--paper-2); }
   .rate__word { margin-top: 0; font-size: 23px; }
   .rate__actions { margin-top: var(--s1); }
 }
+.confirm__rated { margin: 0; font-size: 27px; color: var(--muted); }
+/* no animations: the thank-you check mark shows fully drawn straight away */
+.confirm__mark circle, .confirm__mark path { stroke-dashoffset: 0 !important; }

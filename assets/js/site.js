@@ -1162,10 +1162,11 @@
 
   /* checkout */
   /* ------------------------------------------------------------------ star rating after an order */
-  // The stars show once the customer places an order (or comes back from paying by card). Whatever they do,
-  // the callback runs exactly once: { stars: 1-5 } after Submit, { stars: 0 } after Not now or Escape,
-  // { stars: 0, left: true } if they leave the page while the stars are showing.
-  var rateEl = $('#rate'), rateCb = null, rateValue = 0;
+  // The order is finished first (email sent, thank-you screen showing). A moment later the stars show.
+  // Whatever the customer does, the callback runs exactly once: { stars: 1-5 } after Submit,
+  // { stars: 0 } after Not now or Escape, { stars: 0, left: true } if they leave the page first.
+  var RATE_DELAY = 2000;
+  var rateEl = $('#rate'), rateCb = null, rateValue = 0, rateWait = null;
   var RATE_WORDS = ['', 'not good', 'could be better', 'okay', 'good', 'great'];
   function ratePaint(n) { $$('.rate__star', rateEl).forEach(function (s, k) { s.classList.toggle('is-on', k < n); }); }
   function rateSet(n) {
@@ -1186,14 +1187,25 @@
     rateEl._onClose = function (why) { rateFinish({ stars: 0, left: why === 'all' }); };
     openLayer(rateEl, { focus: $('#rate-title', rateEl) });
   }
-  // the order is on its way: lock both buttons and show which one was pressed
+  // the rating is on its way: lock both buttons and show which one was pressed
   function rateBusy(which) {
     if (!rateEl) return;
     var s = $('[data-rate-submit]', rateEl), k = $('[data-rate-skip]', rateEl), b = which === 'submit' ? s : k;
     s.disabled = true; k.disabled = true;
-    b.classList.add('is-loading'); $('.btn__label', b).textContent = 'Sending your order';
+    b.classList.add('is-loading'); $('.btn__label', b).textContent = 'Sending';
   }
   function rateClose() { if (!rateEl) return; rateEl._onClose = null; closeLayer(rateEl); }
+  // wait a moment on the thank-you screen before the stars show; onLeave runs if they leave before that
+  function rateSoon(start, onLeave) {
+    rateLeft(true);
+    rateWait = { onLeave: onLeave, timer: setTimeout(function () { rateWait = null; start(); }, RATE_DELAY) };
+  }
+  function rateLeft(quiet) {
+    var w = rateWait; rateWait = null;
+    if (!w) return;
+    clearTimeout(w.timer);
+    if (!quiet) w.onLeave();
+  }
   if (rateEl) {
     rateEl.addEventListener('change', function (e) { var r = e.target.closest('[data-rate-input]'); if (r && rateCb) rateSet(+r.value); });
     // with a mouse, the stars fill up to the one under the pointer
@@ -1204,12 +1216,16 @@
     $('.rate__stars', rateEl).addEventListener('mouseleave', function () { ratePaint(rateValue); });
     $('[data-rate-skip]', rateEl).addEventListener('click', function () { rateFinish({ stars: 0 }); });
     $('[data-rate-submit]', rateEl).addEventListener('click', function () { if (rateValue) rateFinish({ stars: rateValue }); });
-    // closing the tab or switching apps while the stars are showing: the order goes out straight away
-    doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'hidden' && rateCb) rateFinish({ stars: 0, left: true }); });
-    window.addEventListener('pagehide', function () { if (rateCb) rateFinish({ stars: 0, left: true }); });
   }
+  // closing the tab or switching apps before answering: tell the shop the rating was skipped
+  function rateLeaving() {
+    if (rateCb) rateFinish({ stars: 0, left: true });
+    else rateLeft();
+  }
+  doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'hidden') rateLeaving(); });
+  window.addEventListener('pagehide', rateLeaving);
   function ratingText(r) {
-    if (r.stars) return r.stars + ' out of 5 stars ' + '★★★★★'.slice(0, r.stars) + '☆☆☆☆☆'.slice(0, 5 - r.stars);
+    if (r.stars) return r.stars + ' out of 5 stars ' + '\u2605\u2605\u2605\u2605\u2605'.slice(0, r.stars) + '\u2606\u2606\u2606\u2606\u2606'.slice(0, 5 - r.stars);
     return r.left ? 'Skipped (left the page before rating)' : 'Skipped';
   }
 
@@ -1453,14 +1469,14 @@
         'Billing address': o.billing
       };
       if (o.email) body.replyto = o.email;                       // press Reply to answer the customer
-      if (o.rating) body['Star rating'] = o.rating;               // always the very last line
+      body['Star rating'] = 'Sent in a second email after the customer rates or skips';   // always the last line
       // Sent as a plain form, so browsers send it straight away without an extra check
       var data = new FormData();
       Object.keys(body).forEach(function (k) { data.append(k, body[k] === false ? '' : String(body[k])); });
       return data;
     }
-    function sendOrder(o, status, subject) {
-      var data = orderData(o, status, subject);
+    function sendOrder(o, status, subject) { return postForm(orderData(o, status, subject)); }
+    function postForm(data) {
       if (!data) return Promise.resolve();
       var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
@@ -1477,22 +1493,53 @@
         });
       }).then(function () { clearTimeout(timer); }, function (err) { clearTimeout(timer); throw err; });
     }
-    // the page is closing: hand the order to the browser, which finishes sending it after the page is gone
-    function beaconOrder(o, status, subject) {
-      var data = orderData(o, status, subject), ok = false;
+    // the page is closing: hand the email to the browser, which finishes sending it after the page is gone
+    function beaconForm(data) {
+      var ok = false;
       if (!data) return;
       try { ok = !!(navigator.sendBeacon && navigator.sendBeacon(ORDER_ENDPOINT, data)); } catch (e) { ok = false; }
       if (!ok) { try { fetch(ORDER_ENDPOINT, { method: 'POST', body: data, keepalive: true, mode: 'no-cors' }); } catch (e) { /* nothing more to try */ } }
     }
-    // ask for the stars, then send the order email with the rating on its last line
-    function rateThenSend(o, status, subject, onSent, onFail) {
-      askRating(function (r) {
-        o.rating = ratingText(r);
-        if (EMBEDDED) { rateClose(); onSent(); return; }       // preview: nothing is sent
-        if (r.left) { beaconOrder(o, status, subject); rateClose(); onSent(); return; }
-        rateBusy(r.stars ? 'submit' : 'skip');
-        sendOrder(o, status, subject).then(function () { rateClose(); onSent(); }, function (err) { rateClose(); onFail(err); });
-      });
+    // the second, short email: which order, and the stars (or that they skipped)
+    function ratingData(o, r) {
+      var bot = form.elements.botcheck;
+      if (bot && bot.checked) return null;
+      var body = {
+        access_key: CONFIG.web3formsKey,
+        subject: '+961 order ' + o.ref + ': ' + (r.stars ? 'rated ' + r.stars + ' out of 5 stars' : 'star rating skipped'),
+        from_name: '+961 Website',
+        botcheck: '',
+        'Order number': o.ref,
+        'Customer': [o.name, o.phone].filter(Boolean).join(', '),
+        'Star rating': ratingText(r)
+      };
+      var data = new FormData();
+      Object.keys(body).forEach(function (k) { data.append(k, String(body[k])); });
+      return data;
+    }
+    // the order is done and the thank-you screen is showing: a moment later, ask for the stars
+    function rateAfterOrder(o) {
+      if (!o.ref || o.mailFailed || (!EMBEDDED && !CONFIG.web3formsKey)) return;
+      var send = function (r, leaving) {
+        if (EMBEDDED) return Promise.resolve();                   // preview: nothing is sent
+        if (leaving) { beaconForm(ratingData(o, r)); return Promise.resolve(); }
+        return postForm(ratingData(o, r));
+      };
+      rateSoon(function () {
+        if (!doc.contains(co)) { send({ stars: 0, left: true }, true); return; }
+        askRating(function (r) {
+          if (r.left) { send(r, true); rateClose(); return; }
+          rateBusy(r.stars ? 'submit' : 'skip');
+          var done = function () {
+            rateClose();
+            var note = $('[data-confirm-rated]', co);
+            if (note && r.stars) { note.textContent = 'thank you for the ' + r.stars + (r.stars > 1 ? ' stars' : ' star'); note.hidden = false; }
+          };
+          send(r).then(done, done);                               // the order is already in: close the stars either way
+        });
+      }, function () { send({ stars: 0, left: true }, true); });
+      // leaving this page (Continue shopping, the menu, Back) before answering counts as skipped
+      pageCleanups.push(function () { if (rateCb) rateFinish({ stars: 0, left: true }); else rateLeft(); });
     }
 
     function setSending(on, label) {
@@ -1520,9 +1567,10 @@
       if (paysByCard()) { if (cardLinks) startCardLink(o); else startCard(o); return; }
       var kind = o.intl ? 'intl' : o.payment;
       clearPending();
-      if (!EMBEDDED && !CONFIG.web3formsKey) { showNotice('Online orders are not switched on yet. Send this order on WhatsApp and we will confirm it there.', o); return; }
+      if (EMBEDDED) { showConfirmation(o, kind, { preview: true }); return; }
+      if (!CONFIG.web3formsKey) { showNotice('Online orders are not switched on yet. Send this order on WhatsApp and we will confirm it there.', o); return; }
       setSending(true);
-      rateThenSend(o, statusFor(o), null, function () { showConfirmation(o, kind, EMBEDDED ? { preview: true } : null); }, function (err) {
+      sendOrder(o, statusFor(o)).then(function () { showConfirmation(o, kind); }, function (err) {
         setSending(false);
         if (window.console) console.warn('Order email failed:', err && err.message);
         showNotice('We could not send your order. Check your connection and try again, or send it on WhatsApp instead.', o);
@@ -1647,7 +1695,7 @@
       checkPaid(o).then(function (paid) {
         o.cardPaid = paid;
         if (!CONFIG.web3formsKey) { o.mailFailed = true; done(); return; }
-        rateThenSend(o, statusFor(o), null, done, function () { o.mailFailed = true; done(); });
+        sendOrder(o, statusFor(o)).then(done, function () { o.mailFailed = true; done(); });
       });
     }
 
@@ -1701,6 +1749,7 @@
         var h = $('h1', c); if (h) h.focus({ preventScroll: true });
         if (ST) ST.refresh();
         onScroll();
+        if (kind === 'cod' || kind === 'intl' || kind === 'card' || kind === 'cardlink') rateAfterOrder(o);
       };
       if (G) G.to(co, { opacity: 0, y: -16, duration: 0.35, ease: 'power2.in', onComplete: function () { swap(); G.set(co, { clearProps: 'all' }); } });
       else swap();
@@ -1725,7 +1774,7 @@
         var finish = function () { showConfirmation(pending, 'cardlink'); };
         setSending(true, 'Confirming payment');
         if (!CONFIG.web3formsKey) { pending.mailFailed = true; finish(); }
-        else rateThenSend(pending, statusFor(pending), 'New +961 order ' + pending.ref + ': ' + money(pending.total) + ', paid by card' + (testPay(pending) ? ' (Stripe test)' : ''), finish, function () { pending.mailFailed = true; finish(); });
+        else sendOrder(pending, statusFor(pending), 'New +961 order ' + pending.ref + ': ' + money(pending.total) + ', paid by card' + (testPay(pending) ? ' (Stripe test)' : '')).then(finish, function () { pending.mailFailed = true; finish(); });
       } else {
         // paid, but this browser does not have the order (another phone or browser): thank them, do not charge again
         showConfirmation({ ref: '', name: '', phone: '', total: 0, sessionId: sid }, 'cardlinkUnknown');

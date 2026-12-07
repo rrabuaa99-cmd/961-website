@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-page="checkout" data-template="checkout" data-build="98d94344">
+<html lang="en" data-page="checkout" data-template="checkout" data-build="09762e45">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -22,7 +22,7 @@
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/eb-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/site.css?v=e58df976">
+  <link rel="stylesheet" href="assets/css/site.css?v=d1e6f83a">
   <style>.is-entering .curtain{animation:curtain-safety 0s 2.5s forwards}@keyframes curtain-safety{to{visibility:hidden}}</style>
   <script>(function(){var d=document.documentElement;d.classList.add('js');try{var c=JSON.parse(localStorage.getItem('961-cart')||'[]');if(Array.isArray(c)&&c.length){d.classList.add('has-bag');d.style.setProperty('--bag-lines',c.length)}}catch(e){}try{sessionStorage.removeItem('961-nav');}catch(e){}})();</script>
   
@@ -204,6 +204,7 @@
               <h1 class="h1" tabindex="-1" data-confirm-item data-confirm-title>Thank you.</h1>
               <p class="body muted" data-confirm-item data-confirm-text></p>
               <p class="small muted" data-confirm-item data-confirm-txn hidden></p>
+              <p class="hand confirm__rated" data-confirm-rated hidden></p>
               <div class="confirm__actions" data-confirm-item>
                 <a class="btn btn--wa" data-confirm-wa href="https://wa.me/9613179666" target="_blank" rel="noopener" hidden><span class="btn__label"><svg class="icon icon--wa" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>Open WhatsApp</span></a>
                 <a class="btn" href="shop.html" data-confirm-shop><span class="btn__label">Continue shopping</span></a>
@@ -369,9 +370,9 @@
   <div class="modal rate" id="rate" role="dialog" aria-modal="true" aria-labelledby="rate-title" aria-describedby="rate-text" aria-hidden="true">
     <div class="modal__backdrop"></div>
     <div class="modal__panel rate__panel" data-theme="light" data-lenis-prevent>
-      <p class="hand rate__kicker">one last thing</p>
+      <p class="hand rate__kicker">your order is in</p>
       <h2 class="h3 rate__title" id="rate-title" tabindex="-1">How was ordering from +961?</h2>
-      <p class="small muted rate__text" id="rate-text">Tap the stars: 1 is not good, 5 is great. Your order goes through either way.</p>
+      <p class="small muted rate__text" id="rate-text">Tap the stars: 1 is not good, 5 is great.</p>
       <fieldset class="rate__stars">
         <legend class="sr-only">Your rating, from 1 to 5 stars</legend>
         <label class="rate__star"><input class="sr-only" type="radio" name="rate" value="1" data-rate-input><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.24l-5.66 2.97 1.08-6.3L2.85 9.45l6.32-.92z"/></svg><span class="sr-only">1 star</span></label><label class="rate__star"><input class="sr-only" type="radio" name="rate" value="2" data-rate-input><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.24l-5.66 2.97 1.08-6.3L2.85 9.45l6.32-.92z"/></svg><span class="sr-only">2 stars</span></label><label class="rate__star"><input class="sr-only" type="radio" name="rate" value="3" data-rate-input><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.24l-5.66 2.97 1.08-6.3L2.85 9.45l6.32-.92z"/></svg><span class="sr-only">3 stars</span></label><label class="rate__star"><input class="sr-only" type="radio" name="rate" value="4" data-rate-input><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.24l-5.66 2.97 1.08-6.3L2.85 9.45l6.32-.92z"/></svg><span class="sr-only">4 stars</span></label><label class="rate__star"><input class="sr-only" type="radio" name="rate" value="5" data-rate-input><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.83 5.73 6.32.92-4.57 4.46 1.08 6.3L12 17.24l-5.66 2.97 1.08-6.3L2.85 9.45l6.32-.92z"/></svg><span class="sr-only">5 stars</span></label>
@@ -406,6 +407,6 @@
   <div class="intro" aria-hidden="true"><div class="intro__word"><span>+</span><span>9</span><span>6</span><span>1</span></div></div>
   <p class="sr-only" id="route-announcer" aria-live="polite"></p>
   <script src="assets/js/content.js?v=32404138" defer></script>
-  <script src="assets/js/site.js?v=ffc6ceb1" defer></script>
+  <script src="assets/js/site.js?v=c7cbbf10" defer></script>
 </body>
 </html>
