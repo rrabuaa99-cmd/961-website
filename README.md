@@ -84,6 +84,15 @@ You didn't give me some business details, so the site uses realistic placeholder
 
 The home page has a reviews section and a customer photo section. Both stay hidden until you add real content to `assets/js/content.js`. Instructions are inside that file. Nothing invented is ever shown.
 
+## Photos and the hand-made look
+
+- The product photos were sharpened and enlarged from your original photos, with clean edges and a soft shadow. Nothing about the clothes was changed.
+- The close-ups (`assets/img/detail-*.webp`) are cut from those same product photos.
+- The model shots (`assets/img/model-front-*.webp`, `model-back-*.webp`) are cut from your hoodie poster.
+- The full-set photos on the wooden table (`assets/img/flat-hoodie-*.webp`, `flat-tee-*.webp`) are your two flat-lay photos, sharpened.
+- The handwritten notes use the free Nanum Pen Script font. The paper texture, pen lines and round stamp are drawn in code, so they add almost nothing to loading time.
+- New real photos would make the site even stronger: someone wearing the t-shirt, fabric close-ups, or the pieces out in Beirut. Send them and they can replace any photo above at the same file names.
+
 ## Publishing
 
 1. Host the folder on Netlify, deployed from GitHub or with `npx netlify-cli deploy --prod`. Card payments need Netlify. Every other part of the site works on any static host.
