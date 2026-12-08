@@ -1642,3 +1642,14 @@ html { scrollbar-color: var(--black) var(--paper-2); }
 
 /* thank-you screen: keep the words off the screen edges on small phones */
 .confirm { padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px)); }
+
+/* every piece of writing in the pen handwriting; the +961 logo keeps its own letters */
+:root { --brand: "EB Garamond", Garamond, "Times New Roman", serif; --serif: var(--hand); --sans: var(--hand); }
+html { font-size-adjust: .66; }
+.hand, .card__desc { font-size-adjust: none; }
+.logo, .footer__logo, .statement__type, .about-hero__type, .intro__word, .curtain__logo, .note-tile__logo, .stamp .stamp__num { font-family: var(--brand); font-size-adjust: none; }
+/* small capital-letter labels read better as normal handwriting, a little bigger */
+.link, .btn, .nav__link, .label, .stock, .card__view, .pdp__zoom-hint, .size-table thead th, .confirm__ref, .tab, .tag, .quiz__progress, .quiz__card-cta, .cursor__label, .curtain__label, .back-btn, .chart__sub, .site-search__label, .sr-item__type, .shot__num, .pdp__count, .lightbox__count { text-transform: none !important; letter-spacing: .01em !important; font-size-adjust: .8; }
+/* grey text a little darker, so thin pen lines stay easy to read */
+[data-theme="light"] { --muted: rgba(10, 10, 10, .76); }
+[data-theme="dark"] { --muted: #A9A9A9; }

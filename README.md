@@ -92,7 +92,7 @@ The home page has a reviews section and a customer photo section. Both stay hidd
 - The close-ups (`assets/img/detail-*.webp`) are cut from those same product photos.
 - The model shots (`assets/img/model-front-*.webp`, `model-back-*.webp`) are cut from your hoodie poster.
 - The full-set photos on the wooden table (`assets/img/flat-hoodie-*.webp`, `flat-tee-*.webp`) are your two flat-lay photos, sharpened.
-- The handwritten notes use the free Nanum Pen Script font. The paper texture, pen lines and round stamp are drawn in code, so they add almost nothing to loading time.
+- All the writing on the site uses the free Nanum Pen Script handwriting font (the +961 logo keeps its EB Garamond letters). The paper texture, pen lines and round stamp are drawn in code, so they add almost nothing to loading time.
 - New real photos would make the site even stronger: someone wearing the t-shirt, fabric close-ups, or the pieces out in Beirut. Send them and they can replace any photo above at the same file names.
 
 ## Publishing
@@ -106,4 +106,4 @@ The site has no animations and nothing reacts to scrolling: pages, menus and pop
 ## Libraries
 
 - No animation libraries are loaded (the site has no animations).
-- Fonts: EB Garamond and Inter, served from `assets/fonts/`.
+- Fonts: Nanum Pen Script (all the writing) and EB Garamond (the +961 logo), served from `assets/fonts/`.
