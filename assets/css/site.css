@@ -1653,3 +1653,9 @@ html { font-size-adjust: .66; }
 /* grey text a little darker, so thin pen lines stay easy to read */
 [data-theme="light"] { --muted: rgba(10, 10, 10, .76); }
 [data-theme="dark"] { --muted: #A9A9A9; }
+
+/* photo backgrounds match the site: the photos are see-through, so the page's own cream colour and paper
+   texture show behind the clothes; on the black sections the photos sit on a piece of the same cream paper */
+.tile--light, .tile--dark, .drawer .tile--light, .summary .tile--light, .quiz__card-media.tile--light { background: transparent; }
+[data-theme="light"] .tile--light::after { content: none; }
+[data-theme="dark"] .tile--light, [data-theme="dark"] .tile--dark, [data-theme="dark"] .set__photo .media { background: var(--paper) var(--grain-light); }

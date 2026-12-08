@@ -89,9 +89,11 @@ The home page has a reviews section and a customer photo section. Both stay hidd
 ## Photos and the hand-made look
 
 - The product photos were sharpened and enlarged from your original photos, with clean edges and a soft shadow. Nothing about the clothes was changed.
-- The close-ups (`assets/img/detail-*.webp`) are cut from those same product photos.
+- Every product photo has a see-through background, so the site's own cream colour shows behind the clothes. On the black sections the photos sit on a cream panel.
+- The close-ups (`assets/img/detail-*.webp`) are cut from those same product photos, framed so the edge of each piece sits on the cream colour.
+- The hoodie poster at the top of the home page (`assets/img/hero-hoodie-*.webp`) had its peach background taken out, keeping the clothes, text and shadows.
 - The model shots (`assets/img/model-front-*.webp`, `model-back-*.webp`) are cut from your hoodie poster.
-- The full-set photos on the wooden table (`assets/img/flat-hoodie-*.webp`, `flat-tee-*.webp`) are your two flat-lay photos, sharpened.
+- The full-set photos (`assets/img/flat-hoodie-*.webp`, `flat-tee-*.webp`) show the front and back side by side on the cream colour, with no wooden table.
 - All the writing on the site uses the free Nanum Pen Script handwriting font (the +961 logo keeps its EB Garamond letters). The paper texture, pen lines and round stamp are drawn in code, so they add almost nothing to loading time.
 - New real photos would make the site even stronger: someone wearing the t-shirt, fabric close-ups, or the pieces out in Beirut. Send them and they can replace any photo above at the same file names.
 
