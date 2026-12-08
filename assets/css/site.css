@@ -1360,23 +1360,23 @@ html.has-bag .co__empty { display: none; }
 .hero__quiz { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 12px 14px; }
 .hero__cta .free-tag { margin: 0; }
 
-/* main photo: the +961 hoodie poster, always shown whole (never cropped); tapping it opens the hoodie */
-.hero__frame { aspect-ratio: 1216 / 1294; margin-inline: auto; }
+/* main photo: the +961 hoodie poster (front and back), always shown whole (never cropped); tapping it opens the hoodie */
+.hero__frame { aspect-ratio: 1199 / 1312; margin-inline: auto; }
 .hero__frame .mask__img img { object-fit: contain; }
 .hero__link { display: block; width: 100%; height: 100%; }
 .hero__link:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
-@media (min-width: 768px) { .hero__frame { width: min(100%, calc(64svh * 1216 / 1294)); } }
-@media (min-width: 1024px) { .hero__frame { width: min(100%, calc((100svh - var(--header-h) - 64px) * 1216 / 1294)); } }
-@media (orientation: landscape) and (max-height: 600px) and (min-width: 600px) and (max-width: 1023px) { .hero__frame { width: min(100%, calc((100svh - var(--header-h) - 32px) * 1216 / 1294)); } }
+@media (min-width: 768px) { .hero__frame { width: min(100%, calc(64svh * 1199 / 1312)); } }
+@media (min-width: 1024px) { .hero__frame { width: min(100%, calc((100svh - var(--header-h) - 64px) * 1199 / 1312)); } }
+@media (orientation: landscape) and (max-height: 600px) and (min-width: 600px) and (max-width: 1023px) { .hero__frame { width: min(100%, calc((100svh - var(--header-h) - 32px) * 1199 / 1312)); } }
 
 /* main photo size: about the same space the old photo took, never too big or too small */
 @media (max-width: 767px) {
   .hero__media { margin-left: 0; margin-right: 0; padding-top: var(--s2); }
   .hero__frame { width: min(84vw, 340px); }
 }
-@media (min-width: 768px) { .hero__frame { width: calc(min(560px, 50svh) * 1216 / 1294); } }
-@media (min-width: 1024px) { .hero__frame { width: calc(min(600px, 100svh - var(--header-h) - 120px) * 1216 / 1294); } }
-@media (orientation: landscape) and (max-height: 600px) and (min-width: 600px) and (max-width: 1023px) { .hero__frame { width: calc((100svh - var(--header-h) - 32px) * 1216 / 1294); } }
+@media (min-width: 768px) { .hero__frame { width: calc(min(560px, 50svh) * 1199 / 1312); } }
+@media (min-width: 1024px) { .hero__frame { width: calc(min(600px, 100svh - var(--header-h) - 120px) * 1199 / 1312); } }
+@media (orientation: landscape) and (max-height: 600px) and (min-width: 600px) and (max-width: 1023px) { .hero__frame { width: calc((100svh - var(--header-h) - 32px) * 1199 / 1312); } }
 
 /* ---------- search on the home page ---------- */
 .hero__search { grid-column: 1 / -1; grid-row: 1; position: relative; z-index: 20; padding-top: var(--s2); }
@@ -1412,14 +1412,14 @@ html.has-bag .co__empty { display: none; }
   .hero__grid { grid-template-rows: auto 1fr; }
   .hero__search { grid-column: 1 / span 5; padding-top: var(--s3); padding-bottom: var(--s2); }
   .hero__text, .hero__media { grid-row: 2; }
-  .hero__frame { width: calc(min(600px, 100svh - var(--header-h) - 190px) * 1216 / 1294); }
+  .hero__frame { width: calc(min(600px, 100svh - var(--header-h) - 190px) * 1199 / 1312); }
 }
 @media (orientation: landscape) and (max-height: 600px) and (min-width: 600px) and (max-width: 1023px) {
   .hero__grid { grid-template-rows: auto 1fr; }
   .hero__search { grid-column: 1 / span 6; padding-top: var(--s1); padding-bottom: var(--s2); }
   .hero__text { grid-row: 2; }
   .hero__media { grid-row: 1 / span 2; }
-  .hero__frame { width: calc((100svh - var(--header-h) - 40px) * 1216 / 1294); }
+  .hero__frame { width: calc((100svh - var(--header-h) - 40px) * 1199 / 1312); }
 }
 
 /* ---------- Instagram icon ---------- */
