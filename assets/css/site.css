@@ -8,7 +8,7 @@
 /* ==========================================================================
    +961 — site styles
    Layout: 12-column grid, 1440px max width, 8px spacing scale.
-   Colour: black and white sections that alternate; grays only for details;
+   Colour: black and silver sections that alternate (see the end of this file); grays only for details;
    WhatsApp green only on WhatsApp buttons.
    ========================================================================== */
 
@@ -1654,8 +1654,26 @@ html { font-size-adjust: .66; }
 [data-theme="light"] { --muted: rgba(10, 10, 10, .76); }
 [data-theme="dark"] { --muted: #A9A9A9; }
 
-/* photo backgrounds match the site: the photos are see-through, so the page's own cream colour and paper
-   texture show behind the clothes; on the black sections the photos sit on a piece of the same cream paper */
+/* photo backgrounds match the site: the photos are see-through, so the page's own silver colour and
+   texture show behind the clothes; on the black sections the photos sit on a piece of the same silver */
 .tile--light, .tile--dark, .drawer .tile--light, .summary .tile--light, .quiz__card-media.tile--light { background: transparent; }
 [data-theme="light"] .tile--light::after { content: none; }
 [data-theme="dark"] .tile--light, [data-theme="dark"] .tile--dark, [data-theme="dark"] .set__photo .media { background: var(--paper) var(--grain-light); }
+
+/* ==========================================================================
+   Black and silver: the light parts of the site are silver with a soft metal
+   sheen and the same fine grain; the dark parts are black with silver text.
+   Everything else (layout, photos, handwriting) stays the same.
+   ========================================================================== */
+:root {
+  --silver: #D5D8DB;
+  --paper: var(--silver);                     /* silver sections, the bag, the checkout */
+  --paper-2: #C3C7CB;                         /* form fields and boxes on silver */
+  --photo: #EEF0F2;                           /* the white frame around the photos */
+  --tape: rgba(160, 166, 172, .72);
+  --sheen: linear-gradient(160deg, rgba(255, 255, 255, .4) 0%, rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, .05) 100%);
+}
+[data-theme="light"] { background-image: var(--grain-light), var(--sheen); }
+[data-theme="dark"] { --fg: var(--silver); --muted: #9EA2A6; }
+.header[data-theme="light"] { --hbg: var(--silver); }
+[data-theme="dark"] .tile--light, [data-theme="dark"] .tile--dark, [data-theme="dark"] .set__photo .media { background: var(--silver) var(--grain-light); }
