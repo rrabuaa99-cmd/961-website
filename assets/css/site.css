@@ -896,8 +896,8 @@ textarea.field__input { height: auto; min-height: 112px; padding: var(--s2); res
 .choices { display: grid; gap: var(--s1); }
 .choices--2 { grid-template-columns: 1fr 1fr; }
 .choice { position: relative; }
-.choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.choice label {
+.choice > input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.choice > label {
   position: relative;
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr);
@@ -909,16 +909,16 @@ textarea.field__input { height: auto; min-height: 112px; padding: var(--s2); res
   cursor: pointer;
   transition: border-color var(--t-base) var(--ease), background-color var(--t-base) var(--ease);
 }
-.choice label:hover { border-color: var(--fg); }
+.choice > label:hover { border-color: var(--fg); }
 .choice__mark { grid-row: 1 / span 2; width: 20px; height: 20px; margin-top: 1px; border: 1px solid var(--line-strong); border-radius: 50%; position: relative; transition: border-color var(--t-base) var(--ease); }
 .choice__mark::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--fg); transform: scale(0); transition: transform var(--t-base) var(--ease); }
-.choice input:checked + label { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
-.choice input:checked + label .choice__mark { border-color: var(--fg); }
-.choice input:checked + label .choice__mark::after { transform: scale(1); }
-.choice input:focus-visible + label { outline: 2px solid var(--fg); outline-offset: 3px; }
+.choice > input:checked + label { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+.choice > input:checked + label .choice__mark { border-color: var(--fg); }
+.choice > input:checked + label .choice__mark::after { transform: scale(1); }
+.choice > input:focus-visible + label { outline: 2px solid var(--fg); outline-offset: 3px; }
 .choice__title { font-size: 15px; font-weight: 500; line-height: 1.3; }
 .choice__text { grid-column: 2; font-size: 14px; line-height: 1.5; color: var(--muted); }
-.choice--simple label { grid-template-columns: 20px minmax(0, 1fr); align-items: center; }
+.choice--simple > label { grid-template-columns: 20px minmax(0, 1fr); align-items: center; }
 .choice.is-disabled label { opacity: .4; cursor: not-allowed; }
 
 .summary { display: grid; gap: var(--s3); padding: var(--s3); background: var(--field); border-radius: var(--radius); }
@@ -1303,7 +1303,7 @@ html.has-bag .co__empty { display: none; }
 /* ---------- no button animations: buttons change instantly and never move ---------- */
 .btn, .btn::before, .btn::after, .btn__label, .btn__done,
 .icon-btn, .icon-btn .icon, .fab, .cart-btn .icon, .qty button,
-.size-opt label, .size-opt label::before, .colour-opt label, .choice label,
+.size-opt label, .size-opt label::before, .colour-opt label, .choice > label,
 .tab, .tab::after, .link, .link::after, .link .icon, .text-link,
 .buy__add, .buy__add .icon, .buy__add-icon {
   transition: none !important;
@@ -1736,7 +1736,7 @@ section[data-checkout] .field__hint { font-size: 13px; color: var(--co-sub); }
 section[data-checkout] .choices { display: flex; flex-direction: column; gap: 0; }
 section[data-checkout] .choice[hidden] { display: none; }
 section[data-checkout] .choice:not(.is-first) { margin-top: -1px; }
-section[data-checkout] .choice label {
+section[data-checkout] .choice > label {
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr);
   align-items: center;
@@ -1750,17 +1750,17 @@ section[data-checkout] .choice label {
 }
 section[data-checkout] .choice.is-first label { border-top-left-radius: 12px; border-top-right-radius: 12px; }
 section[data-checkout] .choice.is-last label { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
-section[data-checkout] .choice label:hover { border-color: var(--co-border); }
-section[data-checkout] .choice input:checked + label { position: relative; z-index: 1; border-color: var(--co-blue); background: var(--co-tint); box-shadow: none; }
-section[data-checkout] .choice input:focus-visible + label { z-index: 2; outline: 2px solid var(--co-blue); outline-offset: 2px; }
+section[data-checkout] .choice > label:hover { border-color: var(--co-border); }
+section[data-checkout] .choice > input:checked + label { position: relative; z-index: 1; border-color: var(--co-blue); background: var(--co-tint); box-shadow: none; }
+section[data-checkout] .choice > input:focus-visible + label { z-index: 2; outline: 2px solid var(--co-blue); outline-offset: 2px; }
 section[data-checkout] .choice__mark { grid-row: 1; width: 18px; height: 18px; margin: 0; border: 1px solid var(--co-border); background: #FFFFFF; }
 section[data-checkout] .choice__mark::after { inset: 5px; background: #FFFFFF; }
-section[data-checkout] .choice input:checked + label .choice__mark { border-color: var(--co-blue); background: var(--co-blue); }
+section[data-checkout] .choice > input:checked + label .choice__mark { border-color: var(--co-blue); background: var(--co-blue); }
 section[data-checkout] .choice__title { font: 600 16px/1.3 var(--sans); color: var(--co-ink); }
 section[data-checkout] .choice__title--logos { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
 section[data-checkout] .pay-logos { margin-left: auto; gap: 6px; }
 section[data-checkout] .choice__text { display: none; grid-column: 2; font-size: 14px; line-height: 1.5; color: var(--co-sub); }
-section[data-checkout] .choice input:checked + label .choice__text { display: block; }
+section[data-checkout] .choice > input:checked + label .choice__text { display: block; }
 section[data-checkout] .pay-unavail { padding: 12px 14px; border: 1px solid var(--co-line); border-radius: 8px; background: #FAFAFA; font-size: 14px; opacity: 1; }
 
 /* buttons: blue and rounded; WhatsApp stays green */
@@ -1789,3 +1789,80 @@ section[data-checkout] .free-tag { border-color: var(--co-line); background: #FF
 section[data-checkout] .confirm { background: #FFFFFF; background-image: none; }
 section[data-checkout] .confirm__ref { font-family: var(--sans); }
 section[data-checkout] .confirm__rated { font: 400 17px/1.4 var(--sans); color: var(--co-sub); }
+
+/* ==========================================================================
+   Payment rows that open a grey panel when chosen (like the example the owner
+   sent): the Credit card row holds the card form itself (Stripe's secure card
+   fields, the name on the card and the billing address tick box); the other
+   rows hold one short line.
+   ========================================================================== */
+section[data-checkout] .choice__panel { display: none; margin-top: -1px; padding: 16px; border: 1px solid var(--co-border); background: #F5F5F5; color: var(--co-ink); }
+section[data-checkout] .choice > input:checked ~ .choice__panel { display: block; }
+section[data-checkout] .choice--panel.is-last > input:checked + label { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+section[data-checkout] .choice--panel.is-last .choice__panel { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
+section[data-checkout] .choice__panel-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--co-sub); }
+
+/* "you go to Stripe's page" panel: a small browser picture with an arrow, then one line */
+section[data-checkout] .redirect { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 8px 4px; text-align: center; }
+section[data-checkout] .redirect__pic { color: #8A8A8A; }
+section[data-checkout] .redirect p { max-width: 34em; margin: 0; font-size: 14px; line-height: 1.5; color: var(--co-ink); }
+
+/* the card form */
+section[data-checkout] .cardform { display: grid; gap: 14px; }
+section[data-checkout] .cardform[hidden] { display: none; }
+section[data-checkout] .cfields-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+section[data-checkout] .cfield { position: relative; min-width: 0; }
+section[data-checkout] .cfield__box { position: relative; height: 52px; border: 1px solid var(--co-line); border-radius: 5px; background: #FFFFFF; cursor: text; }
+section[data-checkout] .cfield__box:hover { border-color: var(--co-border); }
+section[data-checkout] .cfield.is-focus .cfield__box,
+section[data-checkout] .cfield__box:focus-within { border-color: var(--co-blue); box-shadow: 0 0 0 1px var(--co-blue); }
+section[data-checkout] .cfield.is-invalid .cfield__box { border-color: var(--co-error); box-shadow: 0 0 0 1px var(--co-error); }
+
+/* the small label at the top once something is typed (empty fields show it as grey text inside instead) */
+section[data-checkout] .cfield__label { position: absolute; left: 13px; right: 44px; top: 7px; overflow: hidden; font: 400 12px/16px var(--sans); color: var(--co-sub); white-space: nowrap; text-overflow: ellipsis; pointer-events: none; visibility: hidden; }
+section[data-checkout] .cfield.has-value .cfield__label { visibility: visible; }
+section[data-checkout] .cfield:not(.cfield--icon) .cfield__label { right: 13px; }
+
+/* Stripe's secure field sits in here: in the middle when empty, lower once the small label shows */
+section[data-checkout] .cfield__el { position: absolute; left: 13px; right: 13px; top: 15px; height: 20px; }
+section[data-checkout] .cfield--icon .cfield__el { right: 44px; }
+section[data-checkout] .cfield.has-value .cfield__el { top: 24px; }
+/* until Stripe's field has loaded, the box shows the same grey words */
+section[data-checkout] .cfield__el:empty::before { content: attr(data-ph); font: 400 16px/20px var(--sans); color: #8A8A8A; }
+
+section[data-checkout] .cfield__icon { position: absolute; top: 50%; right: 13px; display: flex; width: 20px; height: 20px; align-items: center; justify-content: center; margin-top: -10px; color: #707070; }
+section[data-checkout] .cfield__help { padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; }
+section[data-checkout] .cfield__help:hover, section[data-checkout] .cfield__help[aria-expanded="true"] { color: var(--co-ink); }
+section[data-checkout] .cfield__help:focus-visible { outline: 2px solid var(--co-blue); outline-offset: 2px; }
+section[data-checkout] .cfield__tip { margin: 8px 0 0; padding: 10px 12px; border-radius: 5px; background: #1E1E1E; font-size: 13px; line-height: 1.45; color: #FFFFFF; }
+section[data-checkout] .cfield__tip[hidden] { display: none; }
+
+/* our own text boxes in the panel (name on card, billing address) behave the same way */
+section[data-checkout] .cfield__input { display: block; width: 100%; height: 100%; padding: 0 13px; border: 0; border-radius: 5px; background: transparent; font: 400 16px/20px var(--sans); color: var(--co-ink); outline: none; -webkit-appearance: none; appearance: none; }
+section[data-checkout] .cfield__input::placeholder { color: #8A8A8A; opacity: 1; }
+section[data-checkout] .cfield--text .cfield__input:not(:placeholder-shown) { padding-top: 18px; }
+section[data-checkout] .cfield--text .cfield__input:not(:placeholder-shown) + .cfield__label { visibility: visible; }
+section[data-checkout] .cfield--text:has(.cfield__clear:not([hidden])) .cfield__input { padding-right: 44px; }
+section[data-checkout] .cfield__clear { position: absolute; top: 50%; right: 12px; display: flex; width: 24px; height: 24px; margin-top: -12px; padding: 2px; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: none; color: var(--co-blue); cursor: pointer; }
+section[data-checkout] .cfield__clear[hidden] { display: none; }
+section[data-checkout] .cfield__clear:focus-visible { outline: 2px solid var(--co-blue); outline-offset: 1px; }
+
+section[data-checkout] .cfield__err { display: none; margin: 6px 0 0; font-size: 13px; line-height: 1.4; color: var(--co-error); }
+section[data-checkout] .cfield.is-invalid .cfield__err { display: block; }
+
+/* "Use shipping address as billing address" */
+section[data-checkout] .check { position: relative; display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; font-size: 15px; line-height: 1.35; color: var(--co-ink); cursor: pointer; }
+section[data-checkout] .check input { position: absolute; width: 18px; height: 18px; margin: 0; opacity: 0; }
+section[data-checkout] .check__box { display: flex; flex: none; width: 18px; height: 18px; align-items: center; justify-content: center; border: 1px solid var(--co-border); border-radius: 4px; background: #FFFFFF; color: transparent; }
+section[data-checkout] .check input:checked + .check__box { border-color: var(--co-blue); background: var(--co-blue); color: #FFFFFF; }
+section[data-checkout] .check input:focus-visible + .check__box { outline: 2px solid var(--co-blue); outline-offset: 2px; }
+section[data-checkout] .cardform__billing { display: grid; gap: 14px; }
+section[data-checkout] .cardform__billing[hidden] { display: none; }
+section[data-checkout] .cardform__sub { margin: 4px 0 -2px; font: 600 15px/1.3 var(--sans); }
+section[data-checkout] .cardform__error { margin: 0; padding: 12px 14px; border: 1px solid var(--co-error); border-radius: 5px; background: #FFF5F5; font-size: 14px; line-height: 1.45; color: var(--co-error); }
+section[data-checkout] .cardform__error[hidden] { display: none; }
+section[data-checkout] .co__submit-note:empty { display: none; }
+
+@media (max-width: 380px) {
+  section[data-checkout] .cfields-2 { grid-template-columns: minmax(0, 1fr); }
+}

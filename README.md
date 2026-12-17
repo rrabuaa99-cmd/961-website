@@ -29,7 +29,7 @@ Checkout happens on the site. Each order is emailed to your Gmail inbox with its
 | Payment | What the customer sees |
 | --- | --- |
 | Cash on delivery | Place order, then a thank-you screen telling them you will call to arrange delivery. |
-| Debit or credit card | Continue to payment opens Stripe's secure card form inside the checkout. They pay with Visa or Mastercard, and your email says PAID with the Stripe session number. |
+| Credit card | Once the card form is switched on (step 2 below): choosing Credit card opens a grey panel right in the row with Card number, Expiration date, Security code, Name on card and "Use shipping address as billing address". They press Pay now and never leave the page. Your email says PAID with the Stripe payment number (`pi_...`). Until then: Continue to payment opens Stripe's own payment page, and your email says PAID with the Stripe session number (`cs_...`). |
 | Apple Pay | Shown only where Apple Pay works: iPhone, iPad and Safari on a Mac. Continue to payment opens Stripe's secure page, where they tap the Apple Pay button and confirm with Face ID or Touch ID. Your email says "paid by Apple Pay" with the Stripe session number. |
 | Outside Lebanon | Place order with nothing charged. You contact them with the shipping cost and how to pay. |
 
@@ -47,25 +47,35 @@ Every order is emailed to **your Gmail inbox** through Web3Forms (web3forms.com,
 
 The access key is `web3formsKey` in `assets/js/site.js`. It is linked to your Gmail address and is public by design. To send orders to another inbox, create a new key at web3forms.com with that address and replace it.
 
-**2. Card payments (Stripe: Visa and Mastercard)**
+**2. The card form inside the checkout (Stripe: Visa and Mastercard)**
 
-Card payments need two small pieces of server code, because the Stripe secret key must never be in the website files: `netlify/functions/create-checkout.mjs` starts the payment, and `netlify/functions/checkout-status.mjs` asks Stripe whether it really went through before the order email says PAID. Both run on Netlify for free. Customers can pay by card, and by Apple Pay, Google Pay or Link when those are turned on in Stripe (Dashboard > Settings > Payment methods). The checkout's Apple Pay choice uses the same Stripe payment links as cards, so keep Apple Pay switched on there.
+The card number, expiry date and security code boxes are Stripe's own secure fields, so card details go straight from the customer to Stripe and never touch this website or your email. Taking the payment needs a small piece of server code that holds your Stripe secret key, and GitHub Pages can't run server code, so three small functions run on Netlify (free) while the shop stays on GitHub Pages:
+
+- `netlify/functions/stripe-config.mjs` tells the checkout the card form is ready and gives it the publishable key.
+- `netlify/functions/create-payment.mjs` works out the price on the server and opens the payment with Stripe.
+- `netlify/functions/payment-status.mjs` asks Stripe whether the money really arrived, before the order email says PAID.
+
+(`create-checkout.mjs` and `checkout-status.mjs` are an older version that the checkout no longer uses. They are harmless and can be deleted.)
+
+Switching it on, once:
+1. Go to app.netlify.com and sign up with your GitHub account. Choose Add new project (or Add new site), then Import an existing project, then GitHub, then the `961-website` repository.
+2. On the page before Deploy, add two environment variables (or later: Site configuration > Environment variables, then Deploys > Trigger deploy):
+   - `STRIPE_SECRET_KEY`: in Stripe, open your sandbox, then Developers > API keys, and copy the **Secret key** (`sk_test_...`). Never put this key anywhere else and never send it to anyone.
+   - `STRIPE_PUBLISHABLE_KEY`: the **Publishable key** (`pk_test_...`) from the same page.
+3. Deploy. Netlify gives the site an address like `https://something.netlify.app`.
+4. Put that address in `assets/js/site.js`: `stripeApi: 'https://something.netlify.app',` and publish.
+
+Test with the card 4242 4242 4242 4242, any future date and any 3 digits (4000 0000 0000 0002 shows a declined card). To take real money later, replace both keys in Netlify with the live ones (`sk_live_...` and `pk_live_...`) and trigger a deploy. Both keys must be test keys, or both live keys, or the card form stays off.
+
+If Netlify doesn't answer, or Stripe's fields can't load (for example an ad blocker), the Credit card choice goes back to Stripe's own payment page by itself. If a customer closes the page during the bank's check, the order is finished and emailed the next time they open the checkout, if the money arrived.
+
+Apple Pay keeps using the Stripe payment links (Stripe's page shows the Apple Pay button), so keep Apple Pay switched on in Stripe (Settings > Payment methods). Those links are test links: once the card form uses live keys, the Apple Pay choice hides itself until there are live links.
+
+If the shop ever moves to another address, add it to `ALLOWED_ORIGINS` in `netlify/functions/lib/catalog.mjs`, so the functions answer it.
 
 **Checkout look.** The checkout page uses a clean shop-checkout style: a white page, plain sans-serif writing, each set of choices in one rounded box with the chosen row in blue, the card and Apple Pay logos on the right, and a blue button. The rest of the site keeps its black and silver handwriting look. These styles are at the end of `assets/css/site.css`.
 
-You need:
-- A Stripe account. Stripe only accepts businesses registered in its supported countries, and I couldn't find Lebanon on that list. Check stripe.com/global. If Lebanon isn't there, the account has to belong to a business registered in a supported country, such as the UAE.
-- The site hosted on Netlify, deployed from GitHub or with the Netlify command line. Netlify's drag-and-drop upload does not run server code, so card payments would not work with it.
-
-Steps:
-1. In Stripe, open Developers > API keys.
-2. Copy the **Publishable key** (`pk_live_...`) and paste it into `assets/js/site.js`: `stripePublishableKey: 'pk_live_...',`. This key is public by design.
-3. Copy the **Secret key** (`sk_live_...`). In Netlify, open Site configuration > Environment variables, add `STRIPE_SECRET_KEY` and paste it there. Never put this key in the website files and never send it to anyone.
-4. Deploy. From this folder, the command line is: `npx netlify-cli deploy --prod`.
-5. Test first with Stripe's test keys (`pk_test_...` and `sk_test_...`) and the test card 4242 4242 4242 4242, any future date and any 3 digits. Then switch to the live keys.
-6. Optional: in Stripe, Settings > Branding, set black and white with square corners so the card form matches the site. Also turn on email notifications for successful payments, so Stripe tells you about each one too.
-
-Until the publishable key is set, the card option is hidden at checkout.
+Taking real money needs a Stripe account for a business in a country Stripe supports (check stripe.com/global; I couldn't find Lebanon on that list). Tip: in Stripe, turn on email notifications for successful payments, so Stripe tells you about each one too.
 
 Prices for card payments are set in `netlify/functions/lib/catalog.mjs`, so a visitor can't change what they pay. If you change a price or the delivery fee, change it there and in `assets/js/site.js`.
 
@@ -103,7 +113,7 @@ The home page has a reviews section and a customer photo section. Both stay hidd
 
 ## Publishing
 
-1. Host the folder on Netlify, deployed from GitHub or with `npx netlify-cli deploy --prod`. Card payments need Netlify. Every other part of the site works on any static host.
+1. The shop is on GitHub Pages: pushing to the `main` branch publishes it. Only the three small card payment functions need Netlify (see step 2 above); every other part of the site works on any static host.
 2. Connect your domain.
 3. Once the site is live, make the link previews work everywhere: in each HTML file, change the `og:image` path from `assets/img/og-home.jpg` to the full address, for example `https://yourdomain.com/assets/img/og-home.jpg`. WhatsApp and Instagram need the full address to show the preview image.
 

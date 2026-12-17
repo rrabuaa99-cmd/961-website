@@ -19,12 +19,12 @@
     // This access key is linked to that inbox. It is public by design.
     web3formsKey: '4537d6ea-4e0d-40dd-b674-000211899699',
 
-    // SETUP 2: card payments with Stripe (Visa, Mastercard). Paste your Stripe
-    // PUBLISHABLE key (pk_live_...) here. The SECRET key goes in Netlify, never here.
-    // Until it is set, the card option is hidden at checkout.
-    stripePublishableKey: '',
-    stripeCheckoutUrl: '/api/create-checkout',
-    stripeStatusUrl: '/api/checkout-status',
+    // SETUP 2: the card form inside the checkout (Visa, Mastercard), with Stripe.
+    // Put the address of your Netlify site here, like 'https://your-site.netlify.app'. Netlify runs the
+    // three small payment functions and holds your two Stripe keys (see README). No keys go in this file.
+    // While this is empty, or Netlify does not answer, the Credit card choice uses the Stripe
+    // payment links below instead (the customer pays on Stripe's own page).
+    stripeApi: '',
 
     // true shows the card option (Stripe sandbox, test mode) to EVERY visitor. false hides it again
     // (you can still try it with ?cardtest). Stripe's page says "Test mode", and your order email says TEST.
@@ -1233,10 +1233,11 @@
 
   var ORDER_ENDPOINT = 'https://api.web3forms.com/submit';
   var stripeLoad = null;
-  function loadStripe() {
+  // Stripe's own script, for its secure card fields (pk is the public "publishable" key)
+  function loadStripe(pk) {
     if (stripeLoad) return stripeLoad;
     stripeLoad = new Promise(function (res, rej) {
-      var make = function () { try { res(window.Stripe(CONFIG.stripePublishableKey)); } catch (e) { stripeLoad = null; rej(e); } };
+      var make = function () { try { res(window.Stripe(pk)); } catch (e) { stripeLoad = null; rej(e); } };
       if (window.Stripe) { make(); return; }
       var s = doc.createElement('script');
       s.src = 'https://js.stripe.com/endive/stripe.js';
@@ -1248,13 +1249,39 @@
     return stripeLoad;
   }
 
+  // the Netlify payment functions (CONFIG.stripeApi)
+  function stripeApi(path) { return CONFIG.stripeApi.replace(/\/+$/, '') + path; }
+  function fetchJson(url, opts, ms) {
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms || 15000);
+    opts = opts || {};
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch(url, opts).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        clearTimeout(timer);
+        if (!r.ok) { var e = new Error(j.error || 'HTTP ' + r.status); e.status = r.status; throw e; }
+        return j;
+      });
+    }, function (err) { clearTimeout(timer); throw err; });
+  }
+  // asks Netlify once per visit whether card payments are ready; null = not ready (use the payment links)
+  var stripeCfgLoad = null;
+  function stripeConfig() {
+    if (!CONFIG.stripeApi || EMBEDDED || !window.fetch) return Promise.resolve(null);
+    if (stripeCfgLoad) return stripeCfgLoad;
+    stripeCfgLoad = fetchJson(stripeApi('/api/stripe-config'), { headers: { Accept: 'application/json' }, cache: 'no-store' }, 8000)
+      .then(function (j) { return j && j.ready && /^pk_(test|live)_[A-Za-z0-9]+$/.test(j.publishableKey || '') ? j : null; }, function () { return null; })
+      .then(function (j) { if (!j) stripeCfgLoad = null; return j; });   // ask again next time
+    return stripeCfgLoad;
+  }
+
   function initCheckout(sig) {
     var co = $('[data-checkout]', mainEl);
     if (!co) return;
     var form = $('#checkout-form', co), empty = $('[data-co-empty]', co), layout = $('[data-co-layout]', co);
     var linesEl = $('[data-summary-lines]', co);
     var submitBtn = $('[data-place-order]', co), note = $('[data-submit-note]', co);
-    var cardBox = $('[data-card]', co), cardMount = $('[data-card-mount]', co), cardMsg = $('[data-card-msg]', co);
+    var cardForm = $('[data-card-form]', co), cardRedirect = $('[data-card-redirect]', co), cardErr = $('[data-card-error]', co);
     var notice = $('[data-send-notice]', co), waAlt = $('[data-wa-order]', co);
     var dest = 'lebanon', sending = false, lastOrder = null;
     var cardInput = $('#pay-card', co), quoteInput = $('#pay-quote', co), appleInput = $('#pay-apple', co);
@@ -1268,17 +1295,26 @@
         if (shown.length) { shown[0].classList.add('is-first'); shown[shown.length - 1].classList.add('is-last'); }
       });
     }
-    var cardLinks = !CONFIG.stripePublishableKey && (CARD_TEST || CONFIG.stripeTestLinksPublic) && !EMBEDDED && !!CONFIG.stripeTestLinks;
-    var cardOn = !!CONFIG.stripePublishableKey || cardLinks;
+    // How the Credit card choice works:
+    //   'inline': the card form inside the Credit card row (Stripe's secure fields; needs CONFIG.stripeApi)
+    //   'link':   the customer pays on a Stripe payment link (test mode), then comes back here
+    //   'off':    no card payments
+    // Apple Pay always uses the payment links (Stripe's page shows the Apple Pay button).
+    var linksOn = (CARD_TEST || CONFIG.stripeTestLinksPublic) && !EMBEDDED && !!CONFIG.stripeTestLinks;
+    var cardMode = CONFIG.stripeApi && !EMBEDDED ? 'inline' : linksOn ? 'link' : 'off';   // 'inline' until Netlify says otherwise
+    var stripeCfg = null, liveKey = false;
     function showPaymentChoices() {
       var abroad = dest !== 'lebanon';
       $('#pay-cod', co).closest('.choice').hidden = abroad;
-      var noLink = cardLinks && Cart.count() > 0 && !cardLinkFor(Cart.items);
-      if (cardInput) cardInput.closest('.choice').hidden = abroad || !cardOn || noLink;
-      if (appleInput) appleInput.closest('.choice').hidden = abroad || !cardOn || noLink || !applePay;
+      var noLink = linksOn && Cart.count() > 0 && !cardLinkFor(Cart.items);
+      if (cardInput) cardInput.closest('.choice').hidden = abroad || cardMode === 'off' || (cardMode === 'link' && noLink);
+      // the payment links are test links: no Apple Pay once the card form takes real (live) payments
+      if (appleInput) appleInput.closest('.choice').hidden = abroad || !linksOn || noLink || !applePay || liveKey;
+      cardForm.hidden = cardMode !== 'inline';
+      cardRedirect.hidden = cardMode === 'inline';
       var unavail = $('[data-card-unavail]', co);
       if (unavail) {
-        unavail.hidden = abroad || !noLink;
+        unavail.hidden = abroad || !(cardMode === 'link' && noLink);
         unavail.textContent = (applePay ? 'Card and Apple Pay payments aren’t' : 'Card payment isn’t') + ' available for this exact bag yet. Please choose cash on delivery, or order on WhatsApp.';
       }
       quoteInput.closest('.choice').hidden = !abroad;
@@ -1315,7 +1351,6 @@
     doc.addEventListener('961:cart', function () {
       render();
       if (Cart.count()) { showPaymentChoices(); updateSubmit(); }
-      if (cardCheckout && doc.contains(form) && Cart.count()) { resetCard(); cardNote('Your bag changed. Continue to payment again.'); }
     }, sig);
 
     function field(name) { return form.elements[name]; }
@@ -1323,20 +1358,16 @@
     function payLabel() { var r = form.querySelector('input[name="payment"]:checked'); return r ? r.getAttribute('data-label') : ''; }
     function paysByCard() { return (payment() === 'card' || payment() === 'applepay') && dest === 'lebanon'; }
     function viaApple(o) { return o.payment === 'applepay'; }
+    function inlineCard() { return cardMode === 'inline' && payment() === 'card' && dest === 'lebanon'; }
 
-    // the button and note under the form follow the payment method
-    var NOTES = {
-      cod: 'You pay in cash when your order arrives. We call you to arrange delivery.',
-      card: !CONFIG.stripePublishableKey ? "Next, you go to Stripe's secure page to pay. Your order is confirmed as soon as the payment goes through." : 'Next, enter your Visa or Mastercard details in the secure card form. Your order is confirmed as soon as the payment goes through.',
-      applepay: "Next, Stripe's secure payment page opens. Tap the Apple Pay button there and confirm with Face ID or Touch ID. Your order is confirmed as soon as the payment goes through.",
-      intl: 'Nothing is charged now. We contact you with the shipping cost and how to pay.'
-    };
-    function submitLabel() { return paysByCard() ? 'Continue to payment' : 'Place order'; }
+    // the button and the line under it follow the payment method (the chosen row already explains the rest)
+    function submitLabel() { return inlineCard() ? 'Pay now' : paysByCard() ? 'Continue to payment' : 'Place order'; }
     function updateSubmit() {
       if (!sending) $('.btn__label', submitBtn).textContent = submitLabel();
-      note.textContent = dest !== 'lebanon' ? NOTES.intl : (NOTES[payment()] || NOTES.cod);
+      note.textContent = dest !== 'lebanon' ? '' : inlineCard() ? 'Your order is confirmed as soon as the payment goes through.' : payment() === 'cod' ? 'We call you to arrange delivery.' : '';
       notice.hidden = true;
-      cardNote('');
+      cardError('');
+      if (inlineCard()) mountCard();
     }
 
     // destination
@@ -1352,14 +1383,14 @@
         updateSubmit();
       }, sig);
     });
-    var billingFields = $('[data-billing-fields]', co);
-    $$('input[name="billing"]', co).forEach(function (r) {
-      r.addEventListener('change', function () {
-        billingFields.hidden = r.value !== 'different';
-        if (!billingFields.hidden) setTimeout(function () { field('billName').focus({ preventScroll: true }); }, 50);
-        if (ST) ST.refresh();
-      }, sig);
-    });
+    // "Use shipping address as billing address": untick it to type a different billing address
+    var billingFields = $('[data-billing-fields]', co), billSame = $('#bill-same', co);
+    billSame.addEventListener('change', function () {
+      billingFields.hidden = billSame.checked;
+      ['billCountry', 'billAddress', 'billCity'].forEach(function (n) { setCfieldError(n, ''); });
+      if (!billingFields.hidden) setTimeout(function () { field('billAddress').focus({ preventScroll: true }); }, 50);
+      if (ST) ST.refresh();
+    }, sig);
     $$('input[name="payment"]', co).forEach(function (r) {
       r.addEventListener('change', function () { $('[data-pay-error]', co).hidden = true; updateSubmit(); }, sig);
     });
@@ -1370,7 +1401,8 @@
       if (f) f.classList.toggle('is-invalid', bad);
       input.setAttribute('aria-invalid', bad ? 'true' : 'false');
     }
-    function validate() {
+    // whatsapp: true when the order goes by WhatsApp instead (no card details needed then)
+    function validate(whatsapp) {
       var bad = [];
       var checks = [
         ['fullname', function (v) { return v.trim().length >= 2; }],
@@ -1387,14 +1419,19 @@
       var pay = form.querySelector('input[name="payment"]:checked');
       $('[data-pay-error]', co).hidden = !!pay;
       if (!pay) bad.push($('input[name="payment"]:not(:disabled)', co));
+      if (!whatsapp && inlineCard()) bad = bad.concat(validateCard());
       return bad;
     }
-    function check() {
-      var bad = validate();
+    function check(whatsapp) {
+      var bad = validate(whatsapp);
       if (!bad.length) return true;
       var first = bad[0];
-      scrollToEl(first.closest('.field') || first.closest('fieldset') || first, false, 48);
-      setTimeout(function () { first.focus({ preventScroll: true }); }, reduce ? 0 : 500);
+      scrollToEl(first.closest('.field') || first.closest('.cfield') || first.closest('fieldset') || first, false, 48);
+      setTimeout(function () {
+        var t = first.getAttribute('data-cfield');
+        if (t && cardEls && cardEls[t]) cardEls[t].focus();      // one of Stripe's card fields
+        else first.focus({ preventScroll: true });
+      }, reduce ? 0 : 500);
       return false;
     }
     ['fullname', 'phone', 'email', 'city', 'address', 'country'].forEach(function (n) {
@@ -1402,13 +1439,145 @@
       if (el) el.addEventListener('input', function () { if (el.closest('.field').classList.contains('is-invalid')) validate(); }, sig);
     });
 
+    /* ---------------- the card form inside the Credit card row ----------------
+       Card number, expiry and security code are Stripe's own secure fields (each one a small
+       Stripe frame), so the card details go straight from the customer to Stripe: this website
+       never sees them. Name on card and the billing address are ordinary text boxes. */
+    var CARD_FIELDS = ['cardNumber', 'cardExpiry', 'cardCvc'];
+    var CARD_EMPTY = { cardNumber: 'Enter a card number', cardExpiry: 'Enter a valid expiration date', cardCvc: 'Enter the CVV or security code on your card' };
+    var cardEls = null, cardMounting = null, stripeObj = null, cardReady = false;
+    var cardState = {};
+    CARD_FIELDS.forEach(function (t) { cardState[t] = { empty: true, complete: false, error: null }; });
+    function cfield(t) { return $('[data-cfield="' + t + '"]', co); }
+    function setCfieldError(t, msg) {
+      var w = cfield(t);
+      if (!w) return;
+      w.classList.toggle('is-invalid', !!msg);
+      var e = $('[data-cfield-err]', w);
+      if (e) e.textContent = msg || '';
+      var input = $('input', w);
+      if (input && input.classList.contains('cfield__input')) input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    }
+    function cardError(msg) { cardErr.textContent = msg || ''; cardErr.hidden = !msg; }
+    // the words inside each box: the long ones if they fit, shorter ones on narrow phones
+    function cardWords(t) {
+      var opts = { cardNumber: ['Card number'], cardExpiry: ['Expiration date (MM / YY)', 'Expiry date (MM / YY)', 'MM / YY'], cardCvc: ['Security code', 'CVC'] }[t];
+      var el = $('[data-card-el="' + t + '"]', co), room = el ? el.clientWidth : 0;
+      if (!room) return opts[0];
+      var ctx = null;
+      try { ctx = doc.createElement('canvas').getContext('2d'); ctx.font = '400 16px Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; } catch (e) { ctx = null; }
+      for (var k = 0; k < opts.length; k++) if (!ctx || ctx.measureText(opts[k]).width <= room - 2) return opts[k];
+      return opts[opts.length - 1];
+    }
+    function mountCard() {
+      if (cardMode !== 'inline' || !stripeCfg) return null;
+      if (cardMounting) return cardMounting;
+      cardMounting = loadStripe(stripeCfg.publishableKey).then(function (stripe) {
+        stripeObj = stripe;
+        var font = new URL('assets/fonts/inter-latin-400-normal.woff2', location.href).href;
+        var elements = stripe.elements({ fonts: [{ family: 'Inter', src: 'url(' + font + ')', weight: '400', style: 'normal' }], locale: 'en' });
+        var style = {
+          base: { color: '#1E1E1E', fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif', fontSize: '16px', fontWeight: '400', lineHeight: '20px', '::placeholder': { color: '#8A8A8A' } },
+          invalid: { color: '#D91B1B' }
+        };
+        cardEls = {};
+        var waiting = CARD_FIELDS.length;
+        return new Promise(function (done, fail) {
+          var timer = setTimeout(function () { fail(new Error('Stripe fields did not load')); }, 20000);
+          CARD_FIELDS.forEach(function (t) {
+            var words = cardWords(t), box = $('[data-card-el="' + t + '"]', co), w = cfield(t);
+            box.setAttribute('data-ph', words);
+            $('.cfield__label', w).textContent = words;
+            var opts = { style: style, placeholder: words };
+            if (t === 'cardNumber') { opts.showIcon = false; opts.disableLink = true; }
+            var el = elements.create(t, opts);
+            el.on('change', function (e) {
+              cardState[t] = { empty: !!e.empty, complete: !!e.complete, error: e.error || null };
+              w.classList.toggle('has-value', !e.empty);
+              // Stripe says what is wrong (for example on leaving a half-typed number); typing clears it
+              if (e.error) setCfieldError(t, e.error.message);
+              else if (w.classList.contains('is-invalid')) setCfieldError(t, '');
+              cardError('');
+            });
+            el.on('focus', function () { w.classList.add('is-focus'); });
+            el.on('blur', function () { w.classList.remove('is-focus'); });
+            el.on('ready', function () { if (--waiting === 0) { clearTimeout(timer); cardReady = true; done(); } });
+            el.on('loaderror', function () { clearTimeout(timer); fail(new Error('Stripe field failed to load')); });
+            el.mount(box);
+            cardEls[t] = el;
+            // a tap anywhere in the box (outside Stripe's frame) puts the cursor in the field
+            $('.cfield__box', w).addEventListener('click', function (ev) { if (!ev.target.closest('button')) el.focus(); }, sig);
+          });
+        });
+      }).catch(function () {
+        // Stripe's fields could not load (no internet, or blocked): use the payment links if there are any
+        cardMounting = null;
+        if (cardEls) { CARD_FIELDS.forEach(function (t) { try { cardEls[t].destroy(); } catch (e) { /* gone */ } }); }
+        cardEls = null; cardReady = false;
+        if (!doc.contains(co)) return;
+        cardMode = linksOn ? 'link' : 'off';
+        showPaymentChoices(); updateSubmit();
+        if (cardMode === 'off') { var u = $('[data-card-unavail]', co); u.textContent = 'The card form could not load. Check your internet and reload the page, or choose cash on delivery.'; u.hidden = false; }
+      });
+      return cardMounting;
+    }
+    function lockCard(on) {
+      if (!cardEls) return;
+      CARD_FIELDS.forEach(function (t) { try { cardEls[t].update({ disabled: on }); } catch (e) { /* ignore */ } });
+    }
+    function validateCard() {
+      var bad = [];
+      if (!cardReady) {
+        cardError('The card form is still loading. Try again in a moment.');
+        bad.push(cfield('cardNumber'));
+        return bad;
+      }
+      CARD_FIELDS.forEach(function (t) {
+        var st = cardState[t];
+        var msg = st.error ? st.error.message : st.empty ? CARD_EMPTY[t] : !st.complete ? CARD_EMPTY[t] : '';
+        setCfieldError(t, msg);
+        if (msg) bad.push(cfield(t));
+      });
+      var nm = field('cardName');
+      var nameOk = nm.value.trim().length >= 2;
+      setCfieldError('cardName', nameOk ? '' : 'Enter your name exactly as it’s written on your card');
+      if (!nameOk) bad.push(nm);
+      if (!billSame.checked) {
+        [['billCountry', 'Enter a country'], ['billAddress', 'Enter an address'], ['billCity', 'Enter a city']].forEach(function (c) {
+          var el = field(c[0]), ok = el.value.trim().length >= 2;
+          setCfieldError(c[0], ok ? '' : c[1]);
+          if (!ok) bad.push(el);
+        });
+      }
+      return bad;
+    }
+    // Name on card and the billing boxes: the clear (x) button, and errors that go away once fixed
+    var cardName = field('cardName'), clearBtn = $('[data-clear]', co), nameTyped = false;
+    function syncClear() { clearBtn.hidden = !cardName.value; }
+    cardName.addEventListener('input', function () {
+      nameTyped = true; syncClear();
+      if (cfield('cardName').classList.contains('is-invalid') && cardName.value.trim().length >= 2) setCfieldError('cardName', '');
+    }, sig);
+    clearBtn.addEventListener('click', function () { cardName.value = ''; nameTyped = true; syncClear(); cardName.focus(); }, sig);
+    // the name on the card starts as the customer's full name, until they type their own
+    field('fullname').addEventListener('input', function () { if (!nameTyped) { cardName.value = field('fullname').value.trim(); syncClear(); } }, sig);
+    ['billCountry', 'billAddress', 'billCity'].forEach(function (n) {
+      field(n).addEventListener('input', function () { if (field(n).value.trim().length >= 2) setCfieldError(n, ''); }, sig);
+    });
+    // the (?) next to Security code
+    var cvcHelp = $('[data-cvc-help]', co), cvcTip = $('[data-cvc-tip]', co);
+    cvcHelp.addEventListener('click', function () {
+      cvcTip.hidden = !cvcTip.hidden;
+      cvcHelp.setAttribute('aria-expanded', cvcTip.hidden ? 'false' : 'true');
+    }, sig);
+
     // the order
     function orderRef() { return '961-' + Date.now().toString(36).slice(-5).toUpperCase(); }
     var checkoutRef = orderRef();
+    // only the card form asks for a billing address
     function billingText() {
-      var r = form.querySelector('input[name="billing"]:checked');
-      if (!r || r.value === 'same') return 'Same as shipping address';
-      var parts = ['billName', 'billAddress', 'billCity', 'billCountry'].map(function (n) { return field(n).value.trim().replace(/\s*\n\s*/g, ', '); }).filter(Boolean);
+      if (!inlineCard() || billSame.checked) return 'Same as shipping address';
+      var parts = ['billAddress', 'billCity', 'billCountry'].map(function (n) { return field(n).value.trim().replace(/\s*\n\s*/g, ', '); }).filter(Boolean);
       return parts.length ? parts.join(', ') : 'Different address (not filled in)';
     }
     function collect() {
@@ -1456,6 +1625,8 @@
     function statusFor(o) {
       if (o.intl) return 'Nothing charged yet. Send the shipping quote and how to pay';
       if (o.payment === 'cod') return 'Cash on delivery, collect ' + money(o.total);
+      // paid in the card form inside the checkout
+      if (o.payment === 'card' && o.inline) return 'Card (Stripe' + (testPay(o) ? ' TEST' : '') + '), ' + (o.cardPaid ? 'PAID ' + money(o.total) + ' on Stripe' : 'check this payment in your Stripe dashboard before you ship') + '. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.paymentId ? ', payment ' + o.paymentId : '');
       if ((o.payment === 'card' || viaApple(o)) && o.cardLink) return (viaApple(o) ? 'Apple Pay' : 'Card') + ' (Stripe' + (testPay(o) ? ' TEST' : '') + '), PAID ' + money(o.total) + ' on Stripe. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.sessionId ? ', session ' + o.sessionId : '');
       if (o.payment === 'card' || viaApple(o)) return (viaApple(o) ? 'Apple Pay' : 'Card') + (o.cardPaid ? ' (Stripe), PAID ' + money(o.total) : ' (Stripe), check this payment in your Stripe dashboard before you ship') + (o.sessionId ? '. Stripe session ' + o.sessionId : '');
       return o.payLabel;
@@ -1588,7 +1759,7 @@
         ? 'But your order details did not reach us. Check your internet, then tap Try again, or send your order on WhatsApp.'
         : 'Check your internet, then tap Try again, or send your order on WhatsApp instead.';
       txn.hidden = true;
-      wb.href = waLink(waMessage(o) + (card ? '\nPaid by ' + (viaApple(o) ? 'Apple Pay' : 'card') + ' on Stripe' + (o.sessionId ? ' (' + o.sessionId + ')' : '') + '.' : ''));
+      wb.href = waLink(waMessage(o) + (card ? '\nPaid by ' + (viaApple(o) ? 'Apple Pay' : 'card') + ' on Stripe' + (o.sessionId || o.paymentId ? ' (' + (o.sessionId || o.paymentId) + ')' : '') + '.' : ''));
       $('.btn__label', wb).lastChild.textContent = 'Send my order on WhatsApp';
       wb.hidden = false;
       shop.classList.add('btn--outline');
@@ -1629,11 +1800,12 @@
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      if (sending || cardCheckout) return;
+      if (sending) return;
       notice.hidden = true;
+      cardError('');
       if (!check()) return;
       var o = collect();
-      if (paysByCard()) { if (cardLinks) startCardLink(o); else startCard(o); return; }
+      if (paysByCard()) { if (inlineCard()) payInline(o); else startCardLink(o); return; }
       var kind = o.intl ? 'intl' : o.payment;
       clearPending();
       if (!EMBEDDED && !CONFIG.web3formsKey) { showNotice('Online orders are not switched on yet. Send this order on WhatsApp and we will confirm it there.', o); return; }
@@ -1642,34 +1814,22 @@
 
     // WhatsApp stays available as a second option
     waAlt.addEventListener('click', function (e) {
-      if (!check()) { e.preventDefault(); return; }
+      if (sending || !check(true)) { e.preventDefault(); return; }
       var o = collect();
       waAlt.href = waLink(waMessage(o));
       setTimeout(function () { showConfirmation(o, 'whatsapp'); }, 60);
     }, sig);
 
-    // card payment with Stripe: the secure card form opens inside the checkout
-    var cardCheckout = null, cardOrder = null;
-    function cardNote(text) { cardMsg.textContent = text; cardMsg.hidden = !text; if (text) cardBox.hidden = false; }
     function lockForm(on) {
       $$('fieldset', form).forEach(function (f) { f.disabled = on; });
       form.classList.toggle('is-locked', on);
+      lockCard(on);
     }
-    function resetCard() {
-      if (cardCheckout) { try { cardCheckout.destroy(); } catch (e) { /* already gone */ } }
-      cardCheckout = null;
-      cardMount.innerHTML = '';
-      cardBox.hidden = true;
-      submitBtn.hidden = false;
-      note.hidden = false;
-      lockForm(false);
-    }
-    $('[data-card-edit]', co).addEventListener('click', function () { resetCard(); field('fullname').focus(); }, sig);
 
     // card payment on a Stripe payment link: the order email goes first (marked NOT PAID YET),
     // then the customer pays on Stripe, which sends them back here to finish
     // a Stripe test payment has a session number starting cs_test_; without one, go by the saved order or this visit
-    function testPay(o) { return o.sessionId ? /^cs_test_/.test(o.sessionId) : !!(o.test || CARD_TEST); }
+    function testPay(o) { return o.inline ? !!o.test : o.sessionId ? /^cs_test_/.test(o.sessionId) : !!(o.test || CARD_TEST); }
     function cardCounts(items) {
       var h = 0, t = 0;
       items.forEach(function (i) { if (i.id === 'hoodie') h += i.qty; else if (i.id === 'tshirt') t += i.qty; });
@@ -1704,60 +1864,100 @@
     // pressing Back on the Stripe page can bring this page back exactly as it was: unlock the button
     window.addEventListener('pageshow', function (e) { if (e.persisted && sending) setSending(false); }, sig);
 
-    function startCard(o) {
-      if (EMBEDDED || !CONFIG.stripePublishableKey) {
-        cardNote(EMBEDDED ? 'Card payments are not connected yet, so this preview cannot open the Stripe card form. On your published site, it opens here as soon as your Stripe account is connected.' : 'Card payments are not available right now. Choose another payment method.');
-        $('[data-card-edit]', co).hidden = true;
-        return;
+    function savePending(o) {
+      var saved = JSON.stringify(o);
+      try { sessionStorage.setItem(PENDING, saved); } catch (e) { /* ignore */ }
+      try { localStorage.setItem(PENDING, saved); } catch (e) { /* ignore */ }
+    }
+
+    // Pay now with the card form: the server works out the price and opens a payment with Stripe,
+    // then Stripe takes the card (and shows the bank's check, like a code by text, if the bank asks for one).
+    // The order email goes out only after Stripe says the money arrived.
+    var intent = null;   // the open Stripe payment for this bag, reused if the customer tries again
+    function bagKey(o) { return o.ref + '|' + o.total + '|' + JSON.stringify(o.items); }
+    function billingDetails(o) {
+      var d = { name: field('cardName').value.trim() || o.name, phone: o.phone || undefined, email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email) ? o.email : undefined };
+      if (billSame.checked) d.address = { line1: o.address.slice(0, 200), city: o.city.slice(0, 200), country: 'LB' };
+      else {
+        var country = field('billCountry').value.trim();
+        d.address = { line1: field('billAddress').value.trim().slice(0, 200), city: field('billCity').value.trim().slice(0, 200) };
+        if (/leban|^lb$|لبنان/i.test(country)) d.address.country = 'LB';
+        else if (country) d.address.line2 = country.slice(0, 200);
       }
-      cardOrder = o;
-      setSending(true, 'Loading payment');
-      var secret = fetch(CONFIG.stripeCheckoutUrl, {
+      return d;
+    }
+    function payInline(o) {
+      if (!stripeObj || !cardReady) { cardError('The card form is still loading. Try again in a moment.'); return; }
+      o.inline = true;
+      o.test = !!(stripeCfg && stripeCfg.test);
+      setSending(true, 'Processing');
+      lockForm(true);
+      var key = bagKey(o);
+      var open = intent && intent.key === key ? Promise.resolve(intent) : fetchJson(stripeApi('/api/create-payment'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ items: o.items, order: { ref: o.ref, name: o.name, phone: o.phone, email: o.email, city: o.city, address: o.address, notes: o.notes } })
-      }).then(function (r) {
-        return r.json().catch(function () { return {}; }).then(function (j) {
-          if (!r.ok || !j.clientSecret) throw new Error(j.error || 'HTTP ' + r.status);
-          o.sessionId = j.id;
-          return j.clientSecret;
+      }, 20000).then(function (j) {
+        if (!j.clientSecret || !/^pi_/.test(j.id || '')) throw new Error('No payment');
+        // the server's price must match the bag on screen
+        if (j.amount !== Math.round(o.total * 100)) { var err = new Error('price'); err.price = true; throw err; }
+        intent = { key: key, id: j.id, secret: j.clientSecret };
+        return intent;
+      });
+      open.then(function (pi) {
+        o.paymentId = pi.id;
+        o.savedAt = Date.now();
+        savePending(o);   // if the page closes during the bank's check, the order is not lost
+        return stripeObj.confirmCardPayment(pi.secret, { payment_method: { card: cardEls.cardNumber, billing_details: billingDetails(o) } }).then(function (res) {
+          if (res.error) {
+            var pis = res.error.payment_intent && res.error.payment_intent.status;
+            if (pis === 'succeeded') return paidInline(o);
+            if (pis && pis !== 'requires_payment_method') intent = null;   // start a fresh payment next time
+            clearPending();
+            failInline(res.error.type === 'card_error' || res.error.type === 'validation_error'
+              ? (res.error.message || 'Your card was declined.') + ' Your card was not charged.'
+              : 'The payment did not go through and your card was not charged. Try again, or choose another payment method.', res.error);
+            return;
+          }
+          var st = res.paymentIntent && res.paymentIntent.status;
+          if (st === 'succeeded' || st === 'processing') return paidInline(o);
+          intent = null;
+          clearPending();
+          failInline('The payment did not go through and your card was not charged. Try again, or choose another payment method.');
         });
-      });
-      Promise.all([loadStripe(), secret]).then(function (res) {
-        var stripe = res[0], clientSecret = res[1];
-        var create = stripe.createEmbeddedCheckoutPage || stripe.initEmbeddedCheckout;
-        if (!create) throw new Error('Embedded checkout unavailable');
-        return create.call(stripe, { fetchClientSecret: function () { return Promise.resolve(clientSecret); }, onComplete: onCardComplete });
-      }).then(function (checkout) {
-        setSending(false);
-        cardCheckout = checkout;
-        submitBtn.hidden = true;
-        $('[data-card-edit]', co).hidden = false;
-        cardNote('');
-        cardBox.hidden = false;
-        note.hidden = true;
-        lockForm(true);
-        checkout.mount(cardMount);
-        scrollToEl(cardBox, false, 24);
+      }, function (err) {
+        failInline(err && err.price
+          ? 'The prices on this page are out of date. Reload the page, then try again. Your card was not charged.'
+          : 'The card payment could not start. Check your internet and try again, or choose another payment method. Your card was not charged.');
       }).catch(function () {
-        setSending(false);
-        showNotice('The card payment could not start. Try again, or choose another payment method.', o);
+        failInline('Something went wrong. Your card was not charged. Try again, or choose another payment method.');
       });
     }
-
-    // Stripe says the form is done; ask Stripe (through our server) whether the money really arrived
-    function checkPaid(o) {
-      if (!o.sessionId) return Promise.resolve(false);
-      return fetch(CONFIG.stripeStatusUrl + '?session_id=' + encodeURIComponent(o.sessionId), { headers: { Accept: 'application/json' }, cache: 'no-store' })
-        .then(function (r) { return r.ok ? r.json() : {}; })
-        .then(function (j) { return j.status === 'complete' && j.paymentStatus === 'paid'; }, function () { return false; });
+    function failInline(msg, err) {
+      setSending(false);
+      lockForm(false);
+      var t = err && err.type === 'validation_error' && { incomplete_number: 'cardNumber', invalid_number: 'cardNumber', incomplete_expiry: 'cardExpiry', invalid_expiry_year_past: 'cardExpiry', invalid_expiry_month_past: 'cardExpiry', incomplete_cvc: 'cardCvc', invalid_cvc: 'cardCvc' }[err.code];
+      if (t) { setCfieldError(t, err.message); cardEls[t].focus(); return; }
+      if (err && err.type === 'card_error' && /cvc/i.test(err.code || '')) setCfieldError('cardCvc', err.message);
+      if (err && err.type === 'card_error' && /expir/i.test(err.code || '')) setCfieldError('cardExpiry', err.message);
+      if (err && err.type === 'card_error' && /number/i.test(err.code || '')) setCfieldError('cardNumber', err.message);
+      cardError(msg);
+      scrollToEl(cardErr, false, 120);
     }
-    function onCardComplete() {
-      var o = cardOrder;
-      checkPaid(o).then(function (paid) {
+    // ask Stripe (through Netlify) whether the money really arrived, then say thank you and email the order
+    function checkPaid(o) {
+      return fetchJson(stripeApi('/api/payment-status?id=' + encodeURIComponent(o.paymentId)), { headers: { Accept: 'application/json' }, cache: 'no-store' }, 15000)
+        .then(function (j) { return j.status === 'succeeded' && j.amount === Math.round(o.total * 100) && (!j.order || j.order === o.ref); }, function () { return null; });   // null: no answer
+    }
+    function paidInline(o) {
+      intent = null;
+      return checkPaid(o).then(function (paid) {
         o.cardPaid = paid;
+        clearPending();
+        setSending(false);
+        var mail = { status: statusFor(o), subject: 'New +961 order ' + o.ref + ': ' + money(o.total) + ', ' + (paid ? 'paid by card' : 'card payment to check') + (testPay(o) ? ' (Stripe test)' : '') };
         if (!CONFIG.web3formsKey) { o.mailFailed = true; showConfirmation(o, 'card'); return; }
-        showConfirmation(o, 'card', { mail: { status: statusFor(o) } });
+        showConfirmation(o, 'card', { mail: mail });
       });
     }
 
@@ -1768,7 +1968,7 @@
       var first = (o.name || '').split(/\s+/)[0];
       var copy = {
         cod: ['Thank you, ' + first + '.', 'We have your order. We will call you on ' + o.phone + ' to arrange delivery, and you pay ' + money(o.total) + ' in cash when it arrives.'],
-        card: ['Thank you, ' + first + '.', 'Your ' + (viaApple(o) ? 'Apple Pay' : 'card') + ' payment of ' + money(o.total) + ' went through and your order is confirmed. We will call you on ' + o.phone + ' to arrange delivery.'],
+        card: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) ? 'Apple Pay' : 'card') + ' payment of ' + money(o.total) + ' went through and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
         intl: ['Thank you, ' + first + '.', 'We have your order. Nothing has been charged. We will contact you on ' + o.phone + ' with the shipping cost to ' + o.dest + ' and how to pay.'],
         cardlink: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) ? 'Apple Pay' : 'card') + ' payment of ' + money(o.total) + ' went through on Stripe and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
         cardlinkUnknown: ['Thank you.', 'Your ' + (testPay(o) ? 'test ' : '') + 'card payment went through on Stripe.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will contact you to arrange delivery. If you do not hear from us within a day, message us on WhatsApp.'],
@@ -1787,7 +1987,7 @@
         t.hidden = false;
         if (kind === 'cardlink') {
           var wb = $('[data-confirm-wa]', node);
-          wb.href = waLink(waMessage(o) + '\nPaid by ' + (viaApple(o) ? 'Apple Pay' : 'card') + ' on Stripe' + (o.sessionId ? ' (' + o.sessionId + ')' : '') + '.');
+          wb.href = waLink(waMessage(o) + '\nPaid by ' + (viaApple(o) ? 'Apple Pay' : 'card') + ' on Stripe' + (o.sessionId || o.paymentId ? ' (' + (o.sessionId || o.paymentId) + ')' : '') + '.');
           $('.btn__label', wb).lastChild.textContent = 'Send my order on WhatsApp';
           wb.hidden = false;
           $('[data-confirm-shop]', node).classList.add('btn--outline');
@@ -1801,7 +2001,7 @@
       }
       if (opts && opts.preview) $('[data-confirm-preview]', node).hidden = false;
       var swap = function () {
-        if (cardCheckout) { try { cardCheckout.destroy(); } catch (e) { /* already gone */ } cardCheckout = null; }
+        if (cardEls) { CARD_FIELDS.forEach(function (t) { try { cardEls[t].destroy(); } catch (e) { /* already gone */ } }); cardEls = null; cardReady = false; }
         co.innerHTML = '';
         co.appendChild(node);
         Cart.clear();
@@ -1819,9 +2019,36 @@
     }
     updateSubmit();
 
+    // the card form: ask Netlify whether card payments are ready, then show Stripe's fields
+    if (cardMode === 'inline') {
+      stripeConfig().then(function (cfg) {
+        if (!doc.contains(co)) return;
+        if (cfg) { stripeCfg = cfg; liveKey = !cfg.test; }
+        else cardMode = linksOn ? 'link' : 'off';
+        showPaymentChoices();
+        updateSubmit();                         // also puts Stripe's fields in place when Credit card is chosen
+        if (cfg) loadStripe(cfg.publishableKey).catch(function () { /* tried again when Credit card is chosen */ });
+      });
+    }
+
     // back from Stripe after paying on a payment link: confirm, then (after the stars) email the order marked paid
     var back = null;
     try { back = new URLSearchParams(location.search); } catch (e) { back = null; }
+    // a card form payment cut short (the page closed during the bank's check): if the money arrived, finish the order
+    if (CONFIG.stripeApi && !EMBEDDED && !(back && back.get('card') === 'paid')) {
+      var cut = null;
+      try { cut = JSON.parse(sessionStorage.getItem(PENDING) || localStorage.getItem(PENDING) || 'null'); } catch (e) { cut = null; }
+      if (cut && cut.inline && /^pi_[A-Za-z0-9]+$/.test(cut.paymentId || '') && cut.ref && cut.name && cut.items && Date.now() - (cut.savedAt || 0) < 864e5) {
+        checkPaid(cut).then(function (paid) {
+          if (paid === null) return;            // no answer: try again on the next visit
+          clearPending();
+          if (!paid || !doc.contains(co) || sending) return;
+          cut.cardPaid = true;
+          if (!CONFIG.web3formsKey) { cut.mailFailed = true; showConfirmation(cut, 'card'); return; }
+          showConfirmation(cut, 'card', { mail: { status: statusFor(cut), subject: 'New +961 order ' + cut.ref + ': ' + money(cut.total) + ', paid by card' + (testPay(cut) ? ' (Stripe test)' : '') } });
+        });
+      }
+    }
     if (back && back.get('card') === 'paid') {
       var read = function (store) { try { return JSON.parse(store.getItem(PENDING) || 'null'); } catch (e) { return null; } };
       var pending = read(sessionStorage) || read(localStorage);

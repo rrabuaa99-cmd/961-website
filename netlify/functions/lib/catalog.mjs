@@ -23,8 +23,30 @@ export function itemsCents(items) {
 
 export const clean = (value, max = 450) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, max);
 
-export const json = (data, status = 200) =>
+// The shop pages are on GitHub Pages and these functions on Netlify, so the browser asks first
+// whether the shop may call them. Only the addresses listed here may.
+export const ALLOWED_ORIGINS = ['https://rrabuaa99-cmd.github.io'];
+
+export function corsHeaders(req) {
+  const origin = req && req.headers ? req.headers.get('origin') : null;
+  if (!origin || !ALLOWED_ORIGINS.includes(origin)) return {};
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Max-Age': '600',
+    Vary: 'Origin'
+  };
+}
+
+// the browser's "may I?" question before the real request
+export const preflight = (req) => new Response(null, { status: 204, headers: corsHeaders(req) });
+
+export const json = (data, status = 200, req) =>
   new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...corsHeaders(req) }
   });
+
+// Stripe's test keys start sk_test_ / pk_test_, live keys sk_live_ / pk_live_. Both keys must be the same kind.
+export const keyMode = (key) => (/^(sk|pk|rk)_(test|live)_[A-Za-z0-9]{10,}$/.exec(String(key || '').trim()) || [])[2] || '';
