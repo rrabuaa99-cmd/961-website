@@ -75,7 +75,7 @@ Apple Pay keeps using the Stripe payment links (Stripe's page shows the Apple Pa
 
 If the shop ever moves to another address, add it to `ALLOWED_ORIGINS` in `netlify/functions/lib/catalog.mjs`, so the functions answer it.
 
-**Checkout look.** The checkout page uses a clean shop-checkout style: a white page, the same handwriting as the rest of the site (Stripe's card fields too), each set of choices in one rounded box with the chosen row in blue, the card and Apple Pay logos on the right, and a blue button. These styles are at the end of `assets/css/site.css`.
+**Checkout look.** The checkout page uses a clean shop-checkout style: a white page, plain simple writing (the Inter font, like the rest of the site), each set of choices in one rounded box with the chosen row in blue, the card and Apple Pay logos on the right, and a blue button. These styles are at the end of `assets/css/site.css`.
 
 Taking real money needs a Stripe account for a business in a country Stripe supports (check stripe.com/global; I couldn't find Lebanon on that list). Tip: in Stripe, turn on email notifications for successful payments, so Stripe tells you about each one too.
 
@@ -110,7 +110,7 @@ The home page has a reviews section and a customer photo section. Both stay hidd
 - The hoodie poster at the top of the home page (`assets/img/hero-hoodie-*.webp`) had its peach background taken out, keeping the clothes, text and shadows.
 - The model shots (`assets/img/model-front-*.webp`, `model-back-*.webp`) are cut from your hoodie poster.
 - The full-set photos (`assets/img/flat-hoodie-*.webp`, `flat-tee-*.webp`) show the front and back side by side, see-through, on the page colour.
-- All the writing on the site uses the free Nanum Pen Script handwriting font (the +961 logo keeps its EB Garamond letters). The paper texture, pen lines and round stamp are drawn in code, so they add almost nothing to loading time.
+- All the writing on the site uses the plain Inter font, the same simple letters as the checkout (since 17 December 2026; before that it was the Nanum Pen Script handwriting). The +961 logo keeps its EB Garamond letters. This is the last block in `assets/css/site.css` ("Simple writing everywhere"). The pen lines and round stamp are drawn in code, so they add almost nothing to loading time.
 - New real photos would make the site even stronger: someone wearing the t-shirt, fabric close-ups, or the pieces out in Beirut. Send them and they can replace any photo above at the same file names.
 
 ## Publishing

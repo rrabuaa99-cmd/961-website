@@ -1459,16 +1459,13 @@
       if (input && input.classList.contains('cfield__input')) input.setAttribute('aria-invalid', msg ? 'true' : 'false');
     }
     function cardError(msg) { cardErr.textContent = msg || ''; cardErr.hidden = !msg; }
-    // the handwriting at 16px with the site's size setting (font-size-adjust .66) shows as about 22px;
-    // Stripe's fields can't use that setting, so they get the 22px straight away
-    var CARD_FONT_PX = 22;
     // the words inside each box: the long ones if they fit, shorter ones on narrow phones
     function cardWords(t) {
       var opts = { cardNumber: ['Card number'], cardExpiry: ['Expiration date (MM / YY)', 'Expiry date (MM / YY)', 'MM / YY'], cardCvc: ['Security code', 'CVC'] }[t];
       var el = $('[data-card-el="' + t + '"]', co), room = el ? el.clientWidth : 0;
       if (!room) return opts[0];
       var ctx = null;
-      try { ctx = doc.createElement('canvas').getContext('2d'); ctx.font = '400 ' + CARD_FONT_PX + 'px "Nanum Pen Script", cursive'; } catch (e) { ctx = null; }
+      try { ctx = doc.createElement('canvas').getContext('2d'); ctx.font = '400 16px Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; } catch (e) { ctx = null; }
       for (var k = 0; k < opts.length; k++) if (!ctx || ctx.measureText(opts[k]).width <= room - 2) return opts[k];
       return opts[opts.length - 1];
     }
@@ -1477,11 +1474,10 @@
       if (cardMounting) return cardMounting;
       cardMounting = loadStripe(stripeCfg.publishableKey).then(function (stripe) {
         stripeObj = stripe;
-        // Stripe's fields write in the site's handwriting, at the size the rest of the checkout shows it
-        var font = new URL('assets/fonts/nanum-pen-script-latin-400-normal.woff2', location.href).href;
-        var elements = stripe.elements({ fonts: [{ family: 'Nanum Pen Script', src: 'url(' + font + ')', weight: '400', style: 'normal' }], locale: 'en' });
+        var font = new URL('assets/fonts/inter-latin-400-normal.woff2', location.href).href;
+        var elements = stripe.elements({ fonts: [{ family: 'Inter', src: 'url(' + font + ')', weight: '400', style: 'normal' }], locale: 'en' });
         var style = {
-          base: { color: '#1E1E1E', fontFamily: '"Nanum Pen Script", cursive', fontSize: CARD_FONT_PX + 'px', fontWeight: '400', lineHeight: '24px', '::placeholder': { color: '#8A8A8A' } },
+          base: { color: '#1E1E1E', fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif', fontSize: '16px', fontWeight: '400', lineHeight: '20px', '::placeholder': { color: '#8A8A8A' } },
           invalid: { color: '#D91B1B' }
         };
         cardEls = {};

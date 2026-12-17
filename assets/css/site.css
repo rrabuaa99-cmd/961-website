@@ -1680,7 +1680,7 @@ html { font-size-adjust: .66; }
 
 /* ==========================================================================
    Checkout in a clean shop-checkout style (like the example the owner sent):
-   a white page, the same handwriting as the rest of the site, each set of choices in one rounded
+   a white page, plain sans-serif writing, each set of choices in one rounded
    box with the chosen row in blue, card and Apple Pay logos on the right,
    and a blue Place order button. The rest of the site keeps its own look.
    ========================================================================== */
@@ -1693,7 +1693,7 @@ section[data-checkout], section[data-checkout] [data-theme] {
   --co-ink: #1E1E1E;
   --co-sub: #6E6E6E;
   --co-error: #D91B1B;
-  --sans: var(--hand);
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --serif: var(--sans);
   --bg: #FFFFFF;
   --fg: var(--co-ink);
@@ -1706,9 +1706,8 @@ section[data-checkout], section[data-checkout] [data-theme] {
   color: var(--co-ink);
   font-family: var(--sans);
 }
-/* the handwriting at the same size as on the rest of the site (the "font" shorthand below would otherwise reset this) */
-section[data-checkout], section[data-checkout] * { font-size-adjust: .66 !important; }
-section[data-checkout] .h1 { font: 400 clamp(28px, 3vw, 34px)/1.15 var(--sans); letter-spacing: .01em; }
+section[data-checkout], section[data-checkout] * { font-size-adjust: none; }
+section[data-checkout] .h1 { font: 600 clamp(28px, 3vw, 34px)/1.15 var(--sans); letter-spacing: -.015em; }
 section[data-checkout] .h3 { font-family: var(--sans); }
 section[data-checkout] .crumbs { font-size: 14px; }
 section[data-checkout] .page-head { padding-bottom: var(--s4); }
@@ -1716,12 +1715,12 @@ section[data-checkout] .page-head { padding-bottom: var(--s4); }
 /* section headings: "Payment" in bold, with a grey line under it */
 section[data-checkout] .co__step-num { display: none; }
 section[data-checkout] .co__step-head { align-items: center; padding-bottom: 0; border-bottom: 0; }
-section[data-checkout] .co__step-head .h3 { font: 400 24px/1.2 var(--sans); letter-spacing: .01em; }
+section[data-checkout] .co__step-head .h3 { font: 600 24px/1.2 var(--sans); letter-spacing: -.01em; }
 section[data-checkout] .co__step-sub { margin: -10px 0 2px; font-size: 15px; line-height: 1.4; color: var(--co-sub); }
 section[data-checkout] .tag { height: auto; padding: 0; border: 0; font: 400 14px/1.2 var(--sans); color: var(--co-sub); }
 
 /* text boxes */
-section[data-checkout] .field__label { font: 400 14px/1.3 var(--sans); letter-spacing: 0; color: var(--co-ink); }
+section[data-checkout] .field__label { font: 500 14px/1.3 var(--sans); letter-spacing: 0; color: var(--co-ink); }
 section[data-checkout] .field__opt { color: var(--co-sub); }
 section[data-checkout] .field__input { height: 52px; padding: 0 14px; border: 1px solid var(--co-line); border-radius: 8px; background: #FFFFFF; color: var(--co-ink); font: 400 16px/1.4 var(--sans); }
 section[data-checkout] textarea.field__input { height: auto; min-height: 104px; padding: 14px; }
@@ -1757,7 +1756,7 @@ section[data-checkout] .choice > input:focus-visible + label { z-index: 2; outli
 section[data-checkout] .choice__mark { grid-row: 1; width: 18px; height: 18px; margin: 0; border: 1px solid var(--co-border); background: #FFFFFF; }
 section[data-checkout] .choice__mark::after { inset: 5px; background: #FFFFFF; }
 section[data-checkout] .choice > input:checked + label .choice__mark { border-color: var(--co-blue); background: var(--co-blue); }
-section[data-checkout] .choice__title { font: 400 16px/1.3 var(--sans); color: var(--co-ink); }
+section[data-checkout] .choice__title { font: 600 16px/1.3 var(--sans); color: var(--co-ink); }
 section[data-checkout] .choice__title--logos { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
 section[data-checkout] .pay-logos { margin-left: auto; gap: 6px; }
 section[data-checkout] .choice__text { display: none; grid-column: 2; font-size: 14px; line-height: 1.5; color: var(--co-sub); }
@@ -1765,7 +1764,7 @@ section[data-checkout] .choice > input:checked + label .choice__text { display: 
 section[data-checkout] .pay-unavail { padding: 12px 14px; border: 1px solid var(--co-line); border-radius: 8px; background: #FAFAFA; font-size: 14px; opacity: 1; }
 
 /* buttons: blue and rounded; WhatsApp stays green */
-section[data-checkout] .btn { min-height: 56px; border-radius: 8px; font: 400 17px/1 var(--sans); letter-spacing: 0 !important; }
+section[data-checkout] .btn { min-height: 56px; border-radius: 8px; font: 600 17px/1 var(--sans); letter-spacing: 0 !important; }
 section[data-checkout] .btn:not(.btn--wa):not(.btn--outline) { --btn-bg: var(--co-blue); --btn-fg: #FFFFFF; --btn-bd: var(--co-blue); --btn-hover-bg: var(--co-blue-dark); --btn-hover-fg: #FFFFFF; }
 section[data-checkout] .btn--outline { --btn-bg: #FFFFFF; --btn-fg: var(--co-ink); --btn-bd: var(--co-line); --btn-hover-bg: #F5F5F5; --btn-hover-fg: var(--co-ink); }
 section[data-checkout] .btn--sm { min-height: 44px; font-size: 15px; }
@@ -1775,15 +1774,15 @@ section[data-checkout] .notice { border-color: var(--co-error); border-radius: 8
 
 /* order summary: a light grey panel, like the right side of a shop checkout */
 section[data-checkout] .summary { padding: var(--s3); background: #F5F5F5; border-radius: 12px; }
-section[data-checkout] .summary__title { font: 400 20px/1.2 var(--sans); }
+section[data-checkout] .summary__title { font: 600 20px/1.2 var(--sans); }
 section[data-checkout] .sline__media { border: 1px solid #E3E3E3; border-radius: 8px; background: #FFFFFF; overflow: visible; }
 section[data-checkout] .sline__media img { border-radius: 7px; }
 section[data-checkout] .sline__qty { top: -8px; right: -8px; min-width: 20px; height: 20px; border-radius: 10px; background: #666666; line-height: 20px; }
-section[data-checkout] .sline__name { font: 400 15px/1.3 var(--sans); }
-section[data-checkout] .sline__price { font: 400 15px/1.3 var(--sans); }
+section[data-checkout] .sline__name { font: 500 15px/1.3 var(--sans); }
+section[data-checkout] .sline__price { font: 500 15px/1.3 var(--sans); }
 section[data-checkout] .totals { font-size: 15px; }
-section[data-checkout] .totals__row--total span:first-child { font: 400 18px/1.2 var(--sans); }
-section[data-checkout] .totals__row--total span:last-child { font: 400 22px/1 var(--sans); }
+section[data-checkout] .totals__row--total span:first-child { font: 600 18px/1.2 var(--sans); }
+section[data-checkout] .totals__row--total span:last-child { font: 600 22px/1 var(--sans); }
 section[data-checkout] .free-tag { border-color: var(--co-line); background: #FFFFFF; }
 
 /* the thank-you screen that replaces the form keeps the same clean look */
@@ -1825,11 +1824,11 @@ section[data-checkout] .cfield.has-value .cfield__label { visibility: visible; }
 section[data-checkout] .cfield:not(.cfield--icon) .cfield__label { right: 13px; }
 
 /* Stripe's secure field sits in here: in the middle when empty, lower once the small label shows */
-section[data-checkout] .cfield__el { position: absolute; left: 13px; right: 13px; top: 13px; height: 24px; }
+section[data-checkout] .cfield__el { position: absolute; left: 13px; right: 13px; top: 15px; height: 20px; }
 section[data-checkout] .cfield--icon .cfield__el { right: 44px; }
-section[data-checkout] .cfield.has-value .cfield__el { top: 22px; }
+section[data-checkout] .cfield.has-value .cfield__el { top: 24px; }
 /* until Stripe's field has loaded, the box shows the same grey words */
-section[data-checkout] .cfield__el:empty::before { content: attr(data-ph); font: 400 16px/24px var(--sans); color: #8A8A8A; }
+section[data-checkout] .cfield__el:empty::before { content: attr(data-ph); font: 400 16px/20px var(--sans); color: #8A8A8A; }
 
 section[data-checkout] .cfield__icon { position: absolute; top: 50%; right: 13px; display: flex; width: 20px; height: 20px; align-items: center; justify-content: center; margin-top: -10px; color: #707070; }
 section[data-checkout] .cfield__help { padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; }
@@ -1859,7 +1858,7 @@ section[data-checkout] .check input:checked + .check__box { border-color: var(--
 section[data-checkout] .check input:focus-visible + .check__box { outline: 2px solid var(--co-blue); outline-offset: 2px; }
 section[data-checkout] .cardform__billing { display: grid; gap: 14px; }
 section[data-checkout] .cardform__billing[hidden] { display: none; }
-section[data-checkout] .cardform__sub { margin: 4px 0 -2px; font: 400 15px/1.3 var(--sans); }
+section[data-checkout] .cardform__sub { margin: 4px 0 -2px; font: 600 15px/1.3 var(--sans); }
 section[data-checkout] .cardform__error { margin: 0; padding: 12px 14px; border: 1px solid var(--co-error); border-radius: 5px; background: #FFF5F5; font-size: 14px; line-height: 1.45; color: var(--co-error); }
 section[data-checkout] .cardform__error[hidden] { display: none; }
 section[data-checkout] .co__submit-note:empty { display: none; }
@@ -1905,3 +1904,34 @@ main > [data-theme="dark"], .footer[data-theme="dark"] { border-top: 1px solid v
 /* the "Pay your way" box in the shop and the cookie notice: white with a thin black frame */
 .note-tile[data-theme="dark"] { border: 1px solid var(--line-strong); }
 .cookie[data-theme="dark"] { border: 1px solid var(--line-strong); box-shadow: 0 12px 32px -12px rgba(10, 10, 10, .25); }
+
+/* ==========================================================================
+   Simple writing everywhere: every page uses the same plain letters as the
+   checkout (Inter), the way the owner asked; no handwriting. The +961 logo
+   keeps its own letters. Notes that were tilted like pen notes sit straight.
+   ========================================================================== */
+:root {
+  --plain: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --hand: var(--plain);
+  --serif: var(--plain);
+  --sans: var(--plain);
+}
+*, *::before, *::after { font-size-adjust: none !important; }
+/* the small words read a little bigger now that they are no longer in capitals */
+.nav__link { font-size: 15px; }
+.btn { font-size: 15px; }
+.link { font-size: 14px; }
+.label { font-size: 13px; }
+@media (max-width: 767px) { .buy-bar .btn { font-size: 14px; } }
+/* the old pen notes: plain, straight and the size of normal writing */
+.hand { font-size: 17px; font-weight: 500; line-height: 1.4; letter-spacing: 0; }
+.collection__note, .steps__note, .gift__title { transform: none; }
+.detail__title { font-size: 18px; }
+.gift__title { font-size: 20px; }
+.card__desc { font-size: 14px; line-height: 1.5; margin-top: -4px; }
+.rate__kicker { font-size: 15px; font-weight: 400; }
+.rate__word { font-size: 17px; }
+.confirm__rated { font-size: 16px; font-weight: 400; }
+.shot__note { font-size: 16px; }
+/* the strip of facts: no slanted words (Inter has no real italic here) */
+.ticker__item:nth-child(4n + 3) { font-style: normal; }
