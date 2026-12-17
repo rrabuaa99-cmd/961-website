@@ -24,7 +24,7 @@
     // three small payment functions and holds your two Stripe keys (see README). No keys go in this file.
     // While this is empty, or Netlify does not answer, the Credit card choice uses the Stripe
     // payment links below instead (the customer pays on Stripe's own page).
-    stripeApi: '',
+    stripeApi: 'https://961-official.netlify.app',
 
     // true shows the card option (Stripe sandbox, test mode) to EVERY visitor. false hides it again
     // (you can still try it with ?cardtest). Stripe's page says "Test mode", and your order email says TEST.
@@ -1514,7 +1514,7 @@
         cardMounting = null;
         if (cardEls) { CARD_FIELDS.forEach(function (t) { try { cardEls[t].destroy(); } catch (e) { /* gone */ } }); }
         cardEls = null; cardReady = false;
-        if (!doc.contains(co)) return;
+        if (!doc.contains(form)) return;
         cardMode = linksOn ? 'link' : 'off';
         showPaymentChoices(); updateSubmit();
         if (cardMode === 'off') { var u = $('[data-card-unavail]', co); u.textContent = 'The card form could not load. Check your internet and reload the page, or choose cash on delivery.'; u.hidden = false; }
@@ -2022,7 +2022,7 @@
     // the card form: ask Netlify whether card payments are ready, then show Stripe's fields
     if (cardMode === 'inline') {
       stripeConfig().then(function (cfg) {
-        if (!doc.contains(co)) return;
+        if (!doc.contains(form)) return;        // the thank-you screen is already showing
         if (cfg) { stripeCfg = cfg; liveKey = !cfg.test; }
         else cardMode = linksOn ? 'link' : 'off';
         showPaymentChoices();
@@ -2042,7 +2042,7 @@
         checkPaid(cut).then(function (paid) {
           if (paid === null) return;            // no answer: try again on the next visit
           clearPending();
-          if (!paid || !doc.contains(co) || sending) return;
+          if (!paid || !doc.contains(form) || sending) return;
           cut.cardPaid = true;
           if (!CONFIG.web3formsKey) { cut.mailFailed = true; showConfirmation(cut, 'card'); return; }
           showConfirmation(cut, 'card', { mail: { status: statusFor(cut), subject: 'New +961 order ' + cut.ref + ': ' + money(cut.total) + ', paid by card' + (testPay(cut) ? ' (Stripe test)' : '') } });

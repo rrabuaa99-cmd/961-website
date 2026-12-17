@@ -57,15 +57,15 @@ The card number, expiry date and security code boxes are Stripe's own secure fie
 
 (`create-checkout.mjs` and `checkout-status.mjs` are an older version that the checkout no longer uses. They are harmless and can be deleted.)
 
-Switching it on, once:
-1. Go to app.netlify.com and sign up with your GitHub account. Choose Add new project (or Add new site), then Import an existing project, then GitHub, then the `961-website` repository.
-2. On the page before Deploy, add two environment variables (or later: Site configuration > Environment variables, then Deploys > Trigger deploy):
-   - `STRIPE_SECRET_KEY`: in Stripe, open your sandbox, then Developers > API keys, and copy the **Secret key** (`sk_test_...`). Never put this key anywhere else and never send it to anyone.
-   - `STRIPE_PUBLISHABLE_KEY`: the **Publishable key** (`pk_test_...`) from the same page.
-3. Deploy. Netlify gives the site an address like `https://something.netlify.app`.
-4. Put that address in `assets/js/site.js`: `stripeApi: 'https://something.netlify.app',` and publish.
+Where it runs: the Netlify project **961-official** (https://961-official.netlify.app), and `stripeApi` in `assets/js/site.js` already points there. That project holds only these three functions plus a front page that sends visitors to the shop on GitHub Pages. It is not linked to GitHub, so after changing a function, upload `netlify/functions` again (with `netlify.toml` setting `publish` to a folder with that front page). Netlify's live site must stay public: Project configuration > Access & security > Visitor access, with team login for deploy previews only.
 
-Test with the card 4242 4242 4242 4242, any future date and any 3 digits (4000 0000 0000 0002 shows a declined card). To take real money later, replace both keys in Netlify with the live ones (`sk_live_...` and `pk_live_...`) and trigger a deploy. Both keys must be test keys, or both live keys, or the card form stays off.
+The last step, adding your Stripe keys:
+1. Go to app.netlify.com, open the **961-official** project, then Project configuration > Environment variables > Add a variable > Add a single variable.
+2. Key `STRIPE_SECRET_KEY`. Value: in Stripe, open your sandbox, then Developers > API keys, and copy the **Secret key** (`sk_test_...`). Tick "Contains secret values". Never put this key anywhere else and never send it to anyone.
+3. Add a second variable: key `STRIPE_PUBLISHABLE_KEY`, value the **Publishable key** (`pk_test_...`) from the same Stripe page.
+4. Deploy the functions again so they pick up the keys. Until then the card choice keeps using Stripe's own page.
+
+Test with the card 4242 4242 4242 4242, any future date and any 3 digits (4000 0000 0000 0002 shows a declined card). To take real money later, replace both keys in Netlify with the live ones (`sk_live_...` and `pk_live_...`) and deploy the functions again. Both keys must be test keys, or both live keys, or the card form stays off.
 
 If Netlify doesn't answer, or Stripe's fields can't load (for example an ad blocker), the Credit card choice goes back to Stripe's own payment page by itself. If a customer closes the page during the bank's check, the order is finished and emailed the next time they open the checkout, if the money arrived.
 
