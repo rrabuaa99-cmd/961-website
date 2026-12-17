@@ -7,7 +7,7 @@
 //
 // Prices come from lib/catalog.mjs, on the server, so a visitor cannot change what they pay.
 
-import { cleanItems, itemsCents, PRODUCTS, COLOURS, DELIVERY_LEBANON_CENTS, FREE_DELIVERY_OVER_CENTS, clean, json, preflight, keyMode } from './lib/catalog.mjs';
+import { cleanItems, itemsCents, PRODUCTS, COLOURS, DELIVERY_LEBANON_CENTS, FREE_DELIVERY_OVER_CENTS, clean, json, preflight, keyMode, stripeReason } from './lib/catalog.mjs';
 
 const STRIPE_API_VERSION = '2026-11-18.endive';
 
@@ -40,7 +40,8 @@ export default async (req) => {
   const params = new URLSearchParams();
   params.append('amount', String(amount));
   params.append('currency', 'usd');
-  params.append('payment_method_types[]', 'card');
+  // Which payment methods are allowed comes from the Stripe dashboard (Settings > Payment methods);
+  // this Stripe version no longer accepts a list here. The card form only ever confirms with a card.
   params.append('description', `+961 order ${ref}`);
 
   const email = clean(order.email, 200);
@@ -85,7 +86,7 @@ export default async (req) => {
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.client_secret) {
     console.error('Stripe error', res.status, data.error && data.error.message);
-    return json({ error: 'Card payment could not start.' }, 502, req);
+    return json({ error: 'Card payment could not start.', reason: stripeReason(res, data) }, 502, req);
   }
   // only what the card form needs
   return json({ id: data.id, clientSecret: data.client_secret, amount: data.amount, currency: data.currency }, 200, req);

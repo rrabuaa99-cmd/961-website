@@ -59,11 +59,13 @@ The card number, expiry date and security code boxes are Stripe's own secure fie
 
 Where it runs: the Netlify project **961-official** (https://961-official.netlify.app), and `stripeApi` in `assets/js/site.js` already points there. That project holds only these three functions plus a front page that sends visitors to the shop on GitHub Pages. It is not linked to GitHub, so after changing a function, upload `netlify/functions` again (with `netlify.toml` setting `publish` to a folder with that front page). Netlify's live site must stay public: Project configuration > Access & security > Visitor access, with team login for deploy previews only.
 
-The last step, adding your Stripe keys:
-1. Go to app.netlify.com, open the **961-official** project, then Project configuration > Environment variables > Add a variable > Add a single variable.
-2. Key `STRIPE_SECRET_KEY`. Value: in Stripe, open your sandbox, then Developers > API keys, and copy the **Secret key** (`sk_test_...`). Tick "Contains secret values". Never put this key anywhere else and never send it to anyone.
-3. Add a second variable: key `STRIPE_PUBLISHABLE_KEY`, value the **Publishable key** (`pk_test_...`) from the same Stripe page.
-4. Deploy the functions again so they pick up the keys. Until then the card choice keeps using Stripe's own page.
+The Stripe keys: the test keys (sandbox) are in Netlify since 17 December 2026, and the card form is on. To change them (for example to the live keys):
+1. Go to app.netlify.com, open the **961-official** project, then Project configuration > Environment variables.
+2. `STRIPE_SECRET_KEY` holds the **Secret key** (`sk_...`) from Stripe > Developers > API keys. Never put this key anywhere else and never send it to anyone (not in a chat or an email either).
+3. `STRIPE_PUBLISHABLE_KEY` holds the **Publishable key** (`pk_...`) from the same Stripe page.
+4. Deploy the functions again so they pick up the change. Until then they keep using the old keys.
+
+Which payment methods Stripe allows is set in Stripe itself (Settings > Payment methods). Cards must stay switched on there. Stripe's current version no longer lets a function choose "card only", so `create-payment.mjs` doesn't send a list of payment methods; the card form only ever pays with a card.
 
 Test with the card 4242 4242 4242 4242, any future date and any 3 digits (4000 0000 0000 0002 shows a declined card). To take real money later, replace both keys in Netlify with the live ones (`sk_live_...` and `pk_live_...`) and deploy the functions again. Both keys must be test keys, or both live keys, or the card form stays off.
 

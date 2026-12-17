@@ -1,7 +1,7 @@
 // +961: asks Stripe whether a card payment really went through, before the order email says PAID.
 // Runs on Netlify at /api/payment-status?id=pi_... and uses the same STRIPE_SECRET_KEY as create-payment.
 
-import { json, preflight, keyMode } from './lib/catalog.mjs';
+import { json, preflight, keyMode, stripeReason } from './lib/catalog.mjs';
 
 const STRIPE_API_VERSION = '2026-11-18.endive';
 
@@ -21,7 +21,7 @@ export default async (req) => {
   const p = await res.json().catch(() => ({}));
   if (!res.ok) {
     console.error('Stripe error', res.status, p.error && p.error.message);
-    return json({ error: 'Could not check the payment.' }, 502, req);
+    return json({ error: 'Could not check the payment.', reason: stripeReason(res, p) }, 502, req);
   }
   // Only what the checkout needs: no customer or card details leave the server.
   return json({ status: p.status, amount: p.amount_received || 0, currency: p.currency, order: (p.metadata && p.metadata.order) || '', test: p.livemode === false }, 200, req);

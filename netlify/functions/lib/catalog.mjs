@@ -50,3 +50,9 @@ export const json = (data, status = 200, req) =>
 
 // Stripe's test keys start sk_test_ / pk_test_, live keys sk_live_ / pk_live_. Both keys must be the same kind.
 export const keyMode = (key) => (/^(sk|pk|rk)_(test|live)_[A-Za-z0-9]{10,}$/.exec(String(key || '').trim()) || [])[2] || '';
+
+// Stripe's short reason for a refusal (HTTP status, type, code, field): no message text, nothing secret.
+export const stripeReason = (res, data) => {
+  const e = (data && data.error) || {};
+  return [res.status, e.type, e.code, e.param].filter(Boolean).map((v) => String(v).slice(0, 60)).join(' ');
+};
