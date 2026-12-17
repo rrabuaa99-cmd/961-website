@@ -1257,7 +1257,17 @@
     var cardBox = $('[data-card]', co), cardMount = $('[data-card-mount]', co), cardMsg = $('[data-card-msg]', co);
     var notice = $('[data-send-notice]', co), waAlt = $('[data-wa-order]', co);
     var dest = 'lebanon', sending = false, lastOrder = null;
-    var cardInput = $('#pay-card', co), quoteInput = $('#pay-quote', co);
+    var cardInput = $('#pay-card', co), quoteInput = $('#pay-quote', co), appleInput = $('#pay-apple', co);
+    // Apple Pay shows only where it works: Safari on a Mac, iPhone or iPad (Stripe's page then offers the Apple Pay button)
+    var applePay = (function () { try { return !!(window.ApplePaySession && window.ApplePaySession.canMakePayments()); } catch (e) { return false; } })();
+    // the rounded box around each set of choices: mark its first and last visible row
+    function boxEdges() {
+      $$('.choices', co).forEach(function (g) {
+        var rows = $$('.choice', g), shown = rows.filter(function (c) { return !c.hidden; });
+        rows.forEach(function (c) { c.classList.remove('is-first', 'is-last'); });
+        if (shown.length) { shown[0].classList.add('is-first'); shown[shown.length - 1].classList.add('is-last'); }
+      });
+    }
     var cardLinks = !CONFIG.stripePublishableKey && (CARD_TEST || CONFIG.stripeTestLinksPublic) && !EMBEDDED && !!CONFIG.stripeTestLinks;
     var cardOn = !!CONFIG.stripePublishableKey || cardLinks;
     function showPaymentChoices() {
@@ -1265,12 +1275,17 @@
       $('#pay-cod', co).closest('.choice').hidden = abroad;
       var noLink = cardLinks && Cart.count() > 0 && !cardLinkFor(Cart.items);
       if (cardInput) cardInput.closest('.choice').hidden = abroad || !cardOn || noLink;
+      if (appleInput) appleInput.closest('.choice').hidden = abroad || !cardOn || noLink || !applePay;
       var unavail = $('[data-card-unavail]', co);
-      if (unavail) unavail.hidden = abroad || !noLink;
+      if (unavail) {
+        unavail.hidden = abroad || !noLink;
+        unavail.textContent = (applePay ? 'Card and Apple Pay payments aren’t' : 'Card payment isn’t') + ' available for this exact bag yet. Please choose cash on delivery, or order on WhatsApp.';
+      }
       quoteInput.closest('.choice').hidden = !abroad;
       var current = form.querySelector('input[name="payment"]:checked');
       if (abroad) quoteInput.checked = true;
       else if (!current || current.closest('.choice').hidden) $('#pay-cod', co).checked = true;
+      boxEdges();
     }
 
     function fee() { return dest === 'lebanon' ? deliveryFee(Cart.subtotal()) : null; }
@@ -1306,12 +1321,14 @@
     function field(name) { return form.elements[name]; }
     function payment() { var r = form.querySelector('input[name="payment"]:checked'); return r ? r.value : null; }
     function payLabel() { var r = form.querySelector('input[name="payment"]:checked'); return r ? r.getAttribute('data-label') : ''; }
-    function paysByCard() { return payment() === 'card' && dest === 'lebanon'; }
+    function paysByCard() { return (payment() === 'card' || payment() === 'applepay') && dest === 'lebanon'; }
+    function viaApple(o) { return o.payment === 'applepay'; }
 
     // the button and note under the form follow the payment method
     var NOTES = {
       cod: 'You pay in cash when your order arrives. We call you to arrange delivery.',
       card: !CONFIG.stripePublishableKey ? "Next, you go to Stripe's secure page to pay. Your order is confirmed as soon as the payment goes through." : 'Next, enter your Visa or Mastercard details in the secure card form. Your order is confirmed as soon as the payment goes through.',
+      applepay: "Next, Stripe's secure payment page opens. Tap the Apple Pay button there and confirm with Face ID or Touch ID. Your order is confirmed as soon as the payment goes through.",
       intl: 'Nothing is charged now. We contact you with the shipping cost and how to pay.'
     };
     function submitLabel() { return paysByCard() ? 'Continue to payment' : 'Place order'; }
@@ -1439,8 +1456,8 @@
     function statusFor(o) {
       if (o.intl) return 'Nothing charged yet. Send the shipping quote and how to pay';
       if (o.payment === 'cod') return 'Cash on delivery, collect ' + money(o.total);
-      if (o.payment === 'card' && o.cardLink) return 'Card (Stripe' + (testPay(o) ? ' TEST' : '') + '), PAID ' + money(o.total) + ' on Stripe. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.sessionId ? ', session ' + o.sessionId : '');
-      if (o.payment === 'card') return (o.cardPaid ? 'Card (Stripe), PAID ' + money(o.total) : 'Card (Stripe), check this payment in your Stripe dashboard before you ship') + (o.sessionId ? '. Stripe session ' + o.sessionId : '');
+      if ((o.payment === 'card' || viaApple(o)) && o.cardLink) return (viaApple(o) ? 'Apple Pay' : 'Card') + ' (Stripe' + (testPay(o) ? ' TEST' : '') + '), PAID ' + money(o.total) + ' on Stripe. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.sessionId ? ', session ' + o.sessionId : '');
+      if (o.payment === 'card' || viaApple(o)) return (viaApple(o) ? 'Apple Pay' : 'Card') + (o.cardPaid ? ' (Stripe), PAID ' + money(o.total) : ' (Stripe), check this payment in your Stripe dashboard before you ship') + (o.sessionId ? '. Stripe session ' + o.sessionId : '');
       return o.payLabel;
     }
     // rating: the text for the last line ("Star rating")
@@ -1571,7 +1588,7 @@
         ? 'But your order details did not reach us. Check your internet, then tap Try again, or send your order on WhatsApp.'
         : 'Check your internet, then tap Try again, or send your order on WhatsApp instead.';
       txn.hidden = true;
-      wb.href = waLink(waMessage(o) + (card ? '\nPaid by card on Stripe' + (o.sessionId ? ' (' + o.sessionId + ')' : '') + '.' : ''));
+      wb.href = waLink(waMessage(o) + (card ? '\nPaid by ' + (viaApple(o) ? 'Apple Pay' : 'card') + ' on Stripe' + (o.sessionId ? ' (' + o.sessionId + ')' : '') + '.' : ''));
       $('.btn__label', wb).lastChild.textContent = 'Send my order on WhatsApp';
       wb.hidden = false;
       shop.classList.add('btn--outline');
@@ -1751,9 +1768,9 @@
       var first = (o.name || '').split(/\s+/)[0];
       var copy = {
         cod: ['Thank you, ' + first + '.', 'We have your order. We will call you on ' + o.phone + ' to arrange delivery, and you pay ' + money(o.total) + ' in cash when it arrives.'],
-        card: ['Thank you, ' + first + '.', 'Your card payment of ' + money(o.total) + ' went through and your order is confirmed. We will call you on ' + o.phone + ' to arrange delivery.'],
+        card: ['Thank you, ' + first + '.', 'Your ' + (viaApple(o) ? 'Apple Pay' : 'card') + ' payment of ' + money(o.total) + ' went through and your order is confirmed. We will call you on ' + o.phone + ' to arrange delivery.'],
         intl: ['Thank you, ' + first + '.', 'We have your order. Nothing has been charged. We will contact you on ' + o.phone + ' with the shipping cost to ' + o.dest + ' and how to pay.'],
-        cardlink: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + 'card payment of ' + money(o.total) + ' went through on Stripe and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
+        cardlink: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) ? 'Apple Pay' : 'card') + ' payment of ' + money(o.total) + ' went through on Stripe and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
         cardlinkUnknown: ['Thank you.', 'Your ' + (testPay(o) ? 'test ' : '') + 'card payment went through on Stripe.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will contact you to arrange delivery. If you do not hear from us within a day, message us on WhatsApp.'],
         whatsapp: ['Thank you, ' + first + '.', 'Your order is ready in WhatsApp. Press send to confirm it, and we will reply with your delivery details.']
       }[kind] || ['Thank you, ' + first + '.', 'We have your order.'];
@@ -1770,7 +1787,7 @@
         t.hidden = false;
         if (kind === 'cardlink') {
           var wb = $('[data-confirm-wa]', node);
-          wb.href = waLink(waMessage(o) + '\nPaid by card on Stripe' + (o.sessionId ? ' (' + o.sessionId + ')' : '') + '.');
+          wb.href = waLink(waMessage(o) + '\nPaid by ' + (viaApple(o) ? 'Apple Pay' : 'card') + ' on Stripe' + (o.sessionId ? ' (' + o.sessionId + ')' : '') + '.');
           $('.btn__label', wb).lastChild.textContent = 'Send my order on WhatsApp';
           wb.hidden = false;
           $('[data-confirm-shop]', node).classList.add('btn--outline');
@@ -1818,7 +1835,7 @@
         pending.cardLink = true;
         pending.sessionId = sid;
         if (!CONFIG.web3formsKey) { pending.mailFailed = true; showConfirmation(pending, 'cardlink'); }
-        else showConfirmation(pending, 'cardlink', { mail: { status: statusFor(pending), subject: 'New +961 order ' + pending.ref + ': ' + money(pending.total) + ', paid by card' + (testPay(pending) ? ' (Stripe test)' : '') } });
+        else showConfirmation(pending, 'cardlink', { mail: { status: statusFor(pending), subject: 'New +961 order ' + pending.ref + ': ' + money(pending.total) + ', paid by ' + (viaApple(pending) ? 'Apple Pay' : 'card') + (testPay(pending) ? ' (Stripe test)' : '') } });
       } else {
         // paid, but this browser does not have the order (another phone or browser): thank them, do not charge again
         showConfirmation({ ref: '', name: '', phone: '', total: 0, sessionId: sid }, 'cardlinkUnknown');

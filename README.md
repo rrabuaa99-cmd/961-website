@@ -30,6 +30,7 @@ Checkout happens on the site. Each order is emailed to your Gmail inbox with its
 | --- | --- |
 | Cash on delivery | Place order, then a thank-you screen telling them you will call to arrange delivery. |
 | Debit or credit card | Continue to payment opens Stripe's secure card form inside the checkout. They pay with Visa or Mastercard, and your email says PAID with the Stripe session number. |
+| Apple Pay | Shown only where Apple Pay works: iPhone, iPad and Safari on a Mac. Continue to payment opens Stripe's secure page, where they tap the Apple Pay button and confirm with Face ID or Touch ID. Your email says "paid by Apple Pay" with the Stripe session number. |
 | Outside Lebanon | Place order with nothing charged. You contact them with the shipping cost and how to pay. |
 
 **Star rating.** Each order sends ONE email, with the star rating on its last line. The customer presses Place order and sees the thank-you screen straight away. Two seconds later a small window asks "How was ordering from +961?" with 1 to 5 stars and two buttons, Not now and Submit (Submit only works once they pick a star). As soon as they press either button, the order email goes out: order number, items, totals, the customer's details, payment, billing address, and then the star rating. The subject says the result too, for example "New +961 order 961-AB12C: $49, Cash on delivery, rated 4 out of 5 stars", or "rating skipped" if they press Not now. If they close the page, switch apps or go to another page before answering, the order is sent at once with "Skipped (left the page before rating)". If they leave the stars open without answering, it is sent after 3 minutes with "Skipped (no answer within 3 minutes)". If the customer's internet drops at that moment, the thank-you screen says the order has not reached you yet and shows Try again and Send my order on WhatsApp. Orders sent through WhatsApp have no rating.
@@ -48,7 +49,9 @@ The access key is `web3formsKey` in `assets/js/site.js`. It is linked to your Gm
 
 **2. Card payments (Stripe: Visa and Mastercard)**
 
-Card payments need two small pieces of server code, because the Stripe secret key must never be in the website files: `netlify/functions/create-checkout.mjs` starts the payment, and `netlify/functions/checkout-status.mjs` asks Stripe whether it really went through before the order email says PAID. Both run on Netlify for free. Customers can pay by card, and by Apple Pay, Google Pay or Link when those are turned on in Stripe (Dashboard > Settings > Payment methods).
+Card payments need two small pieces of server code, because the Stripe secret key must never be in the website files: `netlify/functions/create-checkout.mjs` starts the payment, and `netlify/functions/checkout-status.mjs` asks Stripe whether it really went through before the order email says PAID. Both run on Netlify for free. Customers can pay by card, and by Apple Pay, Google Pay or Link when those are turned on in Stripe (Dashboard > Settings > Payment methods). The checkout's Apple Pay choice uses the same Stripe payment links as cards, so keep Apple Pay switched on there.
+
+**Checkout look.** The checkout page uses a clean shop-checkout style: a white page, plain sans-serif writing, each set of choices in one rounded box with the chosen row in blue, the card and Apple Pay logos on the right, and a blue button. The rest of the site keeps its black and silver handwriting look. These styles are at the end of `assets/css/site.css`.
 
 You need:
 - A Stripe account. Stripe only accepts businesses registered in its supported countries, and I couldn't find Lebanon on that list. Check stripe.com/global. If Lebanon isn't there, the account has to belong to a business registered in a supported country, such as the UAE.
