@@ -151,42 +151,8 @@ The home page has a reviews section and a customer photo section. Both stay hidd
 ## Publishing
 
 1. The shop is on GitHub Pages: pushing to the `main` branch publishes it. Only the three small card payment functions need Netlify (see step 2 above); every other part of the site works on any static host.
-2. Connect your own web address (see "Your web address: 961wear.com" below).
-3. Once the site is live on 961wear.com, make the link previews work everywhere: in each HTML file, change the `og:image` path from `assets/img/og-home.jpg` to the full address, `https://961wear.com/assets/img/og-home.jpg`. WhatsApp and Instagram need the full address to show the preview image.
-
-Page links are short: `961wear.com/checkout`, `961wear.com/shop`, `961wear.com/hoodie`. Old links that end in `.html` (for example `checkout.html`) still open the same pages.
-
-## Free web address: 961wear.github.io
-
-The free way to drop `rrabuaa99-cmd` from the link. Both steps are on github.com, signed in:
-
-1. **Change your GitHub username to `961wear`.** Click your photo (top right) > **Settings** > **Account** > **Change username**, type `961wear`, and confirm. (If GitHub says it's taken, use `961wearlb`, and use that name in step 2 too.) The shop then opens at `961wear.github.io/961-website/`.
-2. **Rename the repository to `961wear.github.io`.** Open the `961-website` repository > **Settings** > **General** > **Repository name**, type `961wear.github.io` exactly, and press **Rename**. The shop then opens at **`https://961wear.github.io`**, and the checkout at **`https://961wear.github.io/checkout`**.
-
-Good to know:
-- After step 1 the old `rrabuaa99-cmd.github.io/961-website` link stops working (GitHub does not forward it), so change the link in your Instagram bio to `961wear.github.io`.
-- Your login, password, email and all your files stay the same.
-- The card and Apple Pay functions already accept `961wear.github.io` (in `netlify/functions/lib/catalog.mjs`); that change goes live with the next Netlify deploy.
-
-## Your web address: 961wear.com
-
-Today the shop opens at `rrabuaa99-cmd.github.io/961-website/`. To use `961wear.com` instead:
-
-1. **Buy the name.** Go to a domain seller (Namecheap, Porkbun or Cloudflare), search for `961wear.com` and buy it for one year (about $10–18). You don't need any extras: no hosting, no email and no "SSL" (GitHub gives you the padlock for free). Pay on the seller's own website; never send card details to anyone.
-2. **Point it at your shop.** In the seller's website, open the domain's **DNS** (sometimes called "Advanced DNS" or "DNS records"). Delete any records already there that are named `@` or `www` (sellers often add a "parking page"), then add these five:
-
-   | Type | Host / Name | Value / Points to |
-   | --- | --- | --- |
-   | A | `@` | `185.199.108.153` |
-   | A | `@` | `185.199.109.153` |
-   | A | `@` | `185.199.110.153` |
-   | A | `@` | `185.199.111.153` |
-   | CNAME | `www` | `rrabuaa99-cmd.github.io` |
-
-3. **Connect it on GitHub.** The site gets a file named `CNAME` containing `961wear.com` (Claude adds it once step 2 is done). Then, on GitHub: your `961-website` repository > **Settings** > **Pages**. When the check next to the name turns green, tick **Enforce HTTPS**. The padlock can take up to an hour to appear.
-4. **After that:** the old `github.io` link forwards to `961wear.com` by itself, so links you already shared keep working. Change the link in your Instagram bio to `961wear.com`.
-
-The card and Apple Pay functions on Netlify already accept `961wear.com` (in `netlify/functions/lib/catalog.mjs`); that change goes live with the next Netlify deploy.
+2. Connect your domain.
+3. Once the site is live, make the link previews work everywhere: in each HTML file, change the `og:image` path from `assets/img/og-home.jpg` to the full address, for example `https://yourdomain.com/assets/img/og-home.jpg`. WhatsApp and Instagram need the full address to show the preview image.
 
 The site has no animations and nothing reacts to scrolling: pages, menus and pop-ups open instantly, the top bar stays the same, and the WhatsApp shortcut sits in the top bar next to the bag. If you open the files straight from your computer, links still work but load as normal pages.
 

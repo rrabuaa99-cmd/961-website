@@ -157,15 +157,10 @@
     }
   };
 
-  // Page links: the live site uses short addresses (961wear.com/checkout). The one-file preview and
-  // a copy opened straight from the computer keep the file names (checkout.html).
-  var SHORT_LINKS = location.protocol !== 'file:' && !document.querySelector('template[data-route]');
-  function pageHref(route) { return SHORT_LINKS ? (route === 'index' ? './' : route) : route + '.html'; }
-
   // Each product lists its colours. The first colour is the default.
   var PRODUCTS = {
     hoodie: {
-      id: 'hoodie', name: '+961 Hoodie', price: 19, url: pageHref('hoodie'), short: 'Hoodie',
+      id: 'hoodie', name: '+961 Hoodie', price: 19, url: 'hoodie.html', short: 'Hoodie',
       colours: {
         black: { label: 'Black', img: 'hoodie', tile: 'light',
           alt: ['+961 Hoodie in black, front view with a small white +961 print on the chest', '+961 Hoodie in black, back view with a large white +961 print across the back'],
@@ -174,7 +169,7 @@
       }
     },
     tshirt: {
-      id: 'tshirt', name: '+961 T-Shirt', price: 13, url: pageHref('t-shirt'), short: 'T-Shirt',
+      id: 'tshirt', name: '+961 T-Shirt', price: 13, url: 't-shirt.html', short: 'T-Shirt',
       colours: {
         white: { label: 'White', img: 'tshirt', tile: 'dark',
           alt: ['+961 T-Shirt in white, front view with a small black +961 print on the chest', '+961 T-Shirt in white, back view with a large black +961 print across the back'],
@@ -1136,7 +1131,7 @@
     buy.addEventListener('click', function () {
       if (!need()) return;
       Cart.ensure(id, colour, size);
-      go(parseHref(pageHref('checkout')));
+      go(parseHref('checkout.html'));
     }, sig);
     add.addEventListener('click', function () {
       if (!need()) return;
@@ -2735,13 +2730,10 @@
     var u;
     try { u = new URL(href, location.href); } catch (e) { return null; }
     if (u.origin !== location.origin) return null;
-    // both checkout and checkout.html lead to the checkout; the address bar shows the short one on the live site
-    var file = u.pathname.split('/').pop() || 'index';
-    var m = /^([a-z0-9-]+?)(\.html)?$/.exec(file);
+    var file = u.pathname.split('/').pop() || 'index.html';
+    var m = /^([a-z0-9-]+)\.html$/.exec(file);
     if (!m || ROUTES.indexOf(m[1]) < 0) return null;
-    var url = u.href;
-    if (!EMBEDDED) url = u.origin + u.pathname.slice(0, u.pathname.lastIndexOf('/') + 1) + (SHORT_LINKS ? (m[1] === 'index' ? '' : m[1]) : m[1] + '.html') + u.search + u.hash;
-    return { route: m[1], hash: u.hash.slice(1), url: url };
+    return { route: m[1], hash: u.hash.slice(1), url: u.href };
   }
 
   function curtainIn() {
@@ -2834,26 +2826,25 @@
   // Back button: returns to the previous page on this site. With no earlier page here
   // (opened from Instagram, a message or a bookmark), it goes one level up instead:
   // product to Shop, Shop and the other pages to Home.
-  var BACK_TO = { shop: 'index', hoodie: 'shop', 't-shirt': 'shop', checkout: 'shop', about: 'index', 'size-guide': 'index', faq: 'index', '404': 'index' };
-  function backHref() { return pageHref(BACK_TO[current] || 'index'); }
+  var BACK_TO = { shop: 'index.html', hoodie: 'shop.html', 't-shirt': 'shop.html', checkout: 'shop.html', about: 'index.html', 'size-guide': 'index.html', faq: 'index.html', '404': 'index.html' };
   var navDepth = 0;          // pages back inside this site, in the browser history
   var trail = [];            // preview only: pages visited, newest last
   function goBack() {
     closeAll();
     if (EMBEDDED) {
       var prev = trail.pop();
-      go(parseHref(prev || backHref()), true);
+      go(parseHref(prev || BACK_TO[current] || 'index.html'), true);
       return;
     }
     if (navDepth > 0) { try { history.back(); return; } catch (e) { /* fall through */ } }
     // one level up, replacing this step, so pressing Back again keeps moving toward Home
-    var up = parseHref(backHref());
+    var up = parseHref(BACK_TO[current] || 'index.html');
     if (up && up.route !== current) navigate(up, 'replace');
   }
   function syncBack() {
     $$('[data-back]').forEach(function (b) {
       b.hidden = current === 'index';
-      b.setAttribute('href', backHref());
+      b.setAttribute('href', BACK_TO[current] || 'index.html');
     });
   }
 
