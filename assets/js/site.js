@@ -1275,6 +1275,164 @@
     return stripeCfgLoad;
   }
 
+  // QR code for a short web address (byte mode, medium error correction, versions 1 to 20).
+  // Returns the grid of dark (true) and light (false) squares, or null if the text is too long.
+  var QR_BLOCKS = [ // [error codewords per block, short blocks, data codewords in a short block, long blocks]
+    null, [10, 1, 16, 0], [16, 1, 28, 0], [26, 1, 44, 0], [18, 2, 32, 0], [24, 2, 43, 0], [16, 4, 27, 0], [18, 4, 31, 0],
+    [22, 2, 38, 2], [22, 3, 36, 2], [26, 4, 43, 1], [30, 1, 50, 4], [22, 6, 36, 2], [22, 8, 37, 1], [24, 4, 40, 5],
+    [24, 5, 41, 5], [28, 7, 45, 3], [28, 10, 46, 1], [26, 9, 43, 4], [26, 3, 44, 11], [26, 3, 41, 13]
+  ];
+  function qrCode(text) {
+    var bytes = [], i, j, k;
+    var utf = unescape(encodeURIComponent(text));
+    for (i = 0; i < utf.length; i++) bytes.push(utf.charCodeAt(i));
+    // the smallest version that fits
+    var ver = 0, b, dataCap = 0;
+    for (k = 1; k <= 20; k++) {
+      b = QR_BLOCKS[k];
+      dataCap = b[1] * b[2] + b[3] * (b[2] + 1);
+      if (4 + (k < 10 ? 8 : 16) + bytes.length * 8 <= dataCap * 8) { ver = k; break; }
+    }
+    if (!ver) return null;
+    // the data bits: mode, length, bytes, end mark, then the standard filler bytes
+    var bits = [];
+    function put(v, n) { for (var q = n - 1; q >= 0; q--) bits.push((v >>> q) & 1); }
+    put(4, 4); put(bytes.length, ver < 10 ? 8 : 16);
+    bytes.forEach(function (x) { put(x, 8); });
+    put(0, Math.min(4, dataCap * 8 - bits.length));
+    while (bits.length % 8) bits.push(0);
+    var data = [];
+    for (i = 0; i < bits.length; i += 8) { var v = 0; for (j = 0; j < 8; j++) v = (v << 1) | bits[i + j]; data.push(v); }
+    for (i = 0; data.length < dataCap; i++) data.push(i % 2 ? 0x11 : 0xEC);
+    // error correction (Reed-Solomon over GF(256))
+    var EXP = [], LOG = [];
+    for (i = 0, v = 1; i < 255; i++) { EXP[i] = v; LOG[v] = i; v <<= 1; if (v & 256) v ^= 0x11D; }
+    function mul(x, y) { return x && y ? EXP[(LOG[x] + LOG[y]) % 255] : 0; }
+    var ecLen = b[0], gen = [1];
+    for (i = 0; i < ecLen; i++) {
+      var next = [];
+      for (j = 0; j <= gen.length; j++) next[j] = (j < gen.length ? gen[j] : 0) ^ (j > 0 ? mul(gen[j - 1], EXP[i]) : 0);
+      gen = next;
+    }
+    var blocks = [], ecs = [], pos = 0;
+    for (i = 0; i < b[1] + b[3]; i++) {
+      var len = b[2] + (i < b[1] ? 0 : 1), blk = data.slice(pos, pos + len), rem = [];
+      pos += len;
+      for (j = 0; j < ecLen; j++) rem.push(0);
+      blk.forEach(function (x) {
+        var f = x ^ rem.shift();
+        rem.push(0);
+        for (var q = 0; q < ecLen; q++) rem[q] ^= mul(gen[q + 1], f);
+      });
+      blocks.push(blk); ecs.push(rem);
+    }
+    var all = [];
+    for (i = 0; i <= b[2]; i++) blocks.forEach(function (x) { if (i < x.length) all.push(x[i]); });
+    for (i = 0; i < ecLen; i++) ecs.forEach(function (x) { all.push(x[i]); });
+    // the grid
+    var size = ver * 4 + 17, m = [], fn = [];
+    for (i = 0; i < size; i++) { m.push([]); fn.push([]); for (j = 0; j < size; j++) { m[i].push(false); fn[i].push(false); } }
+    function set(x, y, dark) { m[y][x] = !!dark; fn[y][x] = true; }
+    for (i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    [[3, 3], [size - 4, 3], [3, size - 4]].forEach(function (c) {
+      for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) {
+        var x = c[0] + dx, y = c[1] + dy, d = Math.max(Math.abs(dx), Math.abs(dy));
+        if (x >= 0 && x < size && y >= 0 && y < size) set(x, y, d !== 2 && d !== 4);
+      }
+    });
+    if (ver > 1) {
+      var n = Math.floor(ver / 7) + 2, step = Math.ceil((size - 13) / (n - 1) / 2) * 2, al = [6];
+      for (i = size - 7; al.length < n; i -= step) al.splice(1, 0, i);
+      al.forEach(function (ay) {
+        al.forEach(function (ax) {
+          if ((ax === 6 && ay === 6) || (ax === 6 && ay === size - 7) || (ax === size - 7 && ay === 6)) return;
+          for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) set(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+        });
+      });
+    }
+    function format(mask) {
+      var d = mask, r = d;   // medium error correction = 00
+      for (var q = 0; q < 10; q++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      var f = ((d << 10) | r) ^ 0x5412;
+      for (q = 0; q <= 5; q++) set(8, q, (f >>> q) & 1);
+      set(8, 7, (f >>> 6) & 1); set(8, 8, (f >>> 7) & 1); set(7, 8, (f >>> 8) & 1);
+      for (q = 9; q < 15; q++) set(14 - q, 8, (f >>> q) & 1);
+      for (q = 0; q < 8; q++) set(size - 1 - q, 8, (f >>> q) & 1);
+      for (q = 8; q < 15; q++) set(8, size - 15 + q, (f >>> q) & 1);
+      set(8, size - 8, 1);
+    }
+    format(0);   // reserve the format areas before placing the data
+    if (ver >= 7) {
+      var r = ver;
+      for (i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25);
+      var vb = (ver << 12) | r;
+      for (i = 0; i < 18; i++) { var bit = (vb >>> i) & 1, a = size - 11 + i % 3, c = Math.floor(i / 3); set(a, c, bit); set(c, a, bit); }
+    }
+    var idx = 0;
+    for (var right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (var vert = 0; vert < size; vert++) {
+        for (j = 0; j < 2; j++) {
+          var x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert;
+          if (!fn[y][x]) { m[y][x] = idx < all.length * 8 ? ((all[idx >>> 3] >>> (7 - (idx & 7))) & 1) === 1 : false; idx++; }
+        }
+      }
+    }
+    var MASKS = [
+      function (x, y) { return (x + y) % 2 === 0; }, function (x, y) { return y % 2 === 0; },
+      function (x) { return x % 3 === 0; }, function (x, y) { return (x + y) % 3 === 0; },
+      function (x, y) { return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; }, function (x, y) { return x * y % 2 + x * y % 3 === 0; },
+      function (x, y) { return (x * y % 2 + x * y % 3) % 2 === 0; }, function (x, y) { return ((x + y) % 2 + x * y % 3) % 2 === 0; }
+    ];
+    function flip(mask) { for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) if (!fn[y][x] && MASKS[mask](x, y)) m[y][x] = !m[y][x]; }
+    // how hard the code is to read (the standard's four penalty rules); the lowest wins
+    function penalty() {
+      var p = 0, x, y, dark = 0;
+      function lines(get) {
+        for (var a = 0; a < size; a++) {
+          var run = 1, row = [];
+          for (var c = 0; c < size; c++) {
+            row.push(get(a, c));
+            if (c > 0) { if (row[c] === row[c - 1]) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1; }
+          }
+          for (c = 0; c + 7 <= size; c++) {
+            if (row[c] && !row[c + 1] && row[c + 2] && row[c + 3] && row[c + 4] && !row[c + 5] && row[c + 6]) {
+              var before = c >= 4 && !row[c - 1] && !row[c - 2] && !row[c - 3] && !row[c - 4];
+              var after = c + 11 <= size && !row[c + 7] && !row[c + 8] && !row[c + 9] && !row[c + 10];
+              if (before || after) p += 40;
+            }
+          }
+        }
+      }
+      lines(function (a, c) { return m[a][c]; });
+      lines(function (a, c) { return m[c][a]; });
+      for (y = 0; y < size - 1; y++) for (x = 0; x < size - 1; x++) {
+        var d = m[y][x];
+        if (d === m[y][x + 1] && d === m[y + 1][x] && d === m[y + 1][x + 1]) p += 3;
+      }
+      for (y = 0; y < size; y++) for (x = 0; x < size; x++) if (m[y][x]) dark++;
+      p += Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+      return p;
+    }
+    var best = 0, bestP = Infinity;
+    for (k = 0; k < 8; k++) {
+      flip(k); format(k);
+      var pk = penalty();
+      if (pk < bestP) { bestP = pk; best = k; }
+      flip(k);
+    }
+    flip(best); format(best);
+    return m;
+  }
+  // the code as a crisp black-on-white picture, with the standard white border around it
+  function qrSvg(text, label) {
+    var m = qrCode(text);
+    if (!m) return '';
+    var n = m.length, d = '';
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (m[y][x]) d += 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1z';
+    return '<svg class="qr" viewBox="0 0 ' + (n + 8) + ' ' + (n + 8) + '" role="img" aria-label="' + esc(label || 'QR code') + '" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path fill="#000" d="' + d + '"/></svg>';
+  }
+
   function initCheckout(sig) {
     var co = $('[data-checkout]', mainEl);
     if (!co) return;
@@ -1285,8 +1443,14 @@
     var notice = $('[data-send-notice]', co), waAlt = $('[data-wa-order]', co);
     var dest = 'lebanon', sending = false, lastOrder = null;
     var cardInput = $('#pay-card', co), quoteInput = $('#pay-quote', co), appleInput = $('#pay-apple', co);
-    // Apple Pay shows only where it works: Safari on a Mac, iPhone or iPad (Stripe's page then offers the Apple Pay button)
+    // Apple Pay works on this device: Safari on a Mac, iPhone or iPad (Stripe's page then offers the Apple Pay button)
     var applePay = (function () { try { return !!(window.ApplePaySession && window.ApplePaySession.canMakePayments()); } catch (e) { return false; } })();
+    // an iPhone or iPad (any browser there can use Apple Pay on Stripe's page)
+    var iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    // Apple Pay on this device; on other computers the customer scans a code and pays on their iPhone
+    var appleHere = applePay || iOS;
+    // other phones and tablets (Android): no Apple Pay, and they can't scan their own screen
+    var otherMobile = !iOS && /Android|Mobi|Tablet|Silk|Kindle/i.test(navigator.userAgent);
     // the rounded box around each set of choices: mark its first and last visible row
     function boxEdges() {
       $$('.choices', co).forEach(function (g) {
@@ -1299,17 +1463,25 @@
     //   'inline': the card form inside the Credit card row (Stripe's secure fields; needs CONFIG.stripeApi)
     //   'link':   the customer pays on a Stripe payment link (test mode), then comes back here
     //   'off':    no card payments
-    // Apple Pay always uses the payment links (Stripe's page shows the Apple Pay button).
+    // Apple Pay: once Netlify answers, Stripe's page for this exact bag (on an iPhone, iPad or Safari on a Mac),
+    // or a code to scan with an iPhone (on other computers). Without Netlify: the payment links, on Apple devices only.
     var linksOn = (CARD_TEST || CONFIG.stripeTestLinksPublic) && !EMBEDDED && !!CONFIG.stripeTestLinks;
     var cardMode = CONFIG.stripeApi && !EMBEDDED ? 'inline' : linksOn ? 'link' : 'off';   // 'inline' until Netlify says otherwise
     var stripeCfg = null, liveKey = false;
+    function appleSession() { return cardMode === 'inline' && !!stripeCfg; }
     function showPaymentChoices() {
       var abroad = dest !== 'lebanon';
       $('#pay-cod', co).closest('.choice').hidden = abroad;
       var noLink = linksOn && Cart.count() > 0 && !cardLinkFor(Cart.items);
       if (cardInput) cardInput.closest('.choice').hidden = abroad || cardMode === 'off' || (cardMode === 'link' && noLink);
-      // the payment links are test links: no Apple Pay once the card form takes real (live) payments
-      if (appleInput) appleInput.closest('.choice').hidden = abroad || !linksOn || noLink || !applePay || liveKey;
+      if (appleInput) {
+        // the payment links are test links: no Apple Pay on them once the card form takes real (live) payments
+        var appleOk = appleSession() ? !otherMobile : linksOn && !noLink && applePay && !liveKey;
+        appleInput.closest('.choice').hidden = abroad || !appleOk;
+        var byPhone = appleSession() && !appleHere;
+        $('[data-apple-here]', co).hidden = byPhone;
+        $('[data-apple-phone]', co).hidden = !byPhone;
+      }
       cardForm.hidden = cardMode !== 'inline';
       cardRedirect.hidden = cardMode === 'inline';
       var unavail = $('[data-card-unavail]', co);
@@ -1627,6 +1799,8 @@
       if (o.payment === 'cod') return 'Cash on delivery, collect ' + money(o.total);
       // paid in the card form inside the checkout
       if (o.payment === 'card' && o.inline) return 'Card (Stripe' + (testPay(o) ? ' TEST' : '') + '), ' + (o.cardPaid ? 'PAID ' + money(o.total) + ' on Stripe' : 'check this payment in your Stripe dashboard before you ship') + '. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.paymentId ? ', payment ' + o.paymentId : '');
+      // Apple Pay on Stripe's page for this bag (on this device, or on the iPhone that scanned the code)
+      if (viaApple(o) && o.applePage) return 'Apple Pay (Stripe' + (testPay(o) ? ' TEST' : '') + '), ' + (o.cardPaid ? 'PAID ' + money(o.total) + ' on Stripe' : 'check this payment in your Stripe dashboard before you ship') + (o.onPhone ? ', paid on their iPhone after scanning the code' : '') + '. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.sessionId ? ', session ' + o.sessionId : '');
       if ((o.payment === 'card' || viaApple(o)) && o.cardLink) return (viaApple(o) ? 'Apple Pay' : 'Card') + ' (Stripe' + (testPay(o) ? ' TEST' : '') + '), PAID ' + money(o.total) + ' on Stripe. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.sessionId ? ', session ' + o.sessionId : '');
       if (o.payment === 'card' || viaApple(o)) return (viaApple(o) ? 'Apple Pay' : 'Card') + (o.cardPaid ? ' (Stripe), PAID ' + money(o.total) : ' (Stripe), check this payment in your Stripe dashboard before you ship') + (o.sessionId ? '. Stripe session ' + o.sessionId : '');
       return o.payLabel;
@@ -1805,7 +1979,7 @@
       cardError('');
       if (!check()) return;
       var o = collect();
-      if (paysByCard()) { if (inlineCard()) payInline(o); else startCardLink(o); return; }
+      if (paysByCard()) { if (o.payment === 'applepay' && cardMode === 'inline') payAppleWhenReady(o); else if (inlineCard()) payInline(o); else startCardLink(o); return; }
       var kind = o.intl ? 'intl' : o.payment;
       clearPending();
       if (!EMBEDDED && !CONFIG.web3formsKey) { showNotice('Online orders are not switched on yet. Send this order on WhatsApp and we will confirm it there.', o); return; }
@@ -1862,8 +2036,19 @@
       try { localStorage.removeItem(PENDING); } catch (e) { /* ignore */ }
     }
     // pressing Back on the Stripe page can bring this page back exactly as it was: unlock the button
-    window.addEventListener('pageshow', function (e) { if (e.persisted && sending) setSending(false); }, sig);
+    window.addEventListener('pageshow', function (e) { if (e.persisted && sending) { setSending(false); lockForm(false); } }, sig);
 
+    function readPending() {
+      var read = function (name) { try { return JSON.parse(window[name].getItem(PENDING) || 'null'); } catch (e) { return null; } };
+      return read('sessionStorage') || read('localStorage');
+    }
+    // back from Stripe's page without paying: put back the details the customer typed
+    function refill(o) {
+      [['fullname', o.name], ['phone', o.phone], ['email', o.email], ['city', o.city], ['address', o.address], ['notes', o.notes]].forEach(function (f) {
+        var el = field(f[0]);
+        if (el && !el.value && f[1]) el.value = f[1];
+      });
+    }
     function savePending(o) {
       var saved = JSON.stringify(o);
       try { sessionStorage.setItem(PENDING, saved); } catch (e) { /* ignore */ }
@@ -1961,6 +2146,116 @@
       });
     }
 
+
+    // Apple Pay on Stripe's page for this exact bag. The server works out the price and opens the page.
+    // On an iPhone, iPad or Safari on a Mac, Stripe's page opens here. On other computers a code appears:
+    // the customer scans it with their iPhone, pays with Apple Pay there, and this page asks Stripe every
+    // few seconds until the money has arrived, then says thank you and emails the order.
+    var appleOpen = null;   // the open Stripe page for this bag, reused if the customer tries again
+    var apEl = $('#applepay-qr'), apTimer = null, apToken = 0;
+    function payApple(o) {
+      var phone = !appleHere;
+      o.test = !!(stripeCfg && stripeCfg.test);
+      setSending(true, phone ? 'Making your code' : 'Opening Apple Pay');
+      lockForm(true);
+      var key = bagKey(o) + (phone ? '|phone' : '|here');
+      var open = appleOpen && appleOpen.key === key && Date.now() - appleOpen.at < 45 * 60e3 ? Promise.resolve(appleOpen) : fetchJson(stripeApi('/api/create-applepay'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ items: o.items, order: { ref: o.ref, name: o.name, phone: o.phone, email: o.email, city: o.city, address: o.address, notes: o.notes }, back: location.origin + location.pathname, on: phone ? 'phone' : 'here' })
+      }, 20000).then(function (j) {
+        if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(j.id || '') || !/^https:\/\//.test(j.url || '')) throw new Error('No payment');
+        // the server's price must match the bag on screen
+        if (j.amount !== Math.round(o.total * 100)) { var err = new Error('price'); err.price = true; throw err; }
+        appleOpen = { key: key, id: j.id, url: j.url, at: Date.now() };
+        return appleOpen;
+      });
+      open.then(function (a) {
+        o.applePage = true;
+        o.onPhone = phone;
+        o.sessionId = a.id;
+        o.savedAt = Date.now();
+        savePending(o);   // if this page closes before the payment is seen, the order is finished on the next visit
+        if (!phone) { location.href = a.url; return; }
+        showAppleCode(o, a);
+      }, function (err) {
+        setSending(false);
+        lockForm(false);
+        showNotice(err && err.price
+          ? 'The prices on this page are out of date. Reload the page, then try again. Nothing was charged.'
+          : 'Apple Pay could not start. Check your internet and try again, or choose another way to pay. Nothing was charged.', o);
+      });
+    }
+    // Continue pressed before Netlify has answered (a quick customer on an Apple device): wait for it, then go on
+    function payAppleWhenReady(o) {
+      if (appleSession()) { payApple(o); return; }
+      setSending(true, 'Opening Apple Pay');
+      stripeConfig().then(function () {
+        // the card-form setup above has used Netlify's answer by now
+        setSending(false);
+        if (!doc.contains(form)) return;
+        if (appleSession()) payApple(o);
+        else if (cardMode === 'link' && applePay && cardLinkFor(o.items)) startCardLink(o);
+        else showNotice('Apple Pay is not available right now. Choose another way to pay, or send this order on WhatsApp.', o);
+      });
+    }
+    function apStatus(text) { $('[data-applepay-status]', apEl).textContent = text; }
+    function showAppleCode(o, a) {
+      $('[data-applepay-code]', apEl).innerHTML = qrSvg(stripeApi('/api/applepay-open/' + a.id), 'Code to scan with your iPhone camera to pay ' + money(o.total) + ' with Apple Pay');
+      $('[data-applepay-total]', apEl).textContent = money(o.total);
+      apStatus('Waiting for your payment…');
+      $('.btn__label', submitBtn).textContent = 'Waiting for your payment';
+      apEl._onClose = function (why) { appleClosed(o, why); };
+      openLayer(apEl, { focus: $('#applepay-title', apEl) });
+      var token = ++apToken, started = Date.now();
+      var tick = function () {
+        if (token !== apToken) return;
+        appleState(o).then(function (r) {
+          if (token !== apToken) return;
+          if (r === 'paid' || r === 'check') { apToken++; apStatus('Payment received.'); o.cardPaid = r === 'paid'; closeLayer(apEl, 'paid'); return; }
+          if (r === 'expired' || Date.now() - started > 60 * 60e3) { apToken++; appleOpen = null; clearPending(); apStatus('This code has expired. Press Cancel, then Continue to payment for a new code.'); return; }
+          apTimer = setTimeout(tick, 2500);
+        });
+      };
+      apTimer = setTimeout(tick, 2500);
+    }
+    function appleClosed(o, why) {
+      apToken++;
+      clearTimeout(apTimer);
+      if (why === 'paid') { finishApple(o, o.cardPaid); return; }
+      // closed by the customer: one last look, in case they paid just now
+      setSending(true, 'Checking payment');
+      appleState(o).then(function (r) {
+        if (r === 'paid' || r === 'check') { finishApple(o, r === 'paid'); return; }
+        if (r === 'expired') { appleOpen = null; clearPending(); }
+        setSending(false);
+        lockForm(false);
+      });
+    }
+    // asks Stripe (through Netlify) how the payment on Stripe's page stands:
+    // 'paid', 'check' (done, but not confirmed as paid), 'open', 'expired', or null (no answer)
+    function sessionStatus(id) {
+      return fetchJson(stripeApi('/api/checkout-status?session_id=' + encodeURIComponent(id)), { headers: { Accept: 'application/json' }, cache: 'no-store' }, 10000)
+        .then(function (j) { return j; }, function () { return null; });
+    }
+    function appleState(o) {
+      return sessionStatus(o.sessionId).then(function (j) {
+        if (!j) return null;
+        if (j.status === 'complete') return j.paymentStatus === 'paid' && j.amount === Math.round(o.total * 100) && (!j.order || j.order === o.ref) ? 'paid' : 'check';
+        return j.status === 'expired' ? 'expired' : 'open';
+      });
+    }
+    function finishApple(o, paid) {
+      appleOpen = null;
+      o.cardPaid = !!paid;
+      clearPending();
+      setSending(false);
+      var mail = { status: statusFor(o), subject: 'New +961 order ' + o.ref + ': ' + money(o.total) + ', ' + (paid ? 'paid by Apple Pay' : 'Apple Pay payment to check') + (testPay(o) ? ' (Stripe test)' : '') };
+      if (!CONFIG.web3formsKey) { o.mailFailed = true; showConfirmation(o, 'card'); return; }
+      showConfirmation(o, 'card', { mail: mail });
+    }
+    if (apEl) $$('[data-applepay-close]', apEl).forEach(function (b) { b.addEventListener('click', function () { closeLayer(apEl); }, sig); });
+
     // opts.mail: { status, subject } for orders whose email goes out after the stars
     function showConfirmation(o, kind, opts) {
       if (!doc.contains(co)) { if (opts && opts.mail) mailAfterRating(o, kind, opts.mail); Cart.clear(); return; }
@@ -1971,7 +2266,10 @@
         card: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) ? 'Apple Pay' : 'card') + ' payment of ' + money(o.total) + ' went through and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
         intl: ['Thank you, ' + first + '.', 'We have your order. Nothing has been charged. We will contact you on ' + o.phone + ' with the shipping cost to ' + o.dest + ' and how to pay.'],
         cardlink: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) ? 'Apple Pay' : 'card') + ' payment of ' + money(o.total) + ' went through on Stripe and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
-        cardlinkUnknown: ['Thank you.', 'Your ' + (testPay(o) ? 'test ' : '') + 'card payment went through on Stripe.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will contact you to arrange delivery. If you do not hear from us within a day, message us on WhatsApp.'],
+        cardlinkUnknown: ['Thank you.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) ? 'Apple Pay' : 'card') + ' payment went through on Stripe.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will contact you to arrange delivery. If you do not hear from us within a day, message us on WhatsApp.'],
+        // on the iPhone that scanned the code on a computer
+        applephone: ['Payment done.', 'Your ' + (testPay(o) ? 'test ' : '') + 'Apple Pay payment went through.' + (testPay(o) ? ' No real money was taken.' : '') + ' Your order confirmation is on the computer where you ordered. You can close this page.'],
+        applephoneBack: ['Payment cancelled.', 'Nothing was charged. Go back to your computer to try again or to choose another way to pay.'],
         whatsapp: ['Thank you, ' + first + '.', 'Your order is ready in WhatsApp. Press send to confirm it, and we will reply with your delivery details.']
       }[kind] || ['Thank you, ' + first + '.', 'We have your order.'];
       $('[data-confirm-title]', node).textContent = copy[0];
@@ -2000,11 +2298,12 @@
         $('[data-confirm-shop]', node).classList.add('btn--outline');
       }
       if (opts && opts.preview) $('[data-confirm-preview]', node).hidden = false;
+      if (kind === 'applephoneBack') $('.confirm__mark', node).style.display = 'none';
       var swap = function () {
         if (cardEls) { CARD_FIELDS.forEach(function (t) { try { cardEls[t].destroy(); } catch (e) { /* already gone */ } }); cardEls = null; cardReady = false; }
         co.innerHTML = '';
         co.appendChild(node);
-        Cart.clear();
+        if (!(opts && opts.keepBag)) Cart.clear();   // the iPhone that scanned the code keeps its own bag
         collectThemed();
         scrollToY(0, true);
         var c = $('.confirm', co);
@@ -2035,7 +2334,7 @@
     var back = null;
     try { back = new URLSearchParams(location.search); } catch (e) { back = null; }
     // a card form payment cut short (the page closed during the bank's check): if the money arrived, finish the order
-    if (CONFIG.stripeApi && !EMBEDDED && !(back && back.get('card') === 'paid')) {
+    if (CONFIG.stripeApi && !EMBEDDED && !(back && (back.get('card') === 'paid' || back.get('applepay')))) {
       var cut = null;
       try { cut = JSON.parse(sessionStorage.getItem(PENDING) || localStorage.getItem(PENDING) || 'null'); } catch (e) { cut = null; }
       if (cut && cut.inline && /^pi_[A-Za-z0-9]+$/.test(cut.paymentId || '') && cut.ref && cut.name && cut.items && Date.now() - (cut.savedAt || 0) < 864e5) {
@@ -2046,6 +2345,14 @@
           cut.cardPaid = true;
           if (!CONFIG.web3formsKey) { cut.mailFailed = true; showConfirmation(cut, 'card'); return; }
           showConfirmation(cut, 'card', { mail: { status: statusFor(cut), subject: 'New +961 order ' + cut.ref + ': ' + money(cut.total) + ', paid by card' + (testPay(cut) ? ' (Stripe test)' : '') } });
+        });
+      } else if (cut && cut.applePage && /^cs_(test|live)_[A-Za-z0-9]+$/.test(cut.sessionId || '') && cut.ref && cut.name && cut.items && Date.now() - (cut.savedAt || 0) < 864e5) {
+        // an Apple Pay order whose page closed before the payment was seen (for example the code was left on screen)
+        appleState(cut).then(function (r) {
+          if (r === null || r === 'open') return;   // no answer, or not paid yet: look again next time
+          if (r === 'expired') { clearPending(); return; }
+          if (!doc.contains(form) || sending) return;
+          finishApple(cut, r === 'paid');
         });
       }
     }
@@ -2066,6 +2373,46 @@
       } else {
         // paid, but this browser does not have the order (another phone or browser): thank them, do not charge again
         showConfirmation({ ref: '', name: '', phone: '', total: 0, sessionId: sid }, 'cardlinkUnknown');
+      }
+    }
+
+    // back from Stripe's Apple Pay page
+    // a message for the customer, once the payment choices are in place (setting them up clears the message)
+    function noticeLater(text, o) {
+      (cardMode === 'inline' ? stripeConfig() : Promise.resolve()).then(function () { if (doc.contains(form)) showNotice(text, o); });
+    }
+    if (back && back.get('applepay')) {
+      var apBack = back.get('applepay'), apPhone = back.get('on') === 'phone', apSid = back.get('session_id') || '';
+      apSid = /^cs_(test|live)_[A-Za-z0-9]+$/.test(apSid) ? apSid : '';
+      try { history.replaceState(history.state, '', location.pathname); } catch (e) { /* ignore */ }
+      var apSaved = readPending();
+      if (apSaved && !(apSaved.applePage && apSaved.ref && apSaved.name && apSaved.items && Date.now() - (apSaved.savedAt || 0) < 864e5)) apSaved = null;
+      if (apBack === 'paid' && apSid && !apPhone && apSaved && apSaved.sessionId === apSid) {
+        // paid on Stripe's page on this device: check with Stripe, then thank you and the order email
+        setSending(true, 'Checking payment');
+        lockForm(true);
+        appleState(apSaved).then(function (r) {
+          if (!doc.contains(form)) return;
+          if (r === 'open' || r === 'expired') {
+            setSending(false);
+            lockForm(false);
+            refill(apSaved);
+            noticeLater('We could not confirm your Apple Pay payment. If you paid, message us on WhatsApp with your order number ' + apSaved.ref + '. If not, try again or choose another way to pay.', apSaved);
+            return;
+          }
+          finishApple(apSaved, r === 'paid');   // no answer: Stripe sent them back paid, and the email says to check it in Stripe
+        });
+      } else if (apBack === 'paid' && apSid) {
+        // the iPhone that scanned the code (or a browser without the order): thank them; the order finishes where it was placed
+        sessionStatus(apSid).then(function (j) {
+          if (!doc.contains(co) || (j && j.status !== 'complete')) return;
+          showConfirmation({ ref: '', name: '', phone: '', total: 0, payment: 'applepay', sessionId: apSid }, apPhone ? 'applephone' : 'cardlinkUnknown', { keepBag: apPhone });
+        });
+      } else if (apBack === 'back' && apPhone) {
+        showConfirmation({ ref: '', name: '', phone: '', total: 0, payment: 'applepay' }, 'applephoneBack', { keepBag: true });
+      } else if (apBack === 'back' && apSaved) {
+        refill(apSaved);
+        noticeLater('Apple Pay was cancelled. Nothing was charged. You can try again or choose another way to pay.', apSaved);
       }
     }
   }

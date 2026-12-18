@@ -1935,3 +1935,18 @@ main > [data-theme="dark"], .footer[data-theme="dark"] { border-top: 1px solid v
 .shot__note { font-size: 16px; }
 /* the strip of facts: no slanted words (Inter has no real italic here) */
 .ticker__item:nth-child(4n + 3) { font-style: normal; }
+
+/* ---------- Apple Pay on a computer: scan the code with an iPhone ---------- */
+.applepay__panel { text-align: center; background: #FFFFFF; color: #1E1E1E; font-family: var(--plain); border-radius: 16px 16px 0 0; }
+@media (min-width: 768px) { .applepay__panel { width: min(420px, 100%); padding: 40px 36px 32px; border-radius: 16px; } }
+.applepay__close { position: absolute; top: 8px; right: 8px; margin: 0; }
+.applepay__phone { display: block; width: 40px; height: 40px; margin: 4px auto 12px; color: #1E1E1E; }
+.applepay__title { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.25; outline: none; }
+.applepay__text { max-width: 30em; margin: 8px auto 0; font-size: 15px; line-height: 1.5; color: #6E6E6E; }
+.applepay__code { width: 232px; max-width: 100%; margin: 20px auto 0; padding: 6px; border: 1px solid #DEDEDE; border-radius: 12px; background: #FFFFFF; }
+.applepay__code .qr { display: block; width: 100%; height: auto; }
+.applepay__total { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 16px 0 0; font-size: 18px; font-weight: 600; }
+.applepay__mark .pay-logo { width: 44px; height: 28px; }
+.applepay__status { min-height: 1.5em; margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #6E6E6E; }
+.applepay__cancel { margin-top: 20px; }
+.applepay__note { max-width: 30em; margin: 12px auto 0; font-size: 13px; line-height: 1.5; color: #6E6E6E; }

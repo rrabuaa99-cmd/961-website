@@ -30,7 +30,7 @@ Checkout happens on the site. Each order is emailed to your Gmail inbox with its
 | --- | --- |
 | Cash on delivery | Place order, then a thank-you screen telling them you will call to arrange delivery. |
 | Credit card | Once the card form is switched on (step 2 below): choosing Credit card opens a grey panel right in the row with Card number, Expiration date, Security code, Name on card and "Use shipping address as billing address". They press Pay now and never leave the page. Your email says PAID with the Stripe payment number (`pi_...`). Until then: Continue to payment opens Stripe's own payment page, and your email says PAID with the Stripe session number (`cs_...`). |
-| Apple Pay | Shown only where Apple Pay works: iPhone, iPad and Safari on a Mac. Continue to payment opens Stripe's secure page, where they tap the Apple Pay button and confirm with Face ID or Touch ID. Your email says "paid by Apple Pay" with the Stripe session number. |
+| Apple Pay | Shown on iPhones, iPads and every computer (not on Android phones, which can't use Apple Pay). On an iPhone, an iPad or Safari on a Mac, Continue to payment opens Stripe's secure page, where they tap the Apple Pay button and confirm with Face ID or Touch ID. On other computers (Chrome, Edge, Firefox, Windows), a window shows a code: they scan it with their iPhone's camera, pay with Apple Pay on the iPhone, and the computer says thank you by itself a few seconds later. Your email says "paid by Apple Pay" with the Stripe session number (`cs_...`), and "paid on their iPhone after scanning the code" when they scanned it. |
 | Outside Lebanon | Place order with nothing charged. You contact them with the shipping cost and how to pay. |
 
 **Star rating.** Each order sends ONE email, with the star rating on its last line. The customer presses Place order and sees the thank-you screen straight away. Two seconds later a small window asks "How was ordering from +961?" with 1 to 5 stars and two buttons, Not now and Submit (Submit only works once they pick a star). As soon as they press either button, the order email goes out: order number, items, totals, the customer's details, payment, billing address, and then the star rating. The subject says the result too, for example "New +961 order 961-AB12C: $49, Cash on delivery, rated 4 out of 5 stars", or "rating skipped" if they press Not now. If they close the page, switch apps or go to another page before answering, the order is sent at once with "Skipped (left the page before rating)". If they leave the stars open without answering, it is sent after 3 minutes with "Skipped (no answer within 3 minutes)". If the customer's internet drops at that moment, the thank-you screen says the order has not reached you yet and shows Try again and Send my order on WhatsApp. Orders sent through WhatsApp have no rating.
@@ -49,15 +49,21 @@ The access key is `web3formsKey` in `assets/js/site.js`. It is linked to your Gm
 
 **2. The card form inside the checkout (Stripe: Visa and Mastercard)**
 
-The card number, expiry date and security code boxes are Stripe's own secure fields, so card details go straight from the customer to Stripe and never touch this website or your email. Taking the payment needs a small piece of server code that holds your Stripe secret key, and GitHub Pages can't run server code, so three small functions run on Netlify (free) while the shop stays on GitHub Pages:
+The card number, expiry date and security code boxes are Stripe's own secure fields, so card details go straight from the customer to Stripe and never touch this website or your email. Taking the payment needs a small piece of server code that holds your Stripe secret key, and GitHub Pages can't run server code, so a few small functions run on Netlify (free) while the shop stays on GitHub Pages:
 
 - `netlify/functions/stripe-config.mjs` tells the checkout the card form is ready and gives it the publishable key.
 - `netlify/functions/create-payment.mjs` works out the price on the server and opens the payment with Stripe.
 - `netlify/functions/payment-status.mjs` asks Stripe whether the money really arrived, before the order email says PAID.
 
-(`create-checkout.mjs` and `checkout-status.mjs` are an older version that the checkout no longer uses. They are harmless and can be deleted.)
+For Apple Pay:
 
-Where it runs: the Netlify project **961-official** (https://961-official.netlify.app), and `stripeApi` in `assets/js/site.js` already points there. That project holds only these three functions plus a front page that sends visitors to the shop on GitHub Pages. It is not linked to GitHub, so after changing a function, upload `netlify/functions` again (with `netlify.toml` setting `publish` to a folder with that front page). Netlify's live site must stay public: Project configuration > Access & security > Visitor access, with team login for deploy previews only.
+- `netlify/functions/create-applepay.mjs` works out the price on the server and opens Stripe's secure payment page for this exact bag (it works for one hour).
+- `netlify/functions/checkout-status.mjs` asks Stripe whether the Apple Pay payment went through. While the code is on screen, the checkout asks every 2.5 seconds.
+- `netlify/functions/applepay-open.mjs` is the address inside the code. It sends the iPhone on to Stripe's page for that order (the code holds this short address because Stripe's own address is very long and harder for a camera to read).
+
+(The old `create-checkout.mjs` was removed on 17 December 2026; the checkout no longer used it.)
+
+Where it runs: the Netlify project **961-official** (https://961-official.netlify.app), and `stripeApi` in `assets/js/site.js` already points there. That project holds only these functions plus a front page that sends visitors to the shop on GitHub Pages. It is not linked to GitHub, so after changing a function, upload `netlify/functions` again (with `netlify.toml` setting `publish` to a folder with that front page). Netlify's live site must stay public: Project configuration > Access & security > Visitor access, with team login for deploy previews only.
 
 The Stripe keys: the test keys (sandbox) are in Netlify since 17 December 2026, and the card form is on. To change them (for example to the live keys):
 1. Go to app.netlify.com, open the **961-official** project, then Project configuration > Environment variables.
@@ -71,7 +77,12 @@ Test with the card 4242 4242 4242 4242, any future date and any 3 digits (4000 0
 
 If Netlify doesn't answer, or Stripe's fields can't load (for example an ad blocker), the Credit card choice goes back to Stripe's own payment page by itself. If a customer closes the page during the bank's check, the order is finished and emailed the next time they open the checkout, if the money arrived.
 
-Apple Pay keeps using the Stripe payment links (Stripe's page shows the Apple Pay button), so keep Apple Pay switched on in Stripe (Settings > Payment methods). Those links are test links: once the card form uses live keys, the Apple Pay choice hides itself until there are live links.
+Apple Pay (since 17 December 2026) uses Stripe's secure payment page for the exact bag, made by `create-applepay.mjs` with the same keys as the card form, so it works with the test keys now and with the live keys later. Keep Apple Pay switched on in Stripe (Settings > Payment methods); it is on by default. Stripe's page also lets people pay by card there. About the code on computers:
+- The window with the code is the shop's own (white, like the site). Apple's own dark "Scan Code with iPhone" window only appears for shops that are registered with Apple Pay directly, which needs an Apple developer account and the shop on its own web address; Stripe only shows Apple Pay inside Safari and on iPhones and iPads. The shop's code does the same job: any iPhone camera can scan it.
+- Nothing is charged until the customer confirms on their iPhone. Cancel (or Escape) closes the window; pressing Continue to payment again shows the same code, so a second payment is never started for the same bag.
+- If the customer closes the page while the code is on screen and pays on the iPhone afterwards, the order is finished and emailed the next time they open the checkout on that computer. Stripe also keeps the order details (name, phone, address, items) on the payment, under Payments in your Stripe dashboard.
+- The iPhone that scanned the code shows "Payment done" after paying (the order confirmation stays on the computer), or "Payment cancelled" if they go back without paying.
+- If Netlify doesn't answer, Apple Pay goes back to the Stripe payment links, on Apple devices only.
 
 If the shop ever moves to another address, add it to `ALLOWED_ORIGINS` in `netlify/functions/lib/catalog.mjs`, so the functions answer it.
 
