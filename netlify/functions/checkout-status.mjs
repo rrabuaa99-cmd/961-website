@@ -17,7 +17,7 @@ export default async (req) => {
   const id = new URL(req.url).searchParams.get('session_id') || '';
   if (!/^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(id)) return json({ error: 'Invalid session.' }, 400, req);
 
-  const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${id}`, {
+  const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${id}?expand[]=payment_intent.payment_method`, {
     headers: { Authorization: `Bearer ${secret}`, 'Stripe-Version': STRIPE_API_VERSION }
   });
   const s = await res.json().catch(() => ({}));
@@ -43,6 +43,9 @@ export default async (req) => {
       state: clean(a.state, 200),
       country: clean(a.country, 2)
     };
+    // whether it was paid with Apple Pay or with a card typed in (only the word, never card details)
+    const pm = s.payment_intent && s.payment_intent.payment_method;
+    if (pm && pm.type === 'card') out.paidWith = pm.card && pm.card.wallet && pm.card.wallet.type === 'apple_pay' ? 'apple_pay' : 'card';
   }
   return json(out, 200, req);
 };

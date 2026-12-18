@@ -1,12 +1,13 @@
-// +961: starts an Apple Pay payment for the customer's bag on Stripe's own secure payment page.
-// Runs on Netlify at /api/create-applepay. Stripe's page shows the Apple Pay button on an iPhone, an iPad
-// and Safari on a Mac. On other computers the checkout shows a code to scan with an iPhone, which opens
-// this same page on the iPhone (through /api/applepay-open).
+// +961: starts an Apple Pay payment for the customer's bag. Runs on Netlify at /api/create-applepay.
+// On an iPhone, an iPad and Safari on a Mac, the customer goes to Stripe's own secure payment page, which
+// shows the Apple Pay button. On other computers the checkout shows a code to scan with an iPhone; the code
+// opens the shop's own small Apple Pay page (/api/applepay-open), which shows just the Apple Pay button.
 //
 // Uses the same STRIPE_SECRET_KEY as create-payment. Prices come from lib/catalog.mjs, on the server,
 // so a visitor cannot change what they pay.
 
 import { cleanItems, itemsCents, PRODUCTS, COLOURS, DELIVERY_LEBANON_CENTS, FREE_DELIVERY_OVER_CENTS, ALLOWED_ORIGINS, clean, json, preflight, keyMode, stripeReason } from './lib/catalog.mjs';
+import { PAY_ORIGIN, ensureApplePayDomain } from './lib/applepay-domain.mjs';
 
 const STRIPE_API_VERSION = '2026-11-18.endive';
 
@@ -51,11 +52,19 @@ export default async (req) => {
   // Which payment methods Stripe's page offers comes from the Stripe dashboard (Settings > Payment methods).
   // Apple Pay must be switched on there.
   params.append('client_reference_id', ref);
-  // back to the shop after paying (or after pressing back on Stripe's page); &on=phone tells the iPhone
-  // that scanned the code that the order confirmation is on the computer
-  const phone = onPhone ? '&on=phone' : '';
-  params.append('success_url', `${page}?applepay=paid${phone}&session_id={CHECKOUT_SESSION_ID}`);
-  params.append('cancel_url', `${page}?applepay=back${phone}`);
+  if (onPhone) {
+    // paid on the shop's own Apple Pay page (Stripe's Apple Pay button inside it), not on Stripe's page.
+    // Apple Pay is a card payment, so only cards are offered there.
+    params.append('ui_mode', 'elements');
+    params.append('allowed_payment_method_types[0]', 'card');
+    params.append('wallet_options[link][display]', 'never');
+    // only used when a bank asks the customer to confirm a card payment on its own page
+    params.append('return_url', `${PAY_ORIGIN}/api/applepay-open/{CHECKOUT_SESSION_ID}?done=1`);
+  } else {
+    // back to the shop after paying (or after pressing back on Stripe's page)
+    params.append('success_url', `${page}?applepay=paid&session_id={CHECKOUT_SESSION_ID}`);
+    params.append('cancel_url', `${page}?applepay=back`);
+  }
   // the code and Stripe's page work for one hour
   params.append('expires_at', String(Math.floor(Date.now() / 1000) + 3600));
 
@@ -75,8 +84,8 @@ export default async (req) => {
   }
 
   // Scanned with an iPhone: the code shows as soon as Apple Pay is chosen, before the customer may have typed
-  // their details, so Stripe's page asks for the name, phone number and delivery address (Apple Pay fills them
-  // in from the iPhone). Delivery is in Lebanon only.
+  // their details, so Apple Pay on the iPhone asks for the name, phone number and delivery address (filled in
+  // from the iPhone). Delivery is in Lebanon only.
   if (onPhone) {
     params.append('shipping_address_collection[allowed_countries][0]', 'LB');
     params.append('phone_number_collection[enabled]', 'true');
@@ -103,6 +112,8 @@ export default async (req) => {
   }
   params.append('payment_intent_data[description]', `+961 order ${ref}`);
 
+  // the Apple Pay page's address must be registered with Stripe for Apple Pay (checked once, at the same time)
+  const domain = onPhone ? ensureApplePayDomain(secret) : null;
   const res = await fetch('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
     headers: {
@@ -113,12 +124,17 @@ export default async (req) => {
     body: params
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !/^cs_(test|live)_/.test(data.id || '') || !/^https:\/\//.test(data.url || '')) {
+  if (domain) {
+    const d = await domain;
+    if (d.error || d.applePay !== 'active') console.error('Apple Pay page address', JSON.stringify(d));
+  }
+  const url = onPhone ? `${PAY_ORIGIN}/api/applepay-open/${data.id}` : data.url;
+  if (!res.ok || !/^cs_(test|live)_/.test(data.id || '') || !/^https:\/\//.test(url || '') || (onPhone && !data.client_secret)) {
     console.error('Stripe error', res.status, data.error && data.error.message);
     return json({ error: 'Apple Pay could not start.', reason: stripeReason(res, data) }, 502, req);
   }
   // only what the checkout needs
-  return json({ id: data.id, url: data.url, amount: data.amount_total, currency: data.currency }, 200, req);
+  return json({ id: data.id, url, amount: data.amount_total, currency: data.currency }, 200, req);
 };
 
 export const config = { path: '/api/create-applepay' };

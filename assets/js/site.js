@@ -1825,7 +1825,7 @@
       // paid in the card form inside the checkout
       if (o.payment === 'card' && o.inline) return 'Card (Stripe' + (testPay(o) ? ' TEST' : '') + '), ' + (o.cardPaid ? 'PAID ' + money(o.total) + ' on Stripe' : 'check this payment in your Stripe dashboard before you ship') + '. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.paymentId ? ', payment ' + o.paymentId : '');
       // Apple Pay on Stripe's page for this bag (on this device, or on the iPhone that scanned the code)
-      if (viaApple(o) && o.applePage) return 'Apple Pay (Stripe' + (testPay(o) ? ' TEST' : '') + '), ' + (o.cardPaid ? 'PAID ' + money(o.total) + ' on Stripe' : 'check this payment in your Stripe dashboard before you ship') + (o.onPhone ? ', paid on their iPhone after scanning the code' : '') + '. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.sessionId ? ', session ' + o.sessionId : '');
+      if (viaApple(o) && o.applePage) return (o.paidWith === 'card' ? 'Card' : 'Apple Pay') + ' (Stripe' + (testPay(o) ? ' TEST' : '') + '), ' + (o.cardPaid ? 'PAID ' + money(o.total) + ' on Stripe' : 'check this payment in your Stripe dashboard before you ship') + (o.onPhone ? ', paid on their ' + (o.paidWith === 'card' ? 'phone (by card, no Apple Pay there)' : 'iPhone') + ' after scanning the code' : '') + '. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.sessionId ? ', session ' + o.sessionId : '');
       if ((o.payment === 'card' || viaApple(o)) && o.cardLink) return (viaApple(o) ? 'Apple Pay' : 'Card') + ' (Stripe' + (testPay(o) ? ' TEST' : '') + '), PAID ' + money(o.total) + ' on Stripe. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.sessionId ? ', session ' + o.sessionId : '');
       if (o.payment === 'card' || viaApple(o)) return (viaApple(o) ? 'Apple Pay' : 'Card') + (o.cardPaid ? ' (Stripe), PAID ' + money(o.total) : ' (Stripe), check this payment in your Stripe dashboard before you ship') + (o.sessionId ? '. Stripe session ' + o.sessionId : '');
       return o.payLabel;
@@ -2285,7 +2285,7 @@
       apOrder = o;
       $('[data-applepay-code]', apEl).innerHTML = q.svg;
       $('[data-applepay-badge]', apEl).style.width = (q.hole * 100).toFixed(3) + '%';
-      apShow('code', 'Open the Camera app on your iPhone and point it at the code. Pay ' + money(o.total) + ' with Apple Pay and confirm your name, phone number and delivery address on your iPhone. Your order is confirmed here.');
+      apShow('code', 'Open the Camera app on your iPhone, point it at the code and tap Buy with Apple Pay to pay ' + money(o.total) + '. Apple Pay fills in your name, phone number and delivery address. Your order is confirmed here.');
       apStatus('Waiting for your payment…');
       var token = ++apToken, started = Date.now();
       var tick = function () {
@@ -2336,6 +2336,7 @@
       return sessionStatus(o.sessionId).then(function (j) {
         if (!j) return null;
         if (j.status === 'complete' && j.details) o.stripeDetails = j.details;
+        if (j.status === 'complete' && j.paidWith) o.paidWith = j.paidWith;
         if (j.status === 'complete') return j.paymentStatus === 'paid' && j.amount === Math.round(o.total * 100) && (!j.order || j.order === o.ref) ? 'paid' : 'check';
         return j.status === 'expired' ? 'expired' : 'open';
       });
@@ -2358,7 +2359,7 @@
       o.cardPaid = !!paid;
       clearPending();
       setSending(false);
-      var mail = { status: statusFor(o), subject: 'New +961 order ' + o.ref + ': ' + money(o.total) + ', ' + (paid ? 'paid by Apple Pay' : 'Apple Pay payment to check') + (testPay(o) ? ' (Stripe test)' : '') };
+      var mail = { status: statusFor(o), subject: 'New +961 order ' + o.ref + ': ' + money(o.total) + ', ' + (paid ? 'paid by ' + (o.paidWith === 'card' ? 'card' : 'Apple Pay') : 'Apple Pay payment to check') + (testPay(o) ? ' (Stripe test)' : '') };
       if (!CONFIG.web3formsKey) { o.mailFailed = true; showConfirmation(o, 'card'); return; }
       showConfirmation(o, 'card', { mail: mail });
     }
@@ -2371,7 +2372,7 @@
       var first = (o.name || '').split(/\s+/)[0];
       var copy = {
         cod: ['Thank you, ' + first + '.', 'We have your order. We will call you on ' + o.phone + ' to arrange delivery, and you pay ' + money(o.total) + ' in cash when it arrives.'],
-        card: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) ? 'Apple Pay' : 'card') + ' payment of ' + money(o.total) + ' went through and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
+        card: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) && o.paidWith !== 'card' ? 'Apple Pay' : 'card') + ' payment of ' + money(o.total) + ' went through and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
         intl: ['Thank you, ' + first + '.', 'We have your order. Nothing has been charged. We will contact you on ' + o.phone + ' with the shipping cost to ' + o.dest + ' and how to pay.'],
         cardlink: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) ? 'Apple Pay' : 'card') + ' payment of ' + money(o.total) + ' went through on Stripe and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
         cardlinkUnknown: ['Thank you.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) ? 'Apple Pay' : 'card') + ' payment went through on Stripe.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will contact you to arrange delivery. If you do not hear from us within a day, message us on WhatsApp.'],

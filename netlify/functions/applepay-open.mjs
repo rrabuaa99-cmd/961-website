@@ -1,10 +1,11 @@
-// +961: the address inside the scan-with-iPhone code. The iPhone's camera opens it, and it sends the
-// iPhone on to Stripe's secure payment page for that order, where the customer pays with Apple Pay.
-// (The code holds this short address instead of Stripe's long one, so it is easy for the camera to read.)
-// Runs on Netlify at /api/applepay-open/cs_... and uses the same STRIPE_SECRET_KEY as create-payment.
+// +961: the address inside the scan-with-iPhone code. The iPhone's camera opens it, and it shows the shop's
+// own small Apple Pay page for that order (lib/paypage.mjs): the total and Stripe's Apple Pay button, so one
+// tap opens Apple Pay on the iPhone. Codes made before 18 December 2026 still go on to Stripe's payment page.
+// Runs on Netlify at /api/applepay-open/cs_... and uses STRIPE_SECRET_KEY and STRIPE_PUBLISHABLE_KEY.
 // (The order's code is part of the path, not after a ?, because Netlify would add a ?... onto Stripe's address.)
 
 import { keyMode } from './lib/catalog.mjs';
+import { payPage } from './lib/paypage.mjs';
 
 const STRIPE_API_VERSION = '2026-11-18.endive';
 
@@ -25,7 +26,7 @@ export default async (req) => {
   const id = new URL(req.url).pathname.split('/').pop() || '';
   if (!/^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(id)) return page('This code does not work', 'Go back to the checkout and choose Apple Pay again for a new code.', 400);
 
-  const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${id}`, {
+  const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${id}?expand[]=line_items`, {
     headers: { Authorization: `Bearer ${secret}`, 'Stripe-Version': STRIPE_API_VERSION }
   });
   const s = await res.json().catch(() => ({}));
@@ -33,8 +34,23 @@ export default async (req) => {
     console.error('Stripe error', res.status, s.error && s.error.message);
     return page('Something went wrong', 'Go back to the checkout and choose Apple Pay again for a new code.', 502);
   }
-  if (s.status === 'complete') return page('Already paid', 'This order is paid. Your order confirmation is on the screen where you ordered. You can close this page.', 200);
-  if (s.status !== 'open' || !/^https:\/\//.test(s.url || '')) return page('This code has expired', 'Codes work for one hour. Go back to the checkout and choose Apple Pay again for a new code.', 410);
+  if (s.status === 'complete') {
+    if (new URL(req.url).searchParams.has('done')) return page('Payment done', 'Your order confirmation is on the computer where you ordered. You can close this page.', 200);
+    return page('Already paid', 'This order is paid. Your order confirmation is on the screen where you ordered. You can close this page.', 200);
+  }
+  const expired = () => page('This code has expired', 'Codes work for one hour. Go back to the checkout and choose Apple Pay again for a new code.', 410);
+  if (s.status !== 'open') return expired();
+  if (s.ui_mode === 'elements' && s.client_secret) {
+    const pk = String(process.env.STRIPE_PUBLISHABLE_KEY || '').trim();
+    if (!/^pk_/.test(pk) || keyMode(pk) !== keyMode(secret)) return page('Apple Pay is not available', 'Go back to the checkout and choose another way to pay.', 503);
+    // a payment page runs only its own code and Stripe's (nothing added by the host)
+    const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(18))).toString('base64');
+    return new Response(payPage(s, pk, nonce), { status: 200, headers: {
+      'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer',
+      'Content-Security-Policy': `script-src 'nonce-${nonce}' https://js.stripe.com https://*.js.stripe.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`
+    } });
+  }
+  if (!/^https:\/\//.test(s.url || '')) return expired();
   return new Response(null, { status: 302, headers: { Location: s.url, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
 };
 
