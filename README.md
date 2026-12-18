@@ -96,6 +96,26 @@ Taking real money needs a Stripe account for a business in a country Stripe supp
 
 Prices for card payments are set in `netlify/functions/lib/catalog.mjs`, so a visitor can't change what they pay. If you change a price or the delivery fee, change it there and in `assets/js/site.js`.
 
+## Your money app: +961 Online Money Finances
+
+Open **https://961-official.netlify.app/money**. Only you can open it: it asks for your password first.
+
+- **Ready to send**: money from Apple Pay and card orders that you can send now. **On the way**: newer payments; Stripe holds new payments for a few days before they can be sent.
+- **Total made**: what customers paid by Apple Pay and card (before Stripe's fees), with Apple Pay and card counted separately.
+- **Orders paid by Apple Pay or card**: name, order number, date, how they paid (Apple Pay, Visa, Mastercard) and the amount, with tabs for All, Apple Pay and Card. Cash on delivery orders never reach Stripe, so they are never in this list.
+- **Send money**: sends all the money that is ready to your one card, after asking you first. Pressing twice never sends twice.
+- **Keep money here until I press Send money**: shown if Stripe is sending money by itself; one press switches that off (Stripe's "manual payouts"). Do it once in test mode (done) and once again after switching to the live keys.
+- **Your card**: the card or bank account the money goes to. You add or change it on Stripe's secure page (Settings > Payouts); the app sends only to that one. Money can go to a debit card or bank account, not into a credit card.
+- **Lock** closes the app on that device; it also locks by itself after 12 hours.
+
+**Setting your password (once).** In Netlify, open the 961-official project > Project configuration > Environment variables > Add a variable: key `MONEY_PASSWORD`, value your password (at least 12 characters, not used anywhere else). Then deploy the project again (Netlify reads new settings on the next deploy). Never put the password in the website files or in a chat. To change it later, edit the same variable and deploy again: every device that had the app open is locked out.
+
+**Put it in your Mac's Dock:** open the address in Safari, then File > Add to Dock. **On iPhone:** open it in Safari, tap Share > Add to Home Screen.
+
+How it works: Stripe holds the money and sends it; the app only asks Stripe, using the secret key that is already in Netlify (`STRIPE_SECRET_KEY`). The files are `netlify/functions/money-app.mjs` (the screen and its icon), `money-login.mjs` (the password), `money-api.mjs` (the numbers, Send money and Keep money here) and `lib/money*.mjs`. The app shows no customer card numbers, emails or phone numbers. While the Stripe keys are test keys, the app shows test money and says so.
+
+Real money: the app shows and sends real money as soon as the Stripe keys in Netlify are live keys. Stripe only pays out to a bank account or debit card in the country of your Stripe account (the account is set up as a US account in test mode).
+
 ## Placeholder text to review
 
 You didn't give me some business details, so the site uses realistic placeholder text for them. Open any page with `?placeholders` at the end of the address (for example `shop.html?placeholders`) to see each one outlined. In the code they carry a `data-placeholder` attribute.
