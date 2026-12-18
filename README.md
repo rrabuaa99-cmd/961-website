@@ -156,6 +156,18 @@ The home page has a reviews section and a customer photo section. Both stay hidd
 
 Page links are short: `961wear.com/checkout`, `961wear.com/shop`, `961wear.com/hoodie`. Old links that end in `.html` (for example `checkout.html`) still open the same pages.
 
+## Free web address: 961wear.github.io
+
+The free way to drop `rrabuaa99-cmd` from the link. Both steps are on github.com, signed in:
+
+1. **Change your GitHub username to `961wear`.** Click your photo (top right) > **Settings** > **Account** > **Change username**, type `961wear`, and confirm. (If GitHub says it's taken, use `961wearlb`, and use that name in step 2 too.) The shop then opens at `961wear.github.io/961-website/`.
+2. **Rename the repository to `961wear.github.io`.** Open the `961-website` repository > **Settings** > **General** > **Repository name**, type `961wear.github.io` exactly, and press **Rename**. The shop then opens at **`https://961wear.github.io`**, and the checkout at **`https://961wear.github.io/checkout`**.
+
+Good to know:
+- After step 1 the old `rrabuaa99-cmd.github.io/961-website` link stops working (GitHub does not forward it), so change the link in your Instagram bio to `961wear.github.io`.
+- Your login, password, email and all your files stay the same.
+- The card and Apple Pay functions already accept `961wear.github.io` (in `netlify/functions/lib/catalog.mjs`); that change goes live with the next Netlify deploy.
+
 ## Your web address: 961wear.com
 
 Today the shop opens at `rrabuaa99-cmd.github.io/961-website/`. To use `961wear.com` instead:
