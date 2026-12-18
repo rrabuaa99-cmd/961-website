@@ -136,7 +136,7 @@ dialog p{margin:0 0 6px}
 <p class="setup" data-setup hidden></p>
 <form data-lock-form novalidate>
 <label for="pw">Password</label>
-<input id="pw" name="password" type="password" autocomplete="current-password" required>
+<input id="pw" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
 <button class="primary" type="submit">Open</button>
 <p class="msg" data-lock-msg role="alert"></p>
 </form>
@@ -263,13 +263,13 @@ dialog p{margin:0 0 6px}
     $('[data-retry]').hidden = false;
   }
 
-  function load() {
+  function load(afterSignIn) {
     if (loading) return;
     loading = true;
     call('data').then(function (j) {
       loading = false;
       if (j.status === 200) { data = j; render(); show('app'); return; }
-      if (j.status === 401) return showLock('');
+      if (j.status === 401) return showLock(afterSignIn ? 'Your password was right, but this browser did not keep you signed in. In Safari: Safari menu > Settings > Privacy, turn off "Block all cookies", then try again.' : '');
       if (j.status === 503 && j.setup) return showLock(j.error, true);
       var msg = j.status === 429 ? 'Too many refreshes. Wait a minute, then try again.' : (j.error || 'Something went wrong. Try again.');
       if (data) $('[data-updated]').textContent = msg; else problem(msg);
@@ -370,7 +370,7 @@ dialog p{margin:0 0 6px}
     $('[data-lock-msg]').textContent = '';
     call('login', { password: pw.value }).then(function (j) {
       btn.disabled = false;
-      if (j.status === 200) { pw.value = ''; show('wait'); $('[data-wait-text]').textContent = 'Opening…'; $('[data-retry]').hidden = true; load(); return; }
+      if (j.status === 200) { pw.value = ''; show('wait'); $('[data-wait-text]').textContent = 'Opening…'; $('[data-retry]').hidden = true; load(true); return; }
       if (j.status === 503 && j.setup) return showLock(j.error, true);
       $('[data-lock-msg]').textContent = j.status === 429 ? 'Too many tries. Wait a minute, then try again.' : (j.error || 'Something went wrong. Try again.');
       pw.select();

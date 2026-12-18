@@ -65,11 +65,13 @@ export function hasPass(req, s, now = Date.now()) {
   return want.length === got.length && timingSafeEqual(want, got);
 }
 
-// compares in constant time whatever the lengths
+// Forgiving about capital letters and spaces (a phone may write the first letter big); compares in
+// constant time whatever the lengths.
 const blind = randomBytes(32);
+const plain = (v) => String(v || '').normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
 export function samePassword(given, s) {
-  const a = createHmac('sha256', blind).update(String(given || '').trim()).digest();
-  const b = createHmac('sha256', blind).update(s.password).digest();
+  const a = createHmac('sha256', blind).update(plain(given)).digest();
+  const b = createHmac('sha256', blind).update(plain(s.password)).digest();
   return timingSafeEqual(a, b) && !!s.password;
 }
 
@@ -78,8 +80,10 @@ export function fromApp(req) {
   if (req.headers.get('x-money') !== '1') return false;
   const site = req.headers.get('sec-fetch-site');
   if (site && site !== 'same-origin') return false;
+  // the app header cannot be sent from another website without our permission (which is never given);
+  // the address, when the browser says it, must be this one
   const origin = req.headers.get('origin');
-  return !!origin && origin === new URL(req.url).origin;
+  return !origin || origin === new URL(req.url).origin;
 }
 
 export const reply = (data, status = 200, headers = {}) =>
