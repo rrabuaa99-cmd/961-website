@@ -1237,7 +1237,7 @@
   function loadStripe(pk) {
     if (stripeLoad) return stripeLoad;
     stripeLoad = new Promise(function (res, rej) {
-      var make = function () { try { res(window.Stripe(pk)); } catch (e) { stripeLoad = null; rej(e); } };
+      var make = function () { try { res(window.Stripe(pk, { developerTools: { assistant: { enabled: false } } })); } catch (e) { stripeLoad = null; rej(e); } };
       if (window.Stripe) { make(); return; }
       var s = doc.createElement('script');
       s.src = 'https://js.stripe.com/endive/stripe.js';

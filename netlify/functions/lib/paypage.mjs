@@ -94,7 +94,7 @@ ${test}
   if (typeof Stripe !== 'function') { broken(); return; }
   var checkout, actions = null, shown = false;
   try {
-    checkout = Stripe(C.pk).initCheckoutElementsSdk({ clientSecret: C.cs, elementsOptions: { appearance: { theme: 'stripe', variables: { colorPrimary: '#0D5BD1', borderRadius: '8px', fontSizeBase: '16px' } } } });
+    checkout = Stripe(C.pk, { developerTools: { assistant: { enabled: false } } }).initCheckoutElementsSdk({ clientSecret: C.cs, elementsOptions: { appearance: { theme: 'stripe', variables: { colorPrimary: '#0D5BD1', borderRadius: '8px', fontSizeBase: '16px' } } } });
   } catch (e) { broken(); return; }
   var ready = checkout.loadActions().then(function (r) { if (r.type !== 'success') throw new Error(r.error && r.error.message); actions = r.actions; return actions; });
   ready.catch(function () { broken(); });
