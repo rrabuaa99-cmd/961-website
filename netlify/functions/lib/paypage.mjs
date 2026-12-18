@@ -13,7 +13,6 @@ export function payPage(s, publishableKey, nonce) {
     `<li><span>${esc(l.description)}${l.quantity > 1 ? ` <span class="q">× ${l.quantity}</span>` : ''}</span><span>${money(l.amount_total)}</span></li>`).join('');
   const cfg = { pk: publishableKey, cs: s.client_secret, id: s.id, total };
   const data = JSON.stringify(cfg).replace(/</g, '\\u003c');
-  const test = !s.livemode ? '<p class="test">Test payment: no real money is taken.</p>' : '';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#ffffff"><title>Pay ${esc(total)} | +961</title>
 <style>
 :root{--ink:#0a0a0a;--soft:rgba(10,10,10,.62);--line:#e6e6e6;--blue:#0D5BD1;--blue-dark:#0A49AD;--red:#c4211b}
@@ -31,7 +30,6 @@ li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
 #ap{min-height:55px;border-radius:12px;background:#f2f2f2}
 #ap.is-ready{background:none}
 .note{margin:14px 0 0;text-align:center;color:var(--soft);font-size:14px}
-.test{margin:10px 0 0;text-align:center;color:var(--soft);font-size:13px}
 .status{margin:14px 0 0;text-align:center;font-size:15px;font-weight:500;min-height:1.5em}
 .status.is-error{color:var(--red)}
 [hidden]{display:none!important}
@@ -73,7 +71,6 @@ li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
 <div id="card"></div>
 <button class="pay" type="submit">Pay ${esc(total)}</button>
 </form>
-${test}
 <p class="status" data-status role="status" aria-live="polite"></p>
 </section>
 <section class="done" data-done hidden>
