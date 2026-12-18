@@ -1950,6 +1950,8 @@ section[data-checkout] .apcode[hidden] { display: none; }
 .apcode__text { max-width: 32em; margin: 6px auto 0; font-size: 14px; line-height: 1.5; color: #AEAEB2; }
 .apcode__status { margin: 10px 0 0; font-size: 14px; font-weight: 600; line-height: 1.5; color: #F5F5F7; }
 .apcode__status:empty { display: none; }
-.apcode__cancel { margin: 6px 0 0; padding: 8px 12px; border: 0; background: none; color: #F5F5F7; font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.apcode__cancel[hidden] { display: none; }
-.apcode__cancel:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; border-radius: 6px; }
+.apcode__again { margin: 14px 0 0; padding: 10px 20px; border: 0; border-radius: 999px; background: #FFFFFF; color: #1C1C1E; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.apcode__again[hidden] { display: none; }
+.apcode__again:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
+/* Apple Pay with the code: no Continue button under the choices (the code is already in the row) */
+section[data-checkout] [data-place-order][hidden] { display: none; }

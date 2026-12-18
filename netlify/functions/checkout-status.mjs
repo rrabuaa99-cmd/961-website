@@ -3,7 +3,7 @@
 // every few seconds, so it can say thank you as soon as the customer has paid on their iPhone.
 // Runs on Netlify at /api/checkout-status?session_id=cs_... and uses the same STRIPE_SECRET_KEY as create-payment.
 
-import { json, preflight, keyMode, stripeReason } from './lib/catalog.mjs';
+import { json, preflight, keyMode, stripeReason, clean } from './lib/catalog.mjs';
 
 const STRIPE_API_VERSION = '2026-11-18.endive';
 
@@ -25,8 +25,26 @@ export default async (req) => {
     console.error('Stripe error', res.status, s.error && s.error.message);
     return json({ error: 'Could not check the payment.', reason: stripeReason(res, s) }, 502, req);
   }
-  // Only what the checkout needs: no customer or card details leave the server.
-  return json({ status: s.status, paymentStatus: s.payment_status, amount: s.amount_total || 0, currency: s.currency, order: s.client_reference_id || '', test: s.livemode === false }, 200, req);
+  // Only what the checkout needs. No card details ever leave the server. Once paid (and only for a day), the
+  // name, phone number, email and delivery address the customer gave on Stripe's page come back, so the
+  // order email can say where to deliver an order paid by scanning the code.
+  const out = { status: s.status, paymentStatus: s.payment_status, amount: s.amount_total || 0, currency: s.currency, order: s.client_reference_id || '', test: s.livemode === false };
+  if (s.status === 'complete' && s.created && Date.now() / 1000 - s.created < 86400) {
+    const ship = (s.collected_information && s.collected_information.shipping_details) || s.shipping_details || null;
+    const cd = s.customer_details || {};
+    const a = (ship && ship.address) || {};
+    out.details = {
+      name: clean((ship && ship.name) || cd.name, 200),
+      phone: clean(cd.phone, 60),
+      email: clean(cd.email, 200),
+      line1: clean(a.line1, 200),
+      line2: clean(a.line2, 200),
+      city: clean(a.city, 200),
+      state: clean(a.state, 200),
+      country: clean(a.country, 2)
+    };
+  }
+  return json(out, 200, req);
 };
 
 export const config = { path: '/api/checkout-status' };

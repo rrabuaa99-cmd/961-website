@@ -74,6 +74,14 @@ export default async (req) => {
     params.append(`line_items[${d}][price_data][product_data][name]`, 'Delivery in Lebanon');
   }
 
+  // Scanned with an iPhone: the code shows as soon as Apple Pay is chosen, before the customer may have typed
+  // their details, so Stripe's page asks for the name, phone number and delivery address (Apple Pay fills them
+  // in from the iPhone). Delivery is in Lebanon only.
+  if (onPhone) {
+    params.append('shipping_address_collection[allowed_countries][0]', 'LB');
+    params.append('phone_number_collection[enabled]', 'true');
+  }
+
   const email = clean(order.email, 200);
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) params.append('customer_email', email);
 
