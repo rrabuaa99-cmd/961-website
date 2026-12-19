@@ -62,7 +62,7 @@ li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
 <ul>${lines}</ul>
 <div data-apple>
 <div id="ap" aria-busy="true"></div>
-<p class="note">${back ? 'Confirm with Face ID or Touch ID. You then go straight back to +961, where your order is confirmed.' : 'Apple Pay fills in your name, phone number and delivery address. Your order is confirmed on the computer where you ordered.'}</p>
+<p class="note" data-note>${back ? 'Confirm with Face ID or Touch ID. You then go straight back to +961, where your order is confirmed.' : 'Apple Pay fills in your name, phone number and delivery address. Your order is confirmed on the computer where you ordered.'}</p>
 </div>
 <form class="card" data-card novalidate hidden>
 <h2>Pay by card</h2>
@@ -89,6 +89,9 @@ ${back ? `<p class="back"><a href="${esc(back)}?applepay=back">Back to the shop<
 <script nonce="${nonce}">
 (function () {
   var C = window.PAY, $ = function (q) { return document.querySelector(q); };
+  // on a computer in Chrome, Edge or Firefox, Apple Pay shows Apple's own code to scan with an iPhone
+  var ua = navigator.userAgent, appleDevice = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || (ua.indexOf('Safari/') > -1 && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Firefox|Android/.test(ua));
+  if (C.back && !appleDevice) $('[data-note]').textContent = 'Tap the Apple Pay button, scan the code that appears with your iPhone\u2019s camera, and confirm on your iPhone. You then go straight back to +961, where your order is confirmed.';
   var status = $('[data-status]'), apple = $('[data-apple]'), box = $('#ap'), form = $('[data-card]'), btn = form.querySelector('.pay');
   function say(t, bad) { status.textContent = t || ''; status.className = 'status' + (bad ? ' is-error' : ''); }
   function done() {

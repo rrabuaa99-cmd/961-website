@@ -1290,8 +1290,13 @@
     var applePay = (function () { try { return !!(window.ApplePaySession && window.ApplePaySession.canMakePayments()); } catch (e) { return false; } })();
     // an iPhone or iPad (any browser there can use Apple Pay)
     var iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    // the Apple Pay choice shows only where Apple Pay works: an iPhone, an iPad, or Safari on a Mac
+    // Apple Pay right on this device (Face ID or Touch ID): an iPhone, an iPad, or Safari on a Mac with Apple Pay
     var appleHere = applePay || iOS;
+    // the Apple Pay choice shows on iPhones, iPads and computers (Chrome, Edge and Firefox there show Apple's own
+    // code to scan with an iPhone); not on Android and other phones, and not in Safari on a Mac that can't use Apple Pay
+    var otherMobile = !iOS && /Android|Mobi|Tablet|Silk|Kindle/i.test(navigator.userAgent);
+    var safariNoPay = !iOS && !!window.ApplePaySession && !applePay;
+    $$('[data-apple-note]', co).forEach(function (p) { p.hidden = (p.getAttribute('data-apple-note') === 'computer') === appleHere; });
     // the rounded box around each set of choices: mark its first and last visible row
     function boxEdges() {
       $$('.choices', co).forEach(function (g) {
@@ -1317,7 +1322,7 @@
       if (cardInput) cardInput.closest('.choice').hidden = abroad || cardMode === 'off' || (cardMode === 'link' && noLink);
       if (appleInput) {
         // the payment links are test links: no Apple Pay on them once the card form takes real (live) payments
-        var appleOk = appleSession() ? appleHere : linksOn && !noLink && applePay && !liveKey;
+        var appleOk = appleSession() ? !otherMobile && !safariNoPay : linksOn && !noLink && applePay && !liveKey;
         appleInput.closest('.choice').hidden = abroad || !appleOk;
       }
       cardForm.hidden = cardMode !== 'inline';
