@@ -1296,7 +1296,6 @@
     // code to scan with an iPhone); not on Android and other phones, and not in Safari on a Mac that can't use Apple Pay
     var otherMobile = !iOS && /Android|Mobi|Tablet|Silk|Kindle/i.test(navigator.userAgent);
     var safariNoPay = !iOS && !!window.ApplePaySession && !applePay;
-    $$('[data-apple-note]', co).forEach(function (p) { p.hidden = (p.getAttribute('data-apple-note') === 'computer') === appleHere; });
     // the rounded box around each set of choices: mark its first and last visible row
     function boxEdges() {
       $$('.choices', co).forEach(function (g) {
