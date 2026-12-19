@@ -1,17 +1,19 @@
-// +961: the small Apple Pay page that the scan-with-iPhone code opens (served by applepay-open.mjs).
-// It shows the order and Stripe's Apple Pay button, nothing else. One tap opens Apple Pay on the iPhone,
-// where the customer confirms with Face ID or Touch ID; Apple Pay also gives the name, phone number and
-// delivery address. Only if Apple Pay is not available in that browser (for example an Android phone),
-// the page offers to pay by card here instead. Payment details go straight to Stripe, never to this page.
+// +961: the shop's small Apple Pay page (served by applepay-open.mjs). Pay now in the checkout opens it.
+// It shows the order and the Apple Pay button, nothing else. One tap opens Apple Pay, where the customer
+// confirms with Face ID or Touch ID; after paying they go straight back to the checkout (back), which
+// confirms the order. If Apple Pay is not available in that browser, it says so and links back to the shop.
+// (Older checkouts showed a code to scan with an iPhone, with no back: then Apple Pay also gives the name,
+// phone number and delivery address, and without Apple Pay the page offers to pay by card here instead.)
+// Payment details go straight to Stripe, never to this page.
 
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (cents) => '$' + (cents / 100).toFixed(2);
 
-export function payPage(s, publishableKey, nonce) {
+export function payPage(s, publishableKey, nonce, back) {
   const total = money(s.amount_total || 0);
   const lines = ((s.line_items && s.line_items.data) || []).map((l) =>
     `<li><span>${esc(l.description)}${l.quantity > 1 ? ` <span class="q">× ${l.quantity}</span>` : ''}</span><span>${money(l.amount_total)}</span></li>`).join('');
-  const cfg = { pk: publishableKey, cs: s.client_secret, id: s.id, total };
+  const cfg = { pk: publishableKey, cs: s.client_secret, id: s.id, total, back: back || '' };
   const data = JSON.stringify(cfg).replace(/</g, '\\u003c');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#ffffff"><title>Pay ${esc(total)} | +961</title>
 <style>
@@ -49,6 +51,8 @@ li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
 .done svg{width:56px;height:56px;margin:0 auto 14px;display:block}
 .done h1{margin:0 0 8px;font-size:24px;font-weight:600}
 .done p{margin:0;color:var(--soft)}
+.back{margin:22px 0 0;text-align:center;font-size:15px}
+.back a{color:var(--soft)}
 </style></head>
 <body><main>
 <p class="brand">+961</p>
@@ -58,7 +62,7 @@ li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
 <ul>${lines}</ul>
 <div data-apple>
 <div id="ap" aria-busy="true"></div>
-<p class="note">Apple Pay fills in your name, phone number and delivery address. Your order is confirmed on the computer where you ordered.</p>
+<p class="note">${back ? 'Confirm with Face ID or Touch ID. You then go straight back to +961, where your order is confirmed.' : 'Apple Pay fills in your name, phone number and delivery address. Your order is confirmed on the computer where you ordered.'}</p>
 </div>
 <form class="card" data-card novalidate hidden>
 <h2>Pay by card</h2>
@@ -72,11 +76,12 @@ li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
 <button class="pay" type="submit">Pay ${esc(total)}</button>
 </form>
 <p class="status" data-status role="status" aria-live="polite"></p>
+${back ? `<p class="back"><a href="${esc(back)}?applepay=back">Back to the shop</a></p>` : ''}
 </section>
 <section class="done" data-done hidden>
 <svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="27" fill="#1a7f37"/><path d="M17 29l7.5 7.5L39.5 21" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
 <h1>Payment done</h1>
-<p>Your order confirmation is on the computer where you ordered. You can close this page.</p>
+<p>${back ? 'Taking you back to +961 to confirm your order…' : 'Your order confirmation is on the computer where you ordered. You can close this page.'}</p>
 </section>
 </main>
 <script nonce="${nonce}">window.PAY=${data};</script>
@@ -86,8 +91,12 @@ li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
   var C = window.PAY, $ = function (q) { return document.querySelector(q); };
   var status = $('[data-status]'), apple = $('[data-apple]'), box = $('#ap'), form = $('[data-card]'), btn = form.querySelector('.pay');
   function say(t, bad) { status.textContent = t || ''; status.className = 'status' + (bad ? ' is-error' : ''); }
-  function done() { $('[data-pay]').hidden = true; $('[data-done]').hidden = false; window.scrollTo(0, 0); }
-  function broken() { apple.hidden = true; form.hidden = true; say('Something went wrong. Go back to the computer and choose Apple Pay again for a new code.', true); }
+  function done() {
+    $('[data-pay]').hidden = true; $('[data-done]').hidden = false; window.scrollTo(0, 0);
+    // back to the checkout, which checks the payment with Stripe and confirms the order
+    if (C.back) location.replace(C.back + '?applepay=paid&session_id=' + encodeURIComponent(C.id));
+  }
+  function broken() { apple.hidden = true; form.hidden = true; say(C.back ? 'Something went wrong. Go back to the shop and try again. Nothing was charged.' : 'Something went wrong. Go back to the computer and choose Apple Pay again for a new code.', true); }
   if (typeof Stripe !== 'function') { broken(); return; }
   var checkout, actions = null, shown = false;
   try {
@@ -120,6 +129,8 @@ li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
   var card = null;
   function cardInstead() {
     if (card) return;
+    // from the checkout on this device: card payments are right there, so just say so
+    if (C.back) { apple.hidden = true; say('Apple Pay is not available in this browser. Go back to the shop and choose Credit card instead. Nothing was charged.', true); return; }
     apple.hidden = true; form.hidden = false;
     card = checkout.createPaymentElement({ layout: 'tabs', fields: { billingDetails: { name: 'never', email: 'never', phone: 'never', address: 'never' } } });
     card.mount('#card');
