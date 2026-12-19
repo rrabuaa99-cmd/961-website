@@ -1651,7 +1651,7 @@
       // paid in the card form inside the checkout
       if (o.payment === 'card' && o.inline) return 'Card (Stripe' + (testPay(o) ? ' TEST' : '') + '), ' + (o.cardPaid ? 'PAID ' + money(o.total) + ' on Stripe' : 'check this payment in your Stripe dashboard before you ship') + '. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.paymentId ? ', payment ' + o.paymentId : '');
       // Apple Pay on Stripe's page for this bag (on this device, or on the iPhone that scanned the code)
-      if (viaApple(o) && o.applePage) return (o.paidWith === 'card' ? 'Card' : 'Apple Pay') + ' (Stripe' + (testPay(o) ? ' TEST' : '') + '), ' + (o.cardPaid ? 'PAID ' + money(o.total) + ' on Stripe' : 'check this payment in your Stripe dashboard before you ship') + (o.onPhone ? ', paid on their ' + (o.paidWith === 'card' ? 'phone (by card, no Apple Pay there)' : 'iPhone') + ' after scanning the code' : '') + '. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.sessionId ? ', session ' + o.sessionId : '');
+      if (viaApple(o) && o.applePage) return (o.paidWith === 'card' ? 'Card' : 'Apple Pay') + ' (Stripe' + (testPay(o) ? ' TEST' : '') + '), ' + (o.cardPaid ? 'PAID ' + money(o.total) + ' on Stripe' : 'check this payment in your Stripe dashboard before you ship') + (o.tab ? ', paid on the +961 Apple Pay page' + (o.paidWith === 'card' ? ' (by card, no Apple Pay in that browser)' : '') : o.onPhone ? ', paid on their ' + (o.paidWith === 'card' ? 'phone (by card, no Apple Pay there)' : 'iPhone') + ' after scanning the code' : '') + '. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.sessionId ? ', session ' + o.sessionId : '');
       if ((o.payment === 'card' || viaApple(o)) && o.cardLink) return (viaApple(o) ? 'Apple Pay' : 'Card') + ' (Stripe' + (testPay(o) ? ' TEST' : '') + '), PAID ' + money(o.total) + ' on Stripe. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.sessionId ? ', session ' + o.sessionId : '');
       if (o.payment === 'card' || viaApple(o)) return (viaApple(o) ? 'Apple Pay' : 'Card') + (o.cardPaid ? ' (Stripe), PAID ' + money(o.total) : ' (Stripe), check this payment in your Stripe dashboard before you ship') + (o.sessionId ? '. Stripe session ' + o.sessionId : '');
       return o.payLabel;
@@ -1998,24 +1998,42 @@
     }
 
 
-    // Apple Pay: Pay now opens the shop's own Apple Pay page for this exact bag (made on the server, which works out
-    // the price). The customer taps the Apple Pay button there and confirms with Face ID or Touch ID, then comes
-    // straight back here: this page checks the payment with Stripe, says thank you and emails the order.
-    var appleOpen = null;   // the open payment for this bag, reused if the customer tries again
+    // Apple Pay: Pay now opens the shop's own Apple Pay page (made on Netlify for this exact bag, the same page the
+    // scan code used to open) in a new tab, never Stripe's checkout page. The customer taps the Apple Pay button there
+    // and confirms (Face ID or Touch ID; on a computer in Chrome, Edge or Firefox, Apple's own code scanned with an
+    // iPhone). This page asks every 2.5 seconds whether the money has arrived, then says thank you and emails the order.
+    var appleOpen = null;   // the open Apple Pay page for this bag, reused if the customer tries again
+    var apWait = $('[data-apple-wait]', co), apTab = null, apOrder = null, apTimer = null, apToken = 0, apLook = null;
+    var AP_TAB = 'plus961-applepay';
     function payApple(o) {
       o.test = !!(stripeCfg && stripeCfg.test);
+      // the new tab opens right away, while the press still counts (browsers block tabs opened later)
+      var tab = null;
+      try { tab = window.open('', AP_TAB); } catch (e) { tab = null; }
+      if (tab) {
+        try { tab.document.write('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>+961 Apple Pay</title><p style="font:17px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-align:center;color:#555;margin:40vh 16px 0">Opening Apple Pay…</p>'); tab.document.close(); } catch (e) { /* an earlier Apple Pay tab: it is sent to the new page below */ }
+      }
       setSending(true, 'Opening Apple Pay');
       lockForm(true);
-      var key = bagKey(o) + '|here';
+      var token = ++apToken;
+      var key = bagKey(o);
       var open = appleReady(key) ? Promise.resolve(appleOpen) : newApplePage(o, key);
       open.then(function (a) {
+        if (token !== apToken) return;
         o.applePage = true;
-        o.onPhone = false;
+        o.onPhone = true;   // the payment is made on the Apple Pay page, which can also give the details
+        o.tab = true;
         o.sessionId = a.id;
         o.savedAt = Date.now();
         savePending(o);   // if this page closes before the payment is seen, the order is finished on the next visit
-        location.href = a.url;
+        var moved = false;
+        if (tab && !tab.closed) { try { tab.location.replace(a.url); moved = true; } catch (e) { moved = false; } }
+        if (!moved) { location.href = a.url; return; }   // no new tab allowed: this tab goes to the Apple Pay page
+        apTab = tab;
+        appleWaiting(o, a);
       }, function (err) {
+        if (token !== apToken) return;
+        try { if (tab) tab.close(); } catch (e) { /* ignore */ }
         setSending(false);
         lockForm(false);
         showNotice(err && err.price
@@ -2023,21 +2041,87 @@
           : 'Apple Pay could not start. Check your internet and try again, or choose another way to pay. Nothing was charged.', o);
       });
     }
-    // the payment for this bag (made on the server, which works out the price)
+    // the Apple Pay page for this bag (made on the server, which works out the price); only ever the shop's own page
     function newApplePage(o, key) {
       return fetchJson(stripeApi('/api/create-applepay'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ items: o.items, order: { ref: o.ref, name: o.name, phone: o.phone, email: o.email, city: o.city, address: o.address, notes: o.notes }, back: location.origin + location.pathname, on: 'here' })
+        body: JSON.stringify({ items: o.items, order: { ref: o.ref, name: o.name, phone: o.phone, email: o.email, city: o.city, address: o.address, notes: o.notes }, back: location.origin + location.pathname, on: 'phone' })
       }, 20000).then(function (j) {
-        if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(j.id || '') || !/^https:\/\//.test(j.url || '')) throw new Error('No payment');
+        var own = stripeApi('/api/applepay-open/') + j.id;
+        if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(j.id || '') || j.url !== own) throw new Error('No payment');
         // the server's price must match the bag on screen
         if (j.amount !== Math.round(o.total * 100)) { var err = new Error('price'); err.price = true; throw err; }
-        appleOpen = { key: key, id: j.id, url: j.url, at: Date.now() };
+        appleOpen = { key: key, id: j.id, url: own, at: Date.now() };
         return appleOpen;
       });
     }
     function appleReady(key) { return !!appleOpen && appleOpen.key === key && Date.now() - appleOpen.at < 45 * 60e3; }
+    // waiting for the payment in the other tab
+    function appleWaiting(o, a) {
+      apOrder = o;
+      setSending(true, 'Waiting for your payment');
+      $('[data-apple-reopen]', apWait).href = a.url;
+      apWait.hidden = false;
+      var token = ++apToken, started = Date.now(), busy = false;
+      apLook = function () {
+        if (token !== apToken || busy) return;
+        busy = true;
+        clearTimeout(apTimer);
+        appleState(o).then(function (r) {
+          busy = false;
+          if (token !== apToken) return;
+          if (r === 'paid' || r === 'check') { appleEnd(o, r); return; }
+          if (r === 'expired' || Date.now() - started > 60 * 60e3) { appleEnd(o, 'expired'); return; }
+          apTimer = setTimeout(apLook, 2500);
+        });
+      };
+      apTimer = setTimeout(apLook, 2500);
+    }
+    // back on this tab: look at once
+    function appleLookNow() { if (apOrder && apLook && !doc.hidden) apLook(); }
+    window.addEventListener('focus', appleLookNow, sig);
+    doc.addEventListener('visibilitychange', appleLookNow, sig);
+    // the wait is over: paid ('paid' or 'check'), 'expired', or 'cancel'
+    function appleEnd(o, why) {
+      apToken++;
+      clearTimeout(apTimer);
+      apOrder = null;
+      apLook = null;
+      apWait.hidden = true;
+      if (why !== 'cancel') { try { if (apTab) apTab.close(); } catch (e) { /* ignore */ } apTab = null; }
+      if (why === 'paid' || why === 'check') { finishApple(o, why === 'paid'); return; }
+      if (why === 'expired') { appleOpen = null; clearPending(); }
+      setSending(false);
+      lockForm(false);
+      showNotice(why === 'expired'
+        ? 'The Apple Pay page has expired. Nothing was charged. Press Pay now to try again, or choose another way to pay.'
+        : 'Apple Pay was cancelled. Nothing was charged. You can try again or choose another way to pay.', o);
+    }
+    apWait.addEventListener('click', function (e) {
+      var reopen = e.target.closest('[data-apple-reopen]'), cancel = e.target.closest('[data-apple-cancel]');
+      if (reopen && apOrder) {
+        // the same Apple Pay page again (in its tab, or this tab if no new tab is allowed)
+        e.preventDefault();
+        var t = null;
+        try { t = window.open(reopen.href, AP_TAB); } catch (err) { t = null; }
+        if (t) apTab = t; else location.href = reopen.href;
+      }
+      if (cancel && apOrder) {
+        // one last look, in case they paid just now
+        e.preventDefault();
+        var o = apOrder;
+        apToken++;
+        clearTimeout(apTimer);
+        setSending(true, 'Checking payment');
+        appleState(o).then(function (r) {
+          if (r === 'paid' || r === 'check') { appleEnd(o, r); return; }
+          try { if (apTab) apTab.close(); } catch (err) { /* ignore */ }
+          apTab = null;
+          appleEnd(o, 'cancel');   // the saved order stays: if they pay on that page after all, it is finished on the next visit
+        });
+      }
+    }, sig);
     // Pay now pressed before Netlify has answered (a quick customer): wait for it, then go on
     function payAppleWhenReady(o) {
       if (appleSession()) { payApple(o); return; }
@@ -2079,7 +2163,8 @@
       o.notes = o.notes || now.notes || '';
     }
     function finishApple(o, paid) {
-      if (o.onPhone) fromStripe(o);
+      if (o.tab) { if (!o.email && o.stripeDetails && o.stripeDetails.email) o.email = o.stripeDetails.email; }   // the details typed here come first
+      else if (o.onPhone) fromStripe(o);
       appleOpen = null;
       o.cardPaid = !!paid;
       clearPending();

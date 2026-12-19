@@ -1939,3 +1939,8 @@ main > [data-theme="dark"], .footer[data-theme="dark"] { border-top: 1px solid v
 /* ---------- Apple Pay on a computer: the round code to scan with an iPhone, in the Apple Pay row ---------- */
 /* Apple Pay with the code: no Continue button under the choices (the code is already in the row) */
 section[data-checkout] [data-place-order][hidden] { display: none; }
+
+/* Apple Pay: waiting for the payment on the +961 Apple Pay page (in the other tab) */
+section[data-checkout] .apwait { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--co-line); border-radius: 8px; background: var(--co-tint); color: var(--co-ink); font-size: 15px; line-height: 1.55; }
+section[data-checkout] .apwait__links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+section[data-checkout] .apwait__links a { color: var(--co-blue); text-decoration: underline; text-underline-offset: 3px; }
