@@ -29,15 +29,14 @@ Checkout happens on the site. Each order is emailed to your Gmail inbox with its
 | Payment | What the customer sees |
 | --- | --- |
 | Cash on delivery | Place order, then a thank-you screen telling them you will call to arrange delivery. |
-| Credit card | Once the card form is switched on (step 2 below): choosing Credit card opens a grey panel right in the row with Card number, Expiration date, Security code, Name on card and "Use shipping address as billing address". They press Pay now and never leave the page. Your email says PAID with the Stripe payment number (`pi_...`). Until then: Continue to payment opens Stripe's own payment page, and your email says PAID with the Stripe session number (`cs_...`). If card payment isn't possible for that exact bag (only when Netlify isn't answering and no Stripe payment link fits the bag), the Credit card row stays visible but greyed out, with a note under the choices. |
-| PayPal | Once switched on (step 3 below): choosing PayPal puts PayPal's own yellow PayPal button in place of Place order. Pressing it checks the delivery details, then opens PayPal's window for this exact bag; they log in to PayPal and pay there. Back on the checkout they see the thank-you screen, and your email says "paid with PayPal" with the PayPal transaction number. Works for every product. |
+| PayPal | Once switched on (step 2 below): choosing PayPal puts PayPal's own yellow PayPal button in place of Place order. Pressing it checks the delivery details, then opens PayPal's window for this exact bag; they log in to PayPal and pay there. Back on the checkout they see the thank-you screen, and your email says "paid with PayPal" with the PayPal transaction number. Works for every product. |
 | Outside Lebanon | Place order with nothing charged. You contact them with the shipping cost and how to pay. |
 
-**Star rating.** Each order sends ONE email, with the star rating on its last line. The customer presses Place order and sees the thank-you screen straight away. Two seconds later a small window asks "How was ordering from +961?" with 1 to 5 stars and two buttons, Not now and Submit (Submit only works once they pick a star). As soon as they press either button, the order email goes out: order number, items, totals, the customer's details, payment, billing address, and then the star rating. The subject says the result too, for example "New +961 order 961-AB12C: $49, Cash on delivery, rated 4 out of 5 stars", or "rating skipped" if they press Not now. If they close the page, switch apps or go to another page before answering, the order is sent at once with "Skipped (left the page before rating)". If they leave the stars open without answering, it is sent after 3 minutes with "Skipped (no answer within 3 minutes)". If the customer's internet drops at that moment, the thank-you screen says the order has not reached you yet and shows Try again and Send my order on WhatsApp. Orders sent through WhatsApp have no rating.
+**Star rating.** Each order sends ONE email, with the star rating on its last line. The customer presses Place order and sees the thank-you screen straight away. Two seconds later a small window asks "How was ordering from +961?" with 1 to 5 stars and two buttons, Not now and Submit (Submit only works once they pick a star). As soon as they press either button, the order email goes out: order number, items, totals, the customer's details, payment, and then the star rating. The subject says the result too, for example "New +961 order 961-AB12C: $49, Cash on delivery, rated 4 out of 5 stars", or "rating skipped" if they press Not now. If they close the page, switch apps or go to another page before answering, the order is sent at once with "Skipped (left the page before rating)". If they leave the stars open without answering, it is sent after 3 minutes with "Skipped (no answer within 3 minutes)". If the customer's internet drops at that moment, the thank-you screen says the order has not reached you yet and shows Try again and Send my order on WhatsApp. Orders sent through WhatsApp have no rating.
 
 WhatsApp is a second option: a "Prefer WhatsApp?" link under the main button sends the same order as a WhatsApp message. The product pages and the bag also keep their "Order on WhatsApp" buttons.
 
-## Switching on email orders, card payments and PayPal
+## Switching on email orders and PayPal
 
 These settings are at the top of `assets/js/site.js`, inside `CONFIG`.
 
@@ -47,53 +46,27 @@ Every order is emailed to **your Gmail inbox** through Web3Forms (web3forms.com,
 
 The access key is `web3formsKey` in `assets/js/site.js`. It is linked to your Gmail address and is public by design. To send orders to another inbox, create a new key at web3forms.com with that address and replace it.
 
-**2. The card form inside the checkout (Stripe: Visa and Mastercard)**
+**No Stripe on the checkout (since 20 December 2026)**
 
-The card number, expiry date and security code boxes are Stripe's own secure fields, so card details go straight from the customer to Stripe and never touch this website or your email. Taking the payment needs a small piece of server code that holds your Stripe secret key, and GitHub Pages can't run server code, so a few small functions run on Netlify (free) while the shop stays on GitHub Pages:
+You asked for no Stripe on the checkout, so it has none: no Credit card choice, no card form, no Stripe script, no Stripe payment links, and the checkout no longer calls the Netlify payment server. In Lebanon customers pay cash on delivery; abroad, they pay after your shipping quote; and WhatsApp orders still work. Card payments would need another payment company, with your own account there, added to the checkout.
 
-- `netlify/functions/stripe-config.mjs` tells the checkout the card form is ready and gives it the publishable key.
-- `netlify/functions/create-payment.mjs` works out the price on the server and opens the payment with Stripe.
-- `netlify/functions/payment-status.mjs` asks Stripe whether the money really arrived, before the order email says PAID.
+The Netlify project **961-official** (https://961-official.netlify.app) still holds the old payment functions in `netlify/functions` and your money app (below). Nothing on the shop uses those functions any more.
 
-Apple Pay was removed from the checkout on 20 December 2026. The Apple Pay functions (`create-applepay.mjs`, `checkout-status.mjs`, `applepay-open.mjs`, `applepay-domain.mjs` and `lib/paypage.mjs`) stay on Netlify only so that an Apple Pay payment someone started before then can still finish, and the checkout still confirms and emails such an order when the customer comes back. Nothing on the shop opens them any more, so they can be deleted later.
+**2. PayPal (off for now: you chose to skip it on 20 December 2026)**
 
-(The old `create-checkout.mjs` was removed on 17 December 2026; the checkout no longer used it.)
-
-Where it runs: the Netlify project **961-official** (https://961-official.netlify.app), and `stripeApi` in `assets/js/site.js` already points there. That project holds only these functions plus a front page that sends visitors to the shop on GitHub Pages. It is not linked to GitHub, so after changing a function, upload `netlify/functions` again (with `netlify.toml` setting `publish` to a folder with that front page). Netlify's live site must stay public: Project configuration > Access & security > Visitor access, with team login for deploy previews only.
-
-The Stripe keys: the test keys (sandbox) are in Netlify since 17 December 2026, and the card form is on. To change them (for example to the live keys):
-1. Go to app.netlify.com, open the **961-official** project, then Project configuration > Environment variables.
-2. `STRIPE_SECRET_KEY` holds the **Secret key** (`sk_...`) from Stripe > Developers > API keys. Never put this key anywhere else and never send it to anyone (not in a chat or an email either).
-3. `STRIPE_PUBLISHABLE_KEY` holds the **Publishable key** (`pk_...`) from the same Stripe page.
-4. Deploy the functions again so they pick up the change. Until then they keep using the old keys.
-
-Which payment methods Stripe allows is set in Stripe itself (Settings > Payment methods). Cards must stay switched on there. Stripe's current version no longer lets a function choose "card only", so `create-payment.mjs` doesn't send a list of payment methods; the card form only ever pays with a card.
-
-Test with the card 4242 4242 4242 4242, any future date and any 3 digits (4000 0000 0000 0002 shows a declined card). To take real money later, replace both keys in Netlify with the live ones (`sk_live_...` and `pk_live_...`) and deploy the functions again. Both keys must be test keys, or both live keys, or the card form stays off.
-
-If Netlify doesn't answer, or Stripe's fields can't load (for example an ad blocker), the Credit card choice goes back to Stripe's own payment page by itself. If a customer closes the page during the bank's check, the order is finished and emailed the next time they open the checkout, if the money arrived.
-
-If the shop ever moves to another address, add it to `ALLOWED_ORIGINS` in `netlify/functions/lib/catalog.mjs`, so the functions answer it.
-
-**3. PayPal (off for now: you chose to skip it on 20 December 2026)**
-
-PayPal is built into the checkout and switches on as soon as `paypalClientId` at the top of `assets/js/site.js` is filled in (in the build, `src/site.js`). While it is empty, the PayPal choice stays hidden and the FAQ, search and privacy page don't mention PayPal. It is empty now, so customers see only Credit card and Cash on delivery.
+PayPal is built into the checkout and switches on as soon as `paypalClientId` at the top of `assets/js/site.js` is filled in (in the build, `src/site.js`). While it is empty, the PayPal choice stays hidden and the FAQ, search and privacy page don't mention PayPal. It is empty now, so customers see only Cash on delivery.
 
 - **How it works.** When PayPal is chosen, PayPal's own yellow PayPal button takes the place of Place order. Pressing it first checks the delivery details (the PayPal window only opens when they are filled in), then opens PayPal's window for this exact bag: each piece, the delivery fee and the total in US dollars, with the order number. The customer logs in to PayPal and pays there. Back on the checkout, the thank-you screen shows and the order email goes out after the stars. PayPal doesn't ask for a delivery address: the one typed on the checkout is used. If the customer typed no email, the email on their PayPal account goes in the order email.
-- **Every product, no Netlify.** PayPal's script runs in the customer's browser, so PayPal works for every product without the payment server. It only loads once the customer chooses PayPal. Lebanon only, like card and cash; orders abroad still get a shipping quote.
-- **Your order email.** The subject says "paid with PayPal". The Payment line says `PayPal, PAID $X` only when PayPal reports the full amount as completed, with the PayPal transaction number; otherwise `payment PENDING` (wait until PayPal shows it as completed) or `check this payment in your PayPal account`. **Always check in PayPal that the full amount arrived before you ship**: unlike card payments, there is no server double-checking the price. In the +961 Orders app, PayPal orders show as "PayPal" in the Payment column, with "Check PayPal before shipping" in their notes.
+- **Every product, no Netlify.** PayPal's script runs in the customer's browser, so PayPal works for every product without the payment server. It only loads once the customer chooses PayPal. Lebanon only, like cash; orders abroad still get a shipping quote.
+- **Your order email.** The subject says "paid with PayPal". The Payment line says `PayPal, PAID $X` only when PayPal reports the full amount as completed, with the PayPal transaction number; otherwise `payment PENDING` (wait until PayPal shows it as completed) or `check this payment in your PayPal account`. **Always check in PayPal that the full amount arrived before you ship**: there is no server double-checking the price. In the +961 Orders app, PayPal orders show as "PayPal" in the Payment column, with "Check PayPal before shipping" in their notes.
 - **If something goes wrong.** Closing the PayPal window, a declined payment or a PayPal error shows a short message (nothing was charged) with a WhatsApp button, and the customer can press PayPal again or choose another way to pay. If PayPal says it can't be used in that browser or country, the PayPal row hides itself.
 - **Switching it on.** PayPal needs a PayPal Business account that can receive money. PayPal doesn't currently let accounts in Lebanon receive payments, so this needs an account that can. Then: go to developer.paypal.com, log in with that account, open Apps & Credentials, choose **Live**, Create App, and copy the **Client ID** into `paypalClientId`. The Client ID is public by design. **Never put the Secret anywhere in the site, and never send it to anyone.** For a practice run first, use a **Sandbox** app's Client ID and set `paypalTest: true` (the email then says PayPal TEST).
 
-**Checkout look.** The checkout page uses a clean shop-checkout style: a white page, plain simple writing (the Inter font, like the rest of the site), each set of choices in one rounded box with the chosen row in blue, the card and PayPal logos on the right, and a blue button. These styles are at the end of `assets/css/site.css`.
-
-Taking real money needs a Stripe account for a business in a country Stripe supports (check stripe.com/global; I couldn't find Lebanon on that list). Tip: in Stripe, turn on email notifications for successful payments, so Stripe tells you about each one too.
-
-Prices for card payments are set in `netlify/functions/lib/catalog.mjs`, so a visitor can't change what they pay. If you change a price or the delivery fee, change it there and in `assets/js/site.js`.
+**Checkout look.** The checkout page uses a clean shop-checkout style: a white page, plain simple writing (the Inter font, like the rest of the site), each set of choices in one rounded box with the chosen row in blue, a small logo on the right (a dollar bill for cash, the PayPal mark for PayPal), and a blue button. These styles are at the end of `assets/css/site.css`.
 
 ## Your money app: +961 Online Money Finances
 
-Open **https://961-official.netlify.app/money**. Only you can open it: it asks for your password first.
+Open **https://961-official.netlify.app/money**. Only you can open it: it asks for your password first. It shows money from the card and Apple Pay payments the checkout took through Stripe before 20 December 2026; the checkout takes no Stripe payments now, so nothing new arrives here.
 
 - **Ready to send**: money from Apple Pay and card orders that you can send now. **On the way**: newer payments; Stripe holds new payments for a few days before they can be sent.
 - **Total made**: what customers paid by Apple Pay and card (before Stripe's fees), with Apple Pay and card counted separately.
@@ -117,8 +90,8 @@ You didn't give me some business details, so the site uses realistic placeholder
 
 | What | Where |
 | --- | --- |
-| Delivery fee: $4 in Lebanon | `assets/js/site.js` (`deliveryLebanon`) and `netlify/functions/lib/catalog.mjs` (`DELIVERY_LEBANON_CENTS`), plus the text on Shop, product pages, FAQ and Checkout |
-| Free delivery in Lebanon on orders over $99 | `assets/js/site.js` (`freeDeliveryOver`) and `netlify/functions/lib/catalog.mjs` (`FREE_DELIVERY_OVER_CENTS`), plus the text in the home page ticker, Shop, product pages and FAQ. The bag shows how much is left to get it. Card payments for these orders use the Stripe links without the delivery line in `stripeTestLinksFreeDelivery`. There is a card link for every bag of up to 10 hoodies and 10 t-shirts, except a few mixes with many t-shirts (1 hoodie with 8-10 t-shirts, or 3-5 hoodies with 6-10 t-shirts). Those bags show a short note and pay cash on delivery |
+| Delivery fee: $4 in Lebanon | `assets/js/site.js` (`deliveryLebanon`), plus the text on Shop, product pages, FAQ and Checkout |
+| Free delivery in Lebanon on orders over $99 | `assets/js/site.js` (`freeDeliveryOver`), plus the text in the home page ticker, Shop, product pages and FAQ. The bag shows how much is left to get it. |
 | Delivery time: 2 to 4 working days | Shop, product pages (Delivery), FAQ |
 | Exchange policy: 7 days, unworn, $4 exchange fee, 48 hours for damaged items | Product pages (Exchanges), Shop, FAQ |
 | Size measurements | Size Guide page and the size guide pop-up (the `MEASURE` table) |
@@ -145,7 +118,7 @@ The home page has a reviews section and a customer photo section. Both stay hidd
 
 ## Publishing
 
-1. The shop is on GitHub Pages: pushing to the `main` branch publishes it. Only the three small card payment functions need Netlify (see step 2 above); every other part of the site works on any static host.
+1. The shop is on GitHub Pages: pushing to the `main` branch publishes it. The whole shop works on any static host; it needs no Netlify.
 2. Connect your domain.
 3. Once the site is live, make the link previews work everywhere: in each HTML file, change the `og:image` path from `assets/img/og-home.jpg` to the full address, for example `https://yourdomain.com/assets/img/og-home.jpg`. WhatsApp and Instagram need the full address to show the preview image.
 
