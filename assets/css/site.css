@@ -1682,7 +1682,7 @@ html { font-size-adjust: .66; }
 /* ==========================================================================
    Checkout in a clean shop-checkout style (like the example the owner sent):
    a white page, plain sans-serif writing, each set of choices in one rounded
-   box with the chosen row in blue, card and Apple Pay logos on the right,
+   box with the chosen row in blue, card and PayPal logos on the right,
    and a blue Place order button. The rest of the site keeps its own look.
    ========================================================================== */
 section[data-checkout], section[data-checkout] [data-theme] {
@@ -1937,11 +1937,12 @@ main > [data-theme="dark"], .footer[data-theme="dark"] { border-top: 1px solid v
 /* the strip of facts: no slanted words (Inter has no real italic here) */
 .ticker__item:nth-child(4n + 3) { font-style: normal; }
 
-/* ---------- Apple Pay on a computer: the round code to scan with an iPhone, in the Apple Pay row ---------- */
-/* Apple Pay with the code: no Continue button under the choices (the code is already in the row) */
+/* ---------- PayPal: PayPal's own button takes the place of Place order ---------- */
 section[data-checkout] [data-place-order][hidden] { display: none; }
+section[data-checkout] .ppbtn { position: relative; z-index: 0; min-height: 55px; }
+section[data-checkout] .ppbtn.is-loading { display: flex; align-items: center; justify-content: center; border-radius: 8px; background: #F5F5F5; }
+section[data-checkout] .ppbtn.is-loading::before { content: 'Loading PayPal'; font-size: 14px; color: var(--co-sub); }
 
-/* Apple Pay: waiting for the payment on the +961 Apple Pay page (in the other tab) */
-section[data-checkout] .apwait { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--co-line); border-radius: 8px; background: var(--co-tint); color: var(--co-ink); font-size: 15px; line-height: 1.55; }
-section[data-checkout] .apwait__links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
-section[data-checkout] .apwait__links a { color: var(--co-blue); text-decoration: underline; text-underline-offset: 3px; }
+/* the Credit card row while card payment is not ready for the bag: shown, greyed out, with a note under the choices */
+section[data-checkout] .choice.is-off label { cursor: not-allowed; background: #FAFAFA; color: var(--co-sub); }
+section[data-checkout] .choice.is-off .choice__mark, section[data-checkout] .choice.is-off .pay-logos { opacity: .45; }

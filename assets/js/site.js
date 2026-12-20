@@ -26,6 +26,15 @@
     // payment links below instead (the customer pays on Stripe's own page).
     stripeApi: 'https://961-official.netlify.app',
 
+    // SETUP 3: PayPal. When PayPal is chosen at checkout, PayPal's own yellow button takes the place of Place order;
+    // PayPal's window opens to pay, then the order is confirmed here and emailed to you. It needs no Netlify,
+    // so it works for every product. Put your PayPal app's Client ID here (developer.paypal.com >
+    // Apps & Credentials > your app). It is public by design. NEVER put the Secret here.
+    // While this is empty, the PayPal choice stays hidden.
+    paypalClientId: '',
+    // true while the Client ID above is a Sandbox (practice) one: the order email then says PayPal TEST
+    paypalTest: false,
+
     // true shows the card option (Stripe sandbox, test mode) to EVERY visitor. false hides it again
     // (you can still try it with ?cardtest). Stripe's page says "Test mode", and your order email says TEST.
     stripeTestLinksPublic: true,
@@ -1301,6 +1310,24 @@
   }
 
 
+  // PayPal's script (www.paypal.com), loaded once, only when the customer chooses PayPal
+  var paypalLoad = null;
+  function loadPayPal() {
+    if (window.paypal && window.paypal.Buttons) return Promise.resolve(window.paypal);
+    if (paypalLoad) return paypalLoad;
+    paypalLoad = new Promise(function (res, rej) {
+      var s = doc.createElement('script'), done = false;
+      var fail = function () { if (done) return; done = true; paypalLoad = null; if (s.parentNode) s.parentNode.removeChild(s); rej(new Error('PayPal failed to load')); };
+      var timer = setTimeout(fail, 20000);
+      s.src = 'https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(CONFIG.paypalClientId) + '&currency=USD&intent=capture&components=buttons&disable-funding=paylater,venmo,card';
+      s.async = true;
+      s.onload = function () { clearTimeout(timer); if (window.paypal && window.paypal.Buttons) { done = true; res(window.paypal); } else fail(); };
+      s.onerror = function () { clearTimeout(timer); fail(); };
+      doc.head.appendChild(s);
+    });
+    return paypalLoad;
+  }
+
   function initCheckout(sig) {
     var co = $('[data-checkout]', mainEl);
     if (!co) return;
@@ -1310,17 +1337,8 @@
     var cardForm = $('[data-card-form]', co), cardRedirect = $('[data-card-redirect]', co), cardErr = $('[data-card-error]', co);
     var notice = $('[data-send-notice]', co), waAlt = $('[data-wa-order]', co);
     var dest = 'lebanon', sending = false, lastOrder = null;
-    var cardInput = $('#pay-card', co), quoteInput = $('#pay-quote', co), appleInput = $('#pay-apple', co);
-    // Apple Pay works on this device: Safari on a Mac that can pay with Apple Pay
-    var applePay = (function () { try { return !!(window.ApplePaySession && window.ApplePaySession.canMakePayments()); } catch (e) { return false; } })();
-    // an iPhone or iPad (any browser there can use Apple Pay)
-    var iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    // Apple Pay right on this device (Face ID or Touch ID): an iPhone, an iPad, or Safari on a Mac with Apple Pay
-    var appleHere = applePay || iOS;
-    // the Apple Pay choice shows on iPhones, iPads and computers (Chrome, Edge and Firefox there show Apple's own
-    // code to scan with an iPhone); not on Android and other phones, and not in Safari on a Mac that can't use Apple Pay
-    var otherMobile = !iOS && /Android|Mobi|Tablet|Silk|Kindle/i.test(navigator.userAgent);
-    var safariNoPay = !iOS && !!window.ApplePaySession && !applePay;
+    var cardInput = $('#pay-card', co), quoteInput = $('#pay-quote', co), ppInput = $('#pay-paypal', co);
+    var ppWrap = $('[data-paypal-btn]', co), ppUnavailable = false;   // PayPal's button; true if PayPal says it cannot be used here
     // the rounded box around each set of choices: mark its first and last visible row
     function boxEdges() {
       $$('.choices', co).forEach(function (g) {
@@ -1333,12 +1351,9 @@
     //   'inline': the card form inside the Credit card row (Stripe's secure fields; needs CONFIG.stripeApi)
     //   'link':   the customer pays on a Stripe payment link (test mode), then comes back here
     //   'off':    no card payments
-    // Apple Pay (an iPhone, iPad or Safari on a Mac): once Netlify answers, Pay now opens the shop's own Apple Pay
-    // page for this exact bag. Without Netlify: the payment links.
     var linksOn = (CARD_TEST || CONFIG.stripeTestLinksPublic) && !EMBEDDED && !!CONFIG.stripeTestLinks;
     var cardMode = CONFIG.stripeApi && !EMBEDDED ? 'inline' : linksOn ? 'link' : 'off';   // 'inline' until Netlify says otherwise
     var stripeCfg = null, liveKey = false;
-    function appleSession() { return cardMode === 'inline' && !!stripeCfg; }
     // the payment server (Netlify) lists the products it can charge for; an older server that does
     // not list them knows only the black hoodie and the white t-shirt
     function serverKnows(items) {
@@ -1350,25 +1365,27 @@
       $('#pay-cod', co).closest('.choice').hidden = abroad;
       var noLink = linksOn && Cart.count() > 0 && !cardLinkFor(Cart.items);
       var notYet = cardMode === 'inline' && !!stripeCfg && Cart.count() > 0 && !serverKnows(Cart.items);
-      if (cardInput) cardInput.closest('.choice').hidden = abroad || cardMode === 'off' || (cardMode === 'link' && noLink) || notYet;
-      if (appleInput) {
-        // the payment links are test links: no Apple Pay on them once the card form takes real (live) payments
-        var appleOk = appleSession() ? !otherMobile && !safariNoPay && !notYet : linksOn && !noLink && applePay && !liveKey;
-        appleInput.closest('.choice').hidden = abroad || !appleOk;
+      var cardOff = false;
+      if (cardInput) {
+        var cardRow = cardInput.closest('.choice');
+        cardRow.hidden = abroad || cardMode === 'off';
+        cardOff = !cardRow.hidden && ((cardMode === 'link' && noLink) || notYet);
+        cardInput.disabled = cardOff;
+        cardRow.classList.toggle('is-off', cardOff);
       }
+      if (ppInput) ppInput.closest('.choice').hidden = abroad || !paypalOn() || ppUnavailable;
       cardForm.hidden = cardMode !== 'inline';
       cardRedirect.hidden = cardMode === 'inline';
       var unavail = $('[data-card-unavail]', co);
       if (unavail) {
-        unavail.hidden = abroad || !((cardMode === 'link' && noLink) || notYet);
-        unavail.textContent = notYet
-          ? 'Card and Apple Pay payments aren’t available for the new pieces yet. Please choose cash on delivery, or order on WhatsApp.'
-          : (applePay ? 'Card and Apple Pay payments aren’t' : 'Card payment isn’t') + ' available for this exact bag yet. Please choose cash on delivery, or order on WhatsApp.';
+        unavail.hidden = !cardOff;
+        unavail.textContent = (notYet ? 'Card payment for the new pieces is not ready yet' : 'Card payment isn’t available for this exact bag yet') +
+          '. Please choose ' + (ppInput && !ppInput.closest('.choice').hidden ? 'PayPal or cash on delivery' : 'cash on delivery') + ', or order on WhatsApp.';
       }
       quoteInput.closest('.choice').hidden = !abroad;
       var current = form.querySelector('input[name="payment"]:checked');
       if (abroad) quoteInput.checked = true;
-      else if (!current || current.closest('.choice').hidden) $('#pay-cod', co).checked = true;
+      else if (!current || current.disabled || current.closest('.choice').hidden) $('#pay-cod', co).checked = true;
       boxEdges();
     }
 
@@ -1404,20 +1421,26 @@
     function field(name) { return form.elements[name]; }
     function payment() { var r = form.querySelector('input[name="payment"]:checked'); return r ? r.value : null; }
     function payLabel() { var r = form.querySelector('input[name="payment"]:checked'); return r ? r.getAttribute('data-label') : ''; }
-    function paysByCard() { return (payment() === 'card' || payment() === 'applepay') && dest === 'lebanon'; }
+    function paysByCard() { return payment() === 'card' && dest === 'lebanon'; }
+    // Apple Pay is no longer offered; this only finishes an Apple Pay payment started before it was removed
     function viaApple(o) { return o.payment === 'applepay'; }
     function inlineCard() { return cardMode === 'inline' && payment() === 'card' && dest === 'lebanon'; }
+    function paypalOn() { return !!CONFIG.paypalClientId && !EMBEDDED; }
+    function paypalChosen() { return payment() === 'paypal' && dest === 'lebanon' && paypalOn(); }
 
     // the button and the line under it follow the payment method (the chosen row already explains the rest)
-    // Apple Pay with Netlify ready: Pay now opens the Apple Pay page
-    function appleChosen() { return cardMode === 'inline' && payment() === 'applepay' && dest === 'lebanon'; }
-    function submitLabel() { return inlineCard() || appleChosen() ? 'Pay now' : paysByCard() ? 'Continue to payment' : 'Place order'; }
+    // PayPal: PayPal's own button takes the place of Place order
+    function submitLabel() { return inlineCard() ? 'Pay now' : paysByCard() ? 'Continue to payment' : 'Place order'; }
     function updateSubmit() {
+      var pp = paypalChosen();
       if (!sending) $('.btn__label', submitBtn).textContent = submitLabel();
-      note.textContent = dest !== 'lebanon' ? '' : inlineCard() || appleChosen() ? 'Your order is confirmed as soon as the payment goes through.' : payment() === 'cod' ? 'We call you to arrange delivery.' : '';
+      submitBtn.hidden = pp;
+      ppWrap.hidden = !pp;
+      note.textContent = dest !== 'lebanon' ? '' : inlineCard() || pp ? 'Your order is confirmed as soon as the payment goes through.' : payment() === 'cod' ? 'We call you to arrange delivery.' : '';
       notice.hidden = true;
       cardError('');
       if (inlineCard()) mountCard();
+      if (pp) renderPayPal();
     }
 
     // destination
@@ -1658,6 +1681,10 @@
       return o.items.map(function (i) { var p = pv(i.id, i.colour); return p.waName + ', size ' + i.size + ', quantity ' + i.qty + ': ' + money(p.price * i.qty); });
     }
     function totalText(o) { return money(o.total) + (o.fee === null ? ' + shipping' : ''); }
+    function paidLine(o) {
+      if (o.payment === 'paypal') return '\nPaid with PayPal' + (o.ppId ? ' (' + o.ppId + ')' : '') + '.';
+      return '\nPaid by ' + (viaApple(o) ? 'Apple Pay' : 'card') + ' on Stripe' + (o.sessionId || o.paymentId ? ' (' + (o.sessionId || o.paymentId) + ')' : '') + '.';
+    }
     function waMessage(o) {
       var out = [
         "Hi +961, I'd like to place an order.", '',
@@ -1681,6 +1708,11 @@
     function statusFor(o) {
       if (o.intl) return 'Nothing charged yet. Send the shipping quote and how to pay';
       if (o.payment === 'cod') return 'Cash on delivery, collect ' + money(o.total);
+      // PayPal: paid in PayPal's window. Always check it in PayPal before shipping (the website cannot double-check it)
+      if (o.payment === 'paypal') return 'PayPal' + (o.ppTest ? ' TEST (sandbox, no real money)' : '') + ', ' +
+        (o.ppPaid ? 'PAID ' + money(o.total) + '. Check it arrived in your PayPal account before you ship'
+          : o.ppPending ? 'payment PENDING. Wait until PayPal shows it as completed before you ship'
+          : 'check this payment in your PayPal account before you ship') + (o.ppId ? '. PayPal transaction ' + o.ppId : '');
       // paid in the card form inside the checkout
       if (o.payment === 'card' && o.inline) return 'Card (Stripe' + (testPay(o) ? ' TEST' : '') + '), ' + (o.cardPaid ? 'PAID ' + money(o.total) + ' on Stripe' : 'check this payment in your Stripe dashboard before you ship') + '. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.paymentId ? ', payment ' + o.paymentId : '');
       // Apple Pay on Stripe's page for this bag (on this device, or on the iPhone that scanned the code)
@@ -1806,7 +1838,7 @@
       if (!doc.contains(co)) { beaconForm(data); return; }        // already on another page: one last try
       var c = $('.confirm', co);
       if (!c) return;
-      var card = kind === 'card' || kind === 'cardlink';
+      var card = kind === 'card' || kind === 'cardlink' || kind === 'paypal';
       var title = $('[data-confirm-title]', c), text = $('[data-confirm-text]', c);
       var was = [title.textContent, text.textContent];
       var wb = $('[data-confirm-wa]', c), retry = $('[data-confirm-retry]', c), shop = $('[data-confirm-shop]', c), txn = $('[data-confirm-txn]', c);
@@ -1817,7 +1849,7 @@
         ? 'But your order details did not reach us. Check your internet, then tap Try again, or send your order on WhatsApp.'
         : 'Check your internet, then tap Try again, or send your order on WhatsApp instead.';
       txn.hidden = true;
-      wb.href = waLink(waMessage(o) + (card ? '\nPaid by ' + (viaApple(o) ? 'Apple Pay' : 'card') + ' on Stripe' + (o.sessionId || o.paymentId ? ' (' + (o.sessionId || o.paymentId) + ')' : '') + '.' : ''));
+      wb.href = waLink(waMessage(o) + (card ? paidLine(o) : ''));
       $('.btn__label', wb).lastChild.textContent = 'Send my order on WhatsApp';
       wb.hidden = false;
       shop.classList.add('btn--outline');
@@ -1863,7 +1895,8 @@
       cardError('');
       if (!check()) return;
       var o = collect();
-      if (paysByCard()) { if (o.payment === 'applepay' && cardMode === 'inline') payAppleWhenReady(o); else if (inlineCard()) payInline(o); else startCardLink(o); return; }
+      if (paysByCard()) { if (inlineCard()) payInline(o); else startCardLink(o); return; }
+      if (o.payment === 'paypal') { if (paypalChosen()) scrollToEl(ppWrap, false, 120); return; }
       var kind = o.intl ? 'intl' : o.payment;
       clearPending();
       if (!EMBEDDED && !CONFIG.web3formsKey) { showNotice('Online orders are not switched on yet. Send this order on WhatsApp and we will confirm it there.', o); return; }
@@ -2032,143 +2065,98 @@
     }
 
 
-    // Apple Pay: Pay now opens the shop's own Apple Pay page (made on Netlify for this exact bag, the same page the
-    // scan code used to open) in a new tab, never Stripe's checkout page. The customer taps the Apple Pay button there
-    // and confirms (Face ID or Touch ID; on a computer in Chrome, Edge or Firefox, Apple's own code scanned with an
-    // iPhone). This page asks every 2.5 seconds whether the money has arrived, then says thank you and emails the order.
-    var appleOpen = null;   // the open Apple Pay page for this bag, reused if the customer tries again
-    var apWait = $('[data-apple-wait]', co), apTab = null, apOrder = null, apTimer = null, apToken = 0, apLook = null;
-    var AP_TAB = 'plus961-applepay';
-    function payApple(o) {
-      o.test = !!(stripeCfg && stripeCfg.test);
-      // the new tab opens right away, while the press still counts (browsers block tabs opened later)
-      var tab = null;
-      try { tab = window.open('', AP_TAB); } catch (e) { tab = null; }
-      if (tab) {
-        try { tab.document.write('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>+961 Apple Pay</title><p style="font:17px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-align:center;color:#555;margin:40vh 16px 0">Opening Apple Pay…</p>'); tab.document.close(); } catch (e) { /* an earlier Apple Pay tab: it is sent to the new page below */ }
-      }
-      setSending(true, 'Opening Apple Pay');
-      lockForm(true);
-      var token = ++apToken;
-      var key = bagKey(o);
-      var open = appleReady(key) ? Promise.resolve(appleOpen) : newApplePage(o, key);
-      open.then(function (a) {
-        if (token !== apToken) return;
-        o.applePage = true;
-        o.onPhone = true;   // the payment is made on the Apple Pay page, which can also give the details
-        o.tab = true;
-        o.sessionId = a.id;
-        o.savedAt = Date.now();
-        savePending(o);   // if this page closes before the payment is seen, the order is finished on the next visit
-        var moved = false;
-        if (tab && !tab.closed) { try { tab.location.replace(a.url); moved = true; } catch (e) { moved = false; } }
-        if (!moved) { location.href = a.url; return; }   // no new tab allowed: this tab goes to the Apple Pay page
-        apTab = tab;
-        appleWaiting(o, a);
-      }, function (err) {
-        if (token !== apToken) return;
-        try { if (tab) tab.close(); } catch (e) { /* ignore */ }
-        setSending(false);
-        lockForm(false);
-        showNotice(err && err.price
-          ? 'The prices on this page are out of date. Reload the page, then try again. Nothing was charged.'
-          : 'Apple Pay could not start. Check your internet and try again, or choose another way to pay. Nothing was charged.', o);
-      });
-    }
-    // the Apple Pay page for this bag (made on the server, which works out the price); only ever the shop's own page
-    function newApplePage(o, key) {
-      return fetchJson(stripeApi('/api/create-applepay'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ items: o.items, order: { ref: o.ref, name: o.name, phone: o.phone, email: o.email, city: o.city, address: o.address, notes: o.notes }, back: location.origin + location.pathname, on: 'phone' })
-      }, 20000).then(function (j) {
-        var own = stripeApi('/api/applepay-open/') + j.id;
-        if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(j.id || '') || j.url !== own) throw new Error('No payment');
-        // the server's price must match the bag on screen
-        if (j.amount !== Math.round(o.total * 100)) { var err = new Error('price'); err.price = true; throw err; }
-        appleOpen = { key: key, id: j.id, url: own, at: Date.now() };
-        return appleOpen;
-      });
-    }
-    function appleReady(key) { return !!appleOpen && appleOpen.key === key && Date.now() - appleOpen.at < 45 * 60e3; }
-    // waiting for the payment in the other tab
-    function appleWaiting(o, a) {
-      apOrder = o;
-      setSending(true, 'Waiting for your payment');
-      $('[data-apple-reopen]', apWait).href = a.url;
-      apWait.hidden = false;
-      var token = ++apToken, started = Date.now(), busy = false;
-      apLook = function () {
-        if (token !== apToken || busy) return;
-        busy = true;
-        clearTimeout(apTimer);
-        appleState(o).then(function (r) {
-          busy = false;
-          if (token !== apToken) return;
-          if (r === 'paid' || r === 'check') { appleEnd(o, r); return; }
-          if (r === 'expired' || Date.now() - started > 60 * 60e3) { appleEnd(o, 'expired'); return; }
-          apTimer = setTimeout(apLook, 2500);
-        });
+    // PayPal: when PayPal is chosen, PayPal's own yellow button takes the place of Place order. Pressing it checks
+    // the form, then opens PayPal's window for this exact bag (items, delivery and total). The customer logs in and
+    // pays there; PayPal takes the money, and this page says thank you and emails the order (after the stars).
+    // It needs only CONFIG.paypalClientId (no Netlify), so it works for every product.
+    var ppButtons = null, ppOrder = null;
+    function ppMoney(n) { return { currency_code: 'USD', value: (Math.round(n * 100) / 100).toFixed(2) }; }
+    function paypalOrder(o) {
+      return {
+        intent: 'CAPTURE',
+        purchase_units: [{
+          custom_id: o.ref,
+          description: '+961 order ' + o.ref,
+          amount: { currency_code: 'USD', value: ppMoney(o.total).value, breakdown: { item_total: ppMoney(o.subtotal), shipping: ppMoney(o.fee || 0) } },
+          items: o.items.map(function (i) {
+            var p = pv(i.id, i.colour);
+            return { name: (p.name + ' (' + p.colour + ', size ' + i.size + ')').slice(0, 127), quantity: String(i.qty), unit_amount: ppMoney(p.price), category: 'PHYSICAL_GOODS' };
+          })
+        }],
+        // the delivery address is the one typed on this page, so PayPal does not ask for one
+        application_context: { brand_name: '+961', shipping_preference: 'NO_SHIPPING', user_action: 'PAY_NOW' }
       };
-      apTimer = setTimeout(apLook, 2500);
     }
-    // back on this tab: look at once
-    function appleLookNow() { if (apOrder && apLook && !doc.hidden) apLook(); }
-    window.addEventListener('focus', appleLookNow, sig);
-    doc.addEventListener('visibilitychange', appleLookNow, sig);
-    // the wait is over: paid ('paid' or 'check'), 'expired', or 'cancel'
-    function appleEnd(o, why) {
-      apToken++;
-      clearTimeout(apTimer);
-      apOrder = null;
-      apLook = null;
-      apWait.hidden = true;
-      if (why !== 'cancel') { try { if (apTab) apTab.close(); } catch (e) { /* ignore */ } apTab = null; }
-      if (why === 'paid' || why === 'check') { finishApple(o, why === 'paid'); return; }
-      if (why === 'expired') { appleOpen = null; clearPending(); }
+    function ppProblem(text) {
       setSending(false);
       lockForm(false);
-      showNotice(why === 'expired'
-        ? 'The Apple Pay page has expired. Nothing was charged. Press Pay now to try again, or choose another way to pay.'
-        : 'Apple Pay was cancelled. Nothing was charged. You can try again or choose another way to pay.', o);
+      showNotice(text, ppOrder || collect());
     }
-    apWait.addEventListener('click', function (e) {
-      var reopen = e.target.closest('[data-apple-reopen]'), cancel = e.target.closest('[data-apple-cancel]');
-      if (reopen && apOrder) {
-        // the same Apple Pay page again (in its tab, or this tab if no new tab is allowed)
-        e.preventDefault();
-        var t = null;
-        try { t = window.open(reopen.href, AP_TAB); } catch (err) { t = null; }
-        if (t) apTab = t; else location.href = reopen.href;
-      }
-      if (cancel && apOrder) {
-        // one last look, in case they paid just now
-        e.preventDefault();
-        var o = apOrder;
-        apToken++;
-        clearTimeout(apTimer);
-        setSending(true, 'Checking payment');
-        appleState(o).then(function (r) {
-          if (r === 'paid' || r === 'check') { appleEnd(o, r); return; }
-          try { if (apTab) apTab.close(); } catch (err) { /* ignore */ }
-          apTab = null;
-          appleEnd(o, 'cancel');   // the saved order stays: if they pay on that page after all, it is finished on the next visit
+    function renderPayPal() {
+      if (ppButtons || !paypalOn()) return;
+      ppWrap.classList.add('is-loading');
+      loadPayPal().then(function (paypal) {
+        if (ppButtons || !doc.contains(ppWrap)) return;
+        var b = paypal.Buttons({
+          fundingSource: paypal.FUNDING.PAYPAL,
+          style: { layout: 'vertical', color: 'gold', shape: 'rect', label: 'paypal', height: 55, tagline: false },
+          // the PayPal window opens only once the delivery details are filled in
+          onClick: function (data, actions) {
+            notice.hidden = true;
+            if (sending || !paypalChosen() || !check()) return actions.reject();
+            return actions.resolve();
+          },
+          createOrder: function (data, actions) {
+            ppOrder = collect();
+            ppOrder.ppTest = !!CONFIG.paypalTest;
+            lockForm(true);
+            return actions.order.create(paypalOrder(ppOrder));
+          },
+          onApprove: function (data, actions) {
+            var o = ppOrder || collect();
+            setSending(true, 'Processing');
+            lockForm(true);
+            return actions.order.capture().then(function (d) {
+              d = d || {};
+              var issue = Array.isArray(d.details) && d.details[0] && d.details[0].issue;
+              if (issue === 'INSTRUMENT_DECLINED') { setSending(false); return actions.restart(); }   // PayPal asks for another card or account
+              var cap = ((((d.purchase_units || [])[0] || {}).payments || {}).captures || [])[0] || {};
+              if (issue || cap.status === 'DECLINED' || cap.status === 'FAILED') { ppProblem('PayPal could not take the payment, so nothing was charged. Try again, or choose another way to pay.'); return; }
+              paidPayPal(o, d, cap);
+            }, function () {
+              ppProblem('PayPal could not finish the payment. If PayPal shows it as paid, message us on WhatsApp with your order number ' + o.ref + '. If not, try again or choose another way to pay.');
+            });
+          },
+          onCancel: function () { ppProblem('PayPal was closed before paying, so nothing was charged. You can try again or choose another way to pay.'); },
+          onError: function () { ppProblem('PayPal could not start, so nothing was charged. Try again, or choose another way to pay.'); }
         });
-      }
-    }, sig);
-    // Pay now pressed before Netlify has answered (a quick customer): wait for it, then go on
-    function payAppleWhenReady(o) {
-      if (appleSession()) { payApple(o); return; }
-      setSending(true, 'Opening Apple Pay');
-      stripeConfig().then(function () {
-        // the card-form setup above has used Netlify's answer by now
-        setSending(false);
-        if (!doc.contains(form)) return;
-        if (appleSession()) payApple(o);
-        else if (cardMode === 'link' && applePay && cardLinkFor(o.items)) startCardLink(o);
-        else showNotice('Apple Pay is not available right now. Choose another way to pay, or send this order on WhatsApp.', o);
+        if (!b.isEligible()) { ppWrap.classList.remove('is-loading'); ppUnavailable = true; showPaymentChoices(); updateSubmit(); return; }
+        ppButtons = b;
+        return b.render(ppWrap).then(function () { ppWrap.classList.remove('is-loading'); });
+      }).catch(function () {
+        ppWrap.classList.remove('is-loading');
+        if (ppButtons) { try { ppButtons.close(); } catch (e) { /* gone */ } }
+        ppButtons = null;
+        if (doc.contains(form) && paypalChosen()) showNotice('PayPal could not load. Check your internet and try again, or choose another way to pay.', collect());
       });
     }
+    // PayPal's button belongs to this page: close it when the customer moves to another page
+    pageCleanups.push(function () { if (ppButtons) { try { ppButtons.close(); } catch (e) { /* gone */ } ppButtons = null; } });
+    // paid in PayPal's window: thank you, then (after the stars) the order email
+    function paidPayPal(o, d, cap) {
+      var amt = cap.amount || {};
+      o.ppId = String(cap.id || d.id || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40);
+      o.ppPaid = d.status === 'COMPLETED' && cap.status === 'COMPLETED' && amt.currency_code === 'USD' && Math.round(parseFloat(amt.value) * 100) === Math.round(o.total * 100);
+      o.ppPending = !o.ppPaid && cap.status === 'PENDING';
+      // no email typed in: the one on their PayPal account, so you can reach them
+      var ppEmail = d.payer && d.payer.email_address;
+      if (!o.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ppEmail || '')) o.email = String(ppEmail).slice(0, 200);
+      setSending(false);
+      var mail = { status: statusFor(o), subject: 'New +961 order ' + o.ref + ': ' + money(o.total) + ', ' + (o.ppPaid ? 'paid with PayPal' : o.ppPending ? 'PayPal payment pending' : 'PayPal payment to check') + (o.ppTest ? ' (PayPal test)' : '') };
+      if (!CONFIG.web3formsKey) { o.mailFailed = true; showConfirmation(o, 'paypal'); return; }
+      showConfirmation(o, 'paypal', { mail: mail });
+    }
+
     // asks Stripe (through Netlify) how the payment on Stripe's page stands:
     // 'paid', 'check' (done, but not confirmed as paid), 'open', 'expired', or null (no answer)
     function sessionStatus(id) {
@@ -2199,7 +2187,6 @@
     function finishApple(o, paid) {
       if (o.tab) { if (!o.email && o.stripeDetails && o.stripeDetails.email) o.email = o.stripeDetails.email; }   // the details typed here come first
       else if (o.onPhone) fromStripe(o);
-      appleOpen = null;
       o.cardPaid = !!paid;
       clearPending();
       setSending(false);
@@ -2216,6 +2203,9 @@
       var copy = {
         cod: ['Thank you, ' + first + '.', 'We have your order. We will call you on ' + o.phone + ' to arrange delivery, and you pay ' + money(o.total) + ' in cash when it arrives.'],
         card: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) && o.paidWith !== 'card' ? 'Apple Pay' : 'card') + ' payment of ' + money(o.total) + ' went through and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
+        paypal: ['Thank you, ' + first + '.', o.ppPending
+          ? 'Your PayPal payment of ' + money(o.total) + ' is being completed by PayPal, and we have your order. We will call you on ' + o.phone + ' to arrange delivery.'
+          : 'Your ' + (o.ppTest ? 'test ' : '') + 'PayPal payment of ' + money(o.total) + ' went through and your order is confirmed.' + (o.ppTest ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
         intl: ['Thank you, ' + first + '.', 'We have your order. Nothing has been charged. We will contact you on ' + o.phone + ' with the shipping cost to ' + o.dest + ' and how to pay.'],
         cardlink: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) ? 'Apple Pay' : 'card') + ' payment of ' + money(o.total) + ' went through on Stripe and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
         cardlinkUnknown: ['Thank you.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) ? 'Apple Pay' : 'card') + ' payment went through on Stripe.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will contact you to arrange delivery. If you do not hear from us within a day, message us on WhatsApp.'],
@@ -2229,7 +2219,7 @@
       $('[data-confirm-ref]', node).textContent = o.ref || '';
       if (!o.ref) $('[data-confirm-ref]', node).parentNode.hidden = true;
       $('[data-confirm-help]', node).href = waLink(o.ref ? 'Hi +961, I have a question about order ' + o.ref + '.' : 'Hi +961, I paid by card on your website and have a question about my order.');
-      if ((kind === 'card' || kind === 'cardlink') && o.mailFailed) {
+      if ((kind === 'card' || kind === 'cardlink' || kind === 'paypal') && o.mailFailed) {
         var t = $('[data-confirm-txn]', node);
         t.textContent = kind === 'cardlink'
           ? 'Your payment went through, but your order details did not reach us. Tap the button below to send them on WhatsApp.'
@@ -2237,7 +2227,7 @@
         t.hidden = false;
         if (kind === 'cardlink') {
           var wb = $('[data-confirm-wa]', node);
-          wb.href = waLink(waMessage(o) + '\nPaid by ' + (viaApple(o) ? 'Apple Pay' : 'card') + ' on Stripe' + (o.sessionId || o.paymentId ? ' (' + (o.sessionId || o.paymentId) + ')' : '') + '.');
+          wb.href = waLink(waMessage(o) + paidLine(o));
           $('.btn__label', wb).lastChild.textContent = 'Send my order on WhatsApp';
           wb.hidden = false;
           $('[data-confirm-shop]', node).classList.add('btn--outline');
@@ -2328,13 +2318,11 @@
       }
     }
 
-    // back from Stripe's Apple Pay page
+    // back from Stripe's Apple Pay page (a payment started before Apple Pay was removed from the checkout)
     // a message for the customer, once the payment choices are in place (setting them up clears the message)
     function noticeLater(text, o) {
       (cardMode === 'inline' ? stripeConfig() : Promise.resolve()).then(function () {
         if (!doc.contains(form)) return;
-        // Apple Pay chosen again, so Pay now is ready for another try
-        if (o && viaApple(o) && dest === 'lebanon' && !appleInput.closest('.choice').hidden) { appleInput.checked = true; updateSubmit(); }
         showNotice(text, o);
       });
     }
