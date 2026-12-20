@@ -1798,6 +1798,77 @@ section[data-checkout] .choice__panel-text { margin: 0; font-size: 14px; line-he
 
 section[data-checkout] .co__submit-note:empty { display: none; }
 
+/* ==========================================================================
+   All white: every part of the site is plain white with black writing, the
+   way the owner asked. No silver, no black sections, no paper texture.
+   The layout, the photos and the handwriting stay the same; thin grey lines
+   keep the sections apart now that they share one colour.
+   ========================================================================== */
+:root {
+  --silver: #FFFFFF;
+  --paper: #FFFFFF;
+  --paper-2: #F2F2F2;                         /* form fields and small boxes */
+  --photo: #FFFFFF;                           /* the white border around the pinned photos */
+  --tape: rgba(10, 10, 10, .1);
+}
+html { scrollbar-color: var(--black) #F2F2F2; }
+body { background: #FFFFFF; }
+[data-theme="light"], [data-theme="dark"] {
+  --bg: #FFFFFF;
+  --fg: var(--black);
+  --muted: rgba(10, 10, 10, .76);
+  --line: rgba(10, 10, 10, .14);
+  --line-strong: rgba(10, 10, 10, .32);
+  --field: #F5F5F5;
+  background-color: #FFFFFF;
+  background-image: none;
+  color: var(--fg);
+}
+[data-theme="dark"] ::selection { background: var(--black); color: var(--white); }
+.header[data-theme="light"], .header[data-theme="dark"] { --hbg: #FFFFFF; }
+.intro, .curtain { background: #FFFFFF; color: var(--black); }
+/* photos sit straight on the white page */
+.tile--light, .tile--dark, [data-theme="dark"] .tile--light, [data-theme="dark"] .tile--dark, [data-theme="dark"] .set__photo .media { background: #FFFFFF; }
+/* the parts that used to be black get a thin line above (and the strip of facts one below), so the page still reads in sections */
+main > [data-theme="dark"], .footer[data-theme="dark"] { border-top: 1px solid var(--line); }
+.ticker[data-theme="dark"] { border-bottom: 1px solid var(--line); }
+/* the "Pay your way" box in the shop and the cookie notice: white with a thin black frame */
+.note-tile[data-theme="dark"] { border: 1px solid var(--line-strong); }
+.cookie[data-theme="dark"] { border: 1px solid var(--line-strong); box-shadow: 0 12px 32px -12px rgba(10, 10, 10, .25); }
+
+/* ==========================================================================
+   Simple writing everywhere: every page uses the same plain letters as the
+   checkout (Inter), the way the owner asked; no handwriting. The +961 logo
+   keeps its own letters. Notes that were tilted like pen notes sit straight.
+   ========================================================================== */
+:root {
+  --plain: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --hand: var(--plain);
+  --serif: var(--plain);
+  --sans: var(--plain);
+}
+*, *::before, *::after { font-size-adjust: none !important; }
+/* the small words read a little bigger now that they are no longer in capitals */
+.nav__link { font-size: 15px; }
+.btn { font-size: 15px; }
+.link { font-size: 14px; }
+.label { font-size: 13px; }
+@media (max-width: 767px) { .buy-bar .btn { font-size: 14px; } }
+/* the old pen notes: plain, straight and the size of normal writing */
+.hand { font-size: 17px; font-weight: 500; line-height: 1.4; letter-spacing: 0; }
+.collection__note, .steps__note, .gift__title { transform: none; }
+.detail__title { font-size: 18px; }
+.gift__title { font-size: 20px; }
+.card__desc { font-size: 14px; line-height: 1.5; margin-top: -4px; }
+.rate__kicker { font-size: 15px; font-weight: 400; }
+.rate__word { font-size: 17px; }
+.confirm__rated { font-size: 16px; font-weight: 400; }
+.shot__note { font-size: 16px; }
+/* the strip of facts: no slanted words (Inter has no real italic here) */
+.ticker__item:nth-child(4n + 3) { font-style: normal; }
+
+/* ---------- PayPal: PayPal's own button takes the place of Place order ---------- */
+section[data-checkout] [data-place-order][hidden] { display: none; }
 section[data-checkout] .ppbtn { position: relative; z-index: 0; min-height: 55px; }
 section[data-checkout] .ppbtn.is-loading { display: flex; align-items: center; justify-content: center; border-radius: 8px; background: #F5F5F5; }
 section[data-checkout] .ppbtn.is-loading::before { content: 'Loading PayPal'; font-size: 14px; color: var(--co-sub); }
