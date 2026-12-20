@@ -6,7 +6,7 @@
 //   STRIPE_PUBLISHABLE_KEY = pk_test_... (pk_live_... when you go live)
 // Both must be test keys, or both live keys.
 
-import { json, preflight, keyMode, PRODUCTS } from './lib/catalog.mjs';
+import { json, preflight, keyMode } from './lib/catalog.mjs';
 
 export default async (req) => {
   if (req.method === 'OPTIONS') return preflight(req);
@@ -15,8 +15,7 @@ export default async (req) => {
   const sk = String(process.env.STRIPE_SECRET_KEY || '').trim();
   const pkMode = keyMode(pk), skMode = /^(sk|rk)_/.test(sk) ? keyMode(sk) : '';
   if (!pkMode || !skMode || !/^pk_/.test(pk) || pkMode !== skMode) return json({ ready: false }, 200, req);
-  // products: the items these functions can charge for, so the checkout offers card and Apple Pay only for those
-  return json({ ready: true, publishableKey: pk, test: pkMode === 'test', products: Object.keys(PRODUCTS) }, 200, req);
+  return json({ ready: true, publishableKey: pk, test: pkMode === 'test' }, 200, req);
 };
 
 export const config = { path: '/api/stripe-config' };

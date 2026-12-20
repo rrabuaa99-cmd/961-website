@@ -10,8 +10,6 @@ A complete static website for +961. It needs no server code or database: upload 
 | `shop.html` | Shop |
 | `hoodie.html` | +961 Hoodie (Black) |
 | `t-shirt.html` | +961 T-Shirt (White) |
-| `grey-hoodie.html` | +961 Grey Hoodie (Grey), $18 (new, 20 December 2026) |
-| `essentials-tee.html` | +961 Essentials Tee (Black), $14 (new, 20 December 2026) |
 | `checkout.html` | Checkout |
 | `about.html` | About |
 | `size-guide.html` | Size Guide |
@@ -31,7 +29,7 @@ Checkout happens on the site. Each order is emailed to your Gmail inbox with its
 | Payment | What the customer sees |
 | --- | --- |
 | Cash on delivery | Place order, then a thank-you screen telling them you will call to arrange delivery. |
-| Credit card | Once the card form is switched on (step 2 below): choosing Credit card opens a grey panel right in the row with Card number, Expiration date, Security code, Name on card and "Use shipping address as billing address". They press Pay now and never leave the page. Your email says PAID with the Stripe payment number (`pi_...`). Until then: Continue to payment opens Stripe's own payment page, and your email says PAID with the Stripe session number (`cs_...`). If the payment server can't charge for a piece in the bag yet, the Credit card row stays visible but greyed out, with a note under the choices. |
+| Credit card | Once the card form is switched on (step 2 below): choosing Credit card opens a grey panel right in the row with Card number, Expiration date, Security code, Name on card and "Use shipping address as billing address". They press Pay now and never leave the page. Your email says PAID with the Stripe payment number (`pi_...`). Until then: Continue to payment opens Stripe's own payment page, and your email says PAID with the Stripe session number (`cs_...`). If card payment isn't possible for that exact bag (only when Netlify isn't answering and no Stripe payment link fits the bag), the Credit card row stays visible but greyed out, with a note under the choices. |
 | PayPal | Once switched on (step 3 below): choosing PayPal puts PayPal's own yellow PayPal button in place of Place order. Pressing it checks the delivery details, then opens PayPal's window for this exact bag; they log in to PayPal and pay there. Back on the checkout they see the thank-you screen, and your email says "paid with PayPal" with the PayPal transaction number. Works for every product. |
 | Outside Lebanon | Place order with nothing charged. You contact them with the shipping cost and how to pay. |
 
@@ -82,8 +80,8 @@ If the shop ever moves to another address, add it to `ALLOWED_ORIGINS` in `netli
 PayPal is built into the checkout and switches on as soon as `paypalClientId` at the top of `assets/js/site.js` is filled in (in the build, `src/site.js`). While it is empty, the PayPal choice stays hidden and the FAQ and search don't mention PayPal.
 
 - **How it works.** When PayPal is chosen, PayPal's own yellow PayPal button takes the place of Place order. Pressing it first checks the delivery details (the PayPal window only opens when they are filled in), then opens PayPal's window for this exact bag: each piece, the delivery fee and the total in US dollars, with the order number. The customer logs in to PayPal and pays there. Back on the checkout, the thank-you screen shows and the order email goes out after the stars. PayPal doesn't ask for a delivery address: the one typed on the checkout is used. If the customer typed no email, the email on their PayPal account goes in the order email.
-- **Every product, no Netlify.** PayPal's script runs in the customer's browser, so PayPal works for all four pieces without the payment server. It only loads once the customer chooses PayPal. Lebanon only, like card and cash; orders abroad still get a shipping quote.
-- **Your order email.** The subject says "paid with PayPal". The Payment line says `PayPal, PAID $X` only when PayPal reports the full amount as completed, with the PayPal transaction number; otherwise `payment PENDING` (wait until PayPal shows it as completed) or `check this payment in your PayPal account`. **Always check in PayPal that the full amount arrived before you ship**: unlike card payments, there is no server double-checking the price.
+- **Every product, no Netlify.** PayPal's script runs in the customer's browser, so PayPal works for every product without the payment server. It only loads once the customer chooses PayPal. Lebanon only, like card and cash; orders abroad still get a shipping quote.
+- **Your order email.** The subject says "paid with PayPal". The Payment line says `PayPal, PAID $X` only when PayPal reports the full amount as completed, with the PayPal transaction number; otherwise `payment PENDING` (wait until PayPal shows it as completed) or `check this payment in your PayPal account`. **Always check in PayPal that the full amount arrived before you ship**: unlike card payments, there is no server double-checking the price. In the +961 Orders app, PayPal orders show as "PayPal" in the Payment column, with "Check PayPal before shipping" in their notes.
 - **If something goes wrong.** Closing the PayPal window, a declined payment or a PayPal error shows a short message (nothing was charged) with a WhatsApp button, and the customer can press PayPal again or choose another way to pay. If PayPal says it can't be used in that browser or country, the PayPal row hides itself.
 - **Switching it on.** PayPal needs a PayPal Business account that can receive money. PayPal doesn't currently let accounts in Lebanon receive payments, so this needs an account that can. Then: go to developer.paypal.com, log in with that account, open Apps & Credentials, choose **Live**, Create App, and copy the **Client ID** into `paypalClientId`. The Client ID is public by design. **Never put the Secret anywhere in the site, and never send it to anyone.** For a practice run first, use a **Sandbox** app's Client ID and set `paypalTest: true` (the email then says PayPal TEST).
 
@@ -92,23 +90,6 @@ PayPal is built into the checkout and switches on as soon as `paypalClientId` at
 Taking real money needs a Stripe account for a business in a country Stripe supports (check stripe.com/global; I couldn't find Lebanon on that list). Tip: in Stripe, turn on email notifications for successful payments, so Stripe tells you about each one too.
 
 Prices for card payments are set in `netlify/functions/lib/catalog.mjs`, so a visitor can't change what they pay. If you change a price or the delivery fee, change it there and in `assets/js/site.js`.
-
-## The four products
-
-| Product | Price | Page | Size chart |
-| --- | --- | --- | --- |
-| +961 Hoodie, black | $19 | `hoodie.html` | Hoodies |
-| +961 T-Shirt, white | $13 | `t-shirt.html` | T-Shirts |
-| +961 Grey Hoodie (new) | $18 | `grey-hoodie.html` | Hoodies |
-| +961 Essentials Tee, black (new) | $14 | `essentials-tee.html` | T-Shirts |
-
-The grey hoodie and the Essentials tee are separate products (not colour options), each with its own page, photos, close-ups, shop card, search entry and footer link.
-
-- **Paying for the new pieces.** Cash on delivery, WhatsApp and PayPal (once switched on) work for them straight away. Card turns on by itself once the next Netlify update is live (the new price list in `catalog.mjs` goes out with it): the checkout asks Netlify which products it can charge for (`products` in `/api/stripe-config`). Until then, a bag with a new piece shows the Credit card row greyed out, with "Card payment for the new pieces is not ready yet" under the choices, and cash on delivery is chosen. The old Stripe payment links only ever cover the black hoodie and the white t-shirt.
-- **Sizes.** The new pieces use the same size charts as the black hoodie and the white t-shirt (the Size Guide says so). If their measurements are different, send the chart and it gets its own table.
-- **Fabric and stock.** The new pieces show no "Fabric & material" section and no "left" label yet, because I don't know them. Add `fabricName`, `fabric` and `stock` to `greyhoodie` and `essentials` in `P` in the build script (like the black hoodie) and they appear.
-- **Orders app.** The +961 Orders app and the daily backup check list them by name ("1 Grey Hoodie, size M", "2 Essentials Tee, size L") and count them in Hoodies sold and T-shirts sold. PayPal orders show as "PayPal" in the Payment column, with "Check PayPal before shipping" in their notes.
-- **Photos.** From your four photos on white: front and back cut out like the other products (`assets/img/greyhoodie-*.webp`, `essentials-*.webp`), close-ups (`detail-gh-*`, `detail-ess-*`) and link-preview pictures (`og-greyhoodie.jpg`, `og-essentials.jpg`). The style quiz still suggests only the black hoodie and the white t-shirt.
 
 ## Your money app: +961 Online Money Finances
 

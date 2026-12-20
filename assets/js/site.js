@@ -169,7 +169,7 @@
   // Each product lists its colours. The first colour is the default.
   var PRODUCTS = {
     hoodie: {
-      id: 'hoodie', name: '+961 Hoodie', price: 19, url: 'hoodie.html', short: 'Hoodie', fit: 'hoodie',
+      id: 'hoodie', name: '+961 Hoodie', price: 19, url: 'hoodie.html', short: 'Hoodie',
       colours: {
         black: { label: 'Black', img: 'hoodie', tile: 'light',
           alt: ['+961 Hoodie in black, front view with a small white +961 print on the chest', '+961 Hoodie in black, back view with a large white +961 print across the back'],
@@ -178,39 +178,15 @@
       }
     },
     tshirt: {
-      id: 'tshirt', name: '+961 T-Shirt', price: 13, url: 't-shirt.html', short: 'T-Shirt', fit: 'tshirt',
+      id: 'tshirt', name: '+961 T-Shirt', price: 13, url: 't-shirt.html', short: 'T-Shirt',
       colours: {
         white: { label: 'White', img: 'tshirt', tile: 'dark',
           alt: ['+961 T-Shirt in white, front view with a small black +961 print on the chest', '+961 T-Shirt in white, back view with a large black +961 print across the back'],
           desc: 'A white t-shirt with +961 printed small on the chest and large across the back. Crew neck, short sleeves, an easy everyday fit.',
           print: '+961 printed in black on the chest and across the back' }
       }
-    },
-    // fit: which size chart the product uses (the hoodie chart or the t-shirt chart)
-    greyhoodie: {
-      id: 'greyhoodie', name: '+961 Grey Hoodie', price: 18, url: 'grey-hoodie.html', short: 'Hoodie', fit: 'hoodie',
-      colours: {
-        grey: { label: 'Grey', img: 'greyhoodie', tile: 'light',
-          alt: ['+961 Grey Hoodie, front view with a small black +961 print on the chest', '+961 Grey Hoodie, back view with Dress Like You Mean It written across the back'],
-          desc: 'A grey hoodie with a small black +961 on the chest and “Dress Like You Mean It.” written across the back. Hood, front pocket, made for every day.',
-          print: '+961 printed in black on the chest' }
-      }
-    },
-    essentials: {
-      id: 'essentials', name: '+961 Essentials Tee', price: 14, url: 'essentials-tee.html', short: 'Essentials Tee', fit: 'tshirt',
-      colours: {
-        black: { label: 'Black', img: 'essentials', tile: 'light',
-          alt: ['+961 Essentials Tee in black, front view with a small white +961 print on the chest', '+961 Essentials Tee in black, back view with the white Everyday Essentials, est. 2026, +961 print'],
-          desc: 'A black t-shirt with a small white +961 on the chest. On the back: Everyday Essentials, est. 2026, a big +961 and “Dress like you mean it.”',
-          print: '+961 printed in white on the chest' }
-      }
     }
   };
-  // the product shown on a page (hoodie.html, grey-hoodie.html...), or null
-  function productForRoute(route) {
-    var ids = Object.keys(PRODUCTS).filter(function (id) { return PRODUCTS[id].url === route + '.html'; });
-    return ids.length ? ids[0] : null;
-  }
   var CARD_TEST = (function () {
     try {
       var q = new URLSearchParams(location.search).get('cardtest');
@@ -234,7 +210,7 @@
     };
   }
   var SIZES = ['S', 'M', 'L'];
-  var ROUTES = ['index', 'shop', 'hoodie', 't-shirt', 'grey-hoodie', 'essentials-tee', 'checkout', 'about', 'size-guide', 'faq', 'privacy', '404'];
+  var ROUTES = ['index', 'shop', 'hoodie', 't-shirt', 'checkout', 'about', 'size-guide', 'faq', 'privacy', '404'];
 
   /* ------------------------------------------------------------------ utils */
   var doc = document, root = doc.documentElement;
@@ -513,8 +489,7 @@
   var sizeModal = $('#size-modal');
   function openSizeGuide(productId) {
     if (!sizeModal) return;
-    var fit = PRODUCTS[productId] ? PRODUCTS[productId].fit : productId;
-    selectSizeTab(fit === 'tshirt' ? 'tshirt' : 'hoodie');
+    selectSizeTab(productId === 'tshirt' ? 'tshirt' : 'hoodie');
     openLayer(sizeModal);
   }
   function selectSizeTab(id) {
@@ -783,7 +758,7 @@
 
   // the WhatsApp icon in the top bar starts a message about the product you are looking at
   function setFabMessage(route) {
-    var id = productForRoute(route), p = id ? pv(id) : null;
+    var p = route === 'hoodie' ? pv('hoodie') : route === 't-shirt' ? pv('tshirt') : null;
     var href = waLink(p ? 'Hi +961, I have a question about the ' + p.waName + '.' : 'Hi +961, I have a question.');
     $$('[data-wa-quick]').forEach(function (a) { a.href = href; });
   }
@@ -1354,22 +1329,15 @@
     var linksOn = (CARD_TEST || CONFIG.stripeTestLinksPublic) && !EMBEDDED && !!CONFIG.stripeTestLinks;
     var cardMode = CONFIG.stripeApi && !EMBEDDED ? 'inline' : linksOn ? 'link' : 'off';   // 'inline' until Netlify says otherwise
     var stripeCfg = null, liveKey = false;
-    // the payment server (Netlify) lists the products it can charge for; an older server that does
-    // not list them knows only the black hoodie and the white t-shirt
-    function serverKnows(items) {
-      var known = stripeCfg && Array.isArray(stripeCfg.products) ? stripeCfg.products : ['hoodie', 'tshirt'];
-      return items.every(function (i) { return known.indexOf(i.id) > -1; });
-    }
     function showPaymentChoices() {
       var abroad = dest !== 'lebanon';
       $('#pay-cod', co).closest('.choice').hidden = abroad;
       var noLink = linksOn && Cart.count() > 0 && !cardLinkFor(Cart.items);
-      var notYet = cardMode === 'inline' && !!stripeCfg && Cart.count() > 0 && !serverKnows(Cart.items);
       var cardOff = false;
       if (cardInput) {
         var cardRow = cardInput.closest('.choice');
         cardRow.hidden = abroad || cardMode === 'off';
-        cardOff = !cardRow.hidden && ((cardMode === 'link' && noLink) || notYet);
+        cardOff = !cardRow.hidden && cardMode === 'link' && noLink;
         cardInput.disabled = cardOff;
         cardRow.classList.toggle('is-off', cardOff);
       }
@@ -1379,8 +1347,7 @@
       var unavail = $('[data-card-unavail]', co);
       if (unavail) {
         unavail.hidden = !cardOff;
-        unavail.textContent = (notYet ? 'Card payment for the new pieces is not ready yet' : 'Card payment isn’t available for this exact bag yet') +
-          '. Please choose ' + (ppInput && !ppInput.closest('.choice').hidden ? 'PayPal or cash on delivery' : 'cash on delivery') + ', or order on WhatsApp.';
+        unavail.textContent = 'Card payment isn’t available for this exact bag yet. Please choose ' + (ppInput && !ppInput.closest('.choice').hidden ? 'PayPal or cash on delivery' : 'cash on delivery') + ', or order on WhatsApp.';
       }
       quoteInput.closest('.choice').hidden = !abroad;
       var current = form.querySelector('input[name="payment"]:checked');
@@ -1927,7 +1894,6 @@
       return h + ',' + t;
     }
     function cardLinkFor(items) {
-      if (items.some(function (i) { return i.id !== 'hoodie' && i.id !== 'tshirt'; })) return '';   // links exist only for these two
       var sub = 0;
       items.forEach(function (i) { sub += pv(i.id, i.colour).price * i.qty; });
       var links = freeDelivery(sub) ? CONFIG.stripeTestLinksFreeDelivery : CONFIG.stripeTestLinks;
@@ -2557,7 +2523,7 @@
   var current = mainEl.getAttribute('data-route') || 'index';
   var busy = false, ignoreHash = null;
   var curtain = $('.curtain'), curtainLogo = $('.curtain__logo'), curtainLabel = $('.curtain__label');
-  var ROUTE_NAMES = { index: 'Home', shop: 'Shop', hoodie: '+961 Hoodie', 't-shirt': '+961 T-Shirt', 'grey-hoodie': '+961 Grey Hoodie', 'essentials-tee': '+961 Essentials Tee', checkout: 'Checkout', about: 'About', 'size-guide': 'Size Guide', faq: 'FAQ', '404': 'Page not found' };
+  var ROUTE_NAMES = { index: 'Home', shop: 'Shop', hoodie: '+961 Hoodie', 't-shirt': '+961 T-Shirt', checkout: 'Checkout', about: 'About', 'size-guide': 'Size Guide', faq: 'FAQ', '404': 'Page not found' };
   var metaDesc = $('meta[name="description"]');
   var announcer = $('#route-announcer');
 
@@ -2636,7 +2602,7 @@
     syncBack();
     root.setAttribute('data-template', mainEl.getAttribute('data-template') || '');
     $$('[data-nav]').forEach(function (a) {
-      var on = a.getAttribute('data-nav') === current || !!productForRoute(current) && a.getAttribute('data-nav') === 'shop';
+      var on = a.getAttribute('data-nav') === current || (current === 'hoodie' || current === 't-shirt') && a.getAttribute('data-nav') === 'shop';
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
   }
@@ -2661,7 +2627,7 @@
   // Back button: returns to the previous page on this site. With no earlier page here
   // (opened from Instagram, a message or a bookmark), it goes one level up instead:
   // product to Shop, Shop and the other pages to Home.
-  var BACK_TO = { shop: 'index.html', hoodie: 'shop.html', 't-shirt': 'shop.html', 'grey-hoodie': 'shop.html', 'essentials-tee': 'shop.html', checkout: 'shop.html', about: 'index.html', 'size-guide': 'index.html', faq: 'index.html', '404': 'index.html' };
+  var BACK_TO = { shop: 'index.html', hoodie: 'shop.html', 't-shirt': 'shop.html', checkout: 'shop.html', about: 'index.html', 'size-guide': 'index.html', faq: 'index.html', '404': 'index.html' };
   var navDepth = 0;          // pages back inside this site, in the browser history
   var trail = [];            // preview only: pages visited, newest last
   function goBack() {

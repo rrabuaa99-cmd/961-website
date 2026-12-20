@@ -714,7 +714,6 @@ html.has-cursor .pdp__slide button { cursor: none; }
 .swatch { width: 16px; height: 16px; border-radius: var(--radius); border: 1px solid var(--line-strong); }
 .swatch--black { background: var(--black); }
 .swatch--white { background: var(--white); }
-.swatch--grey { background: #6E6E6E; }
 .pdp__desc { font-size: 16px; line-height: 1.7; }
 
 .sizes { display: grid; gap: var(--s2); }
