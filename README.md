@@ -10,6 +10,8 @@ A complete static website for +961. It needs no server code or database: upload 
 | `shop.html` | Shop |
 | `hoodie.html` | +961 Hoodie (Black) |
 | `t-shirt.html` | +961 T-Shirt (White) |
+| `grey-hoodie.html` | +961 Grey Hoodie (Grey), $18 (new, 20 December 2026) |
+| `essentials-tee.html` | +961 Essentials Tee (Black), $14 (new, 20 December 2026) |
 | `checkout.html` | Checkout |
 | `about.html` | About |
 | `size-guide.html` | Size Guide |
@@ -95,6 +97,23 @@ If the shop ever moves to another address, add it to `ALLOWED_ORIGINS` in `netli
 Taking real money needs a Stripe account for a business in a country Stripe supports (check stripe.com/global; I couldn't find Lebanon on that list). Tip: in Stripe, turn on email notifications for successful payments, so Stripe tells you about each one too.
 
 Prices for card payments are set in `netlify/functions/lib/catalog.mjs`, so a visitor can't change what they pay. If you change a price or the delivery fee, change it there and in `assets/js/site.js`.
+
+## The four products
+
+| Product | Price | Page | Size chart |
+| --- | --- | --- | --- |
+| +961 Hoodie, black | $19 | `hoodie.html` | Hoodies |
+| +961 T-Shirt, white | $13 | `t-shirt.html` | T-Shirts |
+| +961 Grey Hoodie (new) | $18 | `grey-hoodie.html` | Hoodies |
+| +961 Essentials Tee, black (new) | $14 | `essentials-tee.html` | T-Shirts |
+
+The grey hoodie and the Essentials tee are separate products (not colour options), each with its own page, photos, close-ups, shop card, search entry and footer link.
+
+- **Paying for the new pieces.** Cash on delivery and WhatsApp work for them straight away. Card and Apple Pay turn on by themselves once the next Netlify update is live (the new price list in `catalog.mjs` goes out with it): the checkout asks Netlify which products it can charge for (`products` in `/api/stripe-config`). Until then, a bag with a new piece shows "Card and Apple Pay payments aren't available for the new pieces yet" and cash on delivery is chosen. The old Stripe payment links only ever cover the black hoodie and the white t-shirt.
+- **Sizes.** The new pieces use the same size charts as the black hoodie and the white t-shirt (the Size Guide says so). If their measurements are different, send the chart and it gets its own table.
+- **Fabric and stock.** The new pieces show no "Fabric & material" section and no "left" label yet, because I don't know them. Add `fabricName`, `fabric` and `stock` to `greyhoodie` and `essentials` in `P` in the build script (like the black hoodie) and they appear.
+- **Orders app.** The +961 Orders app and the daily backup check list them by name ("1 Grey Hoodie, size M", "2 Essentials Tee, size L") and count them in Hoodies sold and T-shirts sold.
+- **Photos.** From your four photos on white: front and back cut out like the other products (`assets/img/greyhoodie-*.webp`, `essentials-*.webp`), close-ups (`detail-gh-*`, `detail-ess-*`) and link-preview pictures (`og-greyhoodie.jpg`, `og-essentials.jpg`). The style quiz still suggests only the black hoodie and the white t-shirt.
 
 ## Your money app: +961 Online Money Finances
 

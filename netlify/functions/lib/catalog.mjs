@@ -3,10 +3,12 @@
 
 export const PRODUCTS = {
   hoodie: { name: '+961 Hoodie', colour: 'Black', cents: 1900 },
-  tshirt: { name: '+961 T-Shirt', colour: 'White', cents: 1300 }
+  tshirt: { name: '+961 T-Shirt', colour: 'White', cents: 1300 },
+  greyhoodie: { name: '+961 Grey Hoodie', colour: 'Grey', cents: 1800 },
+  essentials: { name: '+961 Essentials Tee', colour: 'Black', cents: 1400 }
 };
 export const SIZES = ['S', 'M', 'L'];
-export const COLOURS = { hoodie: { black: 'Black' }, tshirt: { white: 'White' } };
+export const COLOURS = { hoodie: { black: 'Black' }, tshirt: { white: 'White' }, greyhoodie: { grey: 'Grey' }, essentials: { black: 'Black' } };
 export const DELIVERY_LEBANON_CENTS = 400; // PLACEHOLDER: keep equal to deliveryLebanon in assets/js/site.js
 export const FREE_DELIVERY_OVER_CENTS = 9900; // orders over this get free delivery; keep equal to freeDeliveryOver in assets/js/site.js
 
