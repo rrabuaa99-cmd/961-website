@@ -1132,10 +1132,11 @@
         if (shown.length) { shown[0].classList.add('is-first'); shown[shown.length - 1].classList.add('is-last'); }
       });
     }
-    // Payment choices: Cash on delivery in Lebanon (and PayPal, once it is switched on); outside Lebanon, pay after the shipping quote
+    // Payment choices: Card on delivery (Visa / Mastercard) and Cash on delivery in Lebanon (and PayPal, once it is switched on); outside Lebanon, pay after the shipping quote
     function showPaymentChoices() {
       var abroad = dest !== 'lebanon';
       $('#pay-cod', co).closest('.choice').hidden = abroad;
+      $('#pay-card', co).closest('.choice').hidden = abroad;
       if (ppInput) ppInput.closest('.choice').hidden = abroad || !paypalOn() || ppUnavailable;
       quoteInput.closest('.choice').hidden = !abroad;
       var current = form.querySelector('input[name="payment"]:checked');
@@ -1187,7 +1188,7 @@
       if (!sending) $('.btn__label', submitBtn).textContent = submitLabel();
       submitBtn.hidden = pp;
       ppWrap.hidden = !pp;
-      note.textContent = dest !== 'lebanon' ? '' : pp ? 'Your order is confirmed as soon as the payment goes through.' : payment() === 'cod' ? 'We call you to arrange delivery.' : '';
+      note.textContent = dest !== 'lebanon' ? '' : pp ? 'Your order is confirmed as soon as the payment goes through.' : (payment() === 'cod' || payment() === 'card') ? 'We call you to arrange delivery.' : '';
       notice.hidden = true;
       if (pp) renderPayPal();
     }
@@ -1301,6 +1302,7 @@
     function statusFor(o) {
       if (o.intl) return 'Nothing charged yet. Send the shipping quote and how to pay';
       if (o.payment === 'cod') return 'Cash on delivery, collect ' + money(o.total);
+      if (o.payment === 'card') return 'Card on delivery (Visa / Mastercard), collect ' + money(o.total) + ' with the card machine';
       // PayPal: paid in PayPal's window. Always check it in PayPal before shipping (the website cannot double-check it)
       if (o.payment === 'paypal') return 'PayPal' + (o.ppTest ? ' TEST (sandbox, no real money)' : '') + ', ' +
         (o.ppPaid ? 'PAID ' + money(o.total) + '. Check it arrived in your PayPal account before you ship'
@@ -1598,6 +1600,7 @@
       var first = (o.name || '').split(/\s+/)[0];
       var copy = {
         cod: ['Thank you, ' + first + '.', 'We have your order. We will call you on ' + o.phone + ' to arrange delivery, and you pay ' + money(o.total) + ' in cash when it arrives.'],
+        card: ['Thank you, ' + first + '.', 'We have your order. We will call you on ' + o.phone + ' to arrange delivery, and you pay ' + money(o.total) + ' with your Visa or Mastercard when it arrives.'],
         paypal: ['Thank you, ' + first + '.', o.ppPending
           ? 'Your PayPal payment of ' + money(o.total) + ' is being completed by PayPal, and we have your order. We will call you on ' + o.phone + ' to arrange delivery.'
           : 'Your ' + (o.ppTest ? 'test ' : '') + 'PayPal payment of ' + money(o.total) + ' went through and your order is confirmed.' + (o.ppTest ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],

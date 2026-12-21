@@ -29,6 +29,7 @@ Checkout happens on the site. Each order is emailed to your Gmail inbox with its
 | Payment | What the customer sees |
 | --- | --- |
 | Cash on delivery | Place order, then a thank-you screen telling them you will call to arrange delivery. |
+| Credit card (Visa / Mastercard) | Card on delivery, Lebanon only: Place order, then a thank-you screen saying they pay by Visa or Mastercard when the order arrives. Nothing is charged online and no card number is typed on the site; you take the card payment at the door with a card machine (or a tap-to-pay phone app). The email says "Card on delivery (Visa / Mastercard), collect $X with the card machine". |
 | PayPal | Once switched on (step 2 below): choosing PayPal puts PayPal's own yellow PayPal button in place of Place order. Pressing it checks the delivery details, then opens PayPal's window for this exact bag; they log in to PayPal and pay there. Back on the checkout they see the thank-you screen, and your email says "paid with PayPal" with the PayPal transaction number. Works for every product. |
 | Outside Lebanon | Place order with nothing charged. You contact them with the shipping cost and how to pay. |
 
@@ -48,13 +49,13 @@ The access key is `web3formsKey` in `assets/js/site.js`. It is linked to your Gm
 
 **No Stripe on the checkout (since 20 December 2026)**
 
-You asked for no Stripe on the checkout, so it has none: no Credit card choice, no card form, no Stripe script, no Stripe payment links, and the checkout no longer calls the Netlify payment server. In Lebanon customers pay cash on delivery; abroad, they pay after your shipping quote; and WhatsApp orders still work. Card payments would need another payment company, with your own account there, added to the checkout.
+You asked for no Stripe on the checkout, so it has none: no Stripe card form, no Stripe script, no Stripe payment links, and the checkout no longer calls the Netlify payment server. In Lebanon customers pay on delivery, by Visa / Mastercard (with your card machine) or in cash; abroad, they pay after your shipping quote; and WhatsApp orders still work. Paying by card online (before delivery) would need another payment company, with your own account there, added to the checkout.
 
 The Netlify project **961-official** (https://961-official.netlify.app) still holds the old payment functions in `netlify/functions` and your money app (below). Nothing on the shop uses those functions any more.
 
 **2. PayPal (off for now: you chose to skip it on 20 December 2026)**
 
-PayPal is built into the checkout and switches on as soon as `paypalClientId` at the top of `assets/js/site.js` is filled in (in the build, `src/site.js`). While it is empty, the PayPal choice stays hidden and the FAQ, search and privacy page don't mention PayPal. It is empty now, so customers see only Cash on delivery.
+PayPal is built into the checkout and switches on as soon as `paypalClientId` at the top of `assets/js/site.js` is filled in (in the build, `src/site.js`). While it is empty, the PayPal choice stays hidden and the FAQ, search and privacy page don't mention PayPal. It is empty now, so customers see Credit card (on delivery) and Cash on delivery.
 
 - **How it works.** When PayPal is chosen, PayPal's own yellow PayPal button takes the place of Place order. Pressing it first checks the delivery details (the PayPal window only opens when they are filled in), then opens PayPal's window for this exact bag: each piece, the delivery fee and the total in US dollars, with the order number. The customer logs in to PayPal and pays there. Back on the checkout, the thank-you screen shows and the order email goes out after the stars. PayPal doesn't ask for a delivery address: the one typed on the checkout is used. If the customer typed no email, the email on their PayPal account goes in the order email.
 - **Every product, no Netlify.** PayPal's script runs in the customer's browser, so PayPal works for every product without the payment server. It only loads once the customer chooses PayPal. Lebanon only, like cash; orders abroad still get a shipping quote.
