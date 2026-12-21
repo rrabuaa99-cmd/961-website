@@ -1295,7 +1295,7 @@ html.has-bag .co__empty { display: none; }
 .guide { margin-top: var(--s4); }
 .modal__foot { margin-top: var(--s3); }
 
-/* small logos next to a payment choice (the dollar bill, the PayPal mark) */
+/* Visa and Mastercard logos next to the card payment choice */
 .choice__title--logos { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
 .pay-logos { display: inline-flex; gap: 6px; }
 .pay-logo { display: block; width: 38px; height: 24px; flex: none; }
@@ -1323,7 +1323,7 @@ html.has-bag .co__empty { display: none; }
 .free-del__bar { height: 3px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .free-del__bar span { display: block; height: 100%; width: 0; background: var(--fg); border-radius: inherit; }
 
-/* the dollar bill next to Cash on delivery is longer, like real money */
+/* the dollar bill next to Cash on delivery is longer than the card logos, like real money */
 .pay-logo--bill { width: 52px; }
 
 /* ---------- a normal website: nothing changes while scrolling ---------- */
@@ -1346,6 +1346,9 @@ html.has-bag .co__empty { display: none; }
 @media (hover: hover) { .header-wa:hover::before { background: #1EBE5A; } }
 .fab { display: none !important; }
 
+/* note shown when this bag has no card payment page */
+.pay-unavail { margin: 0; padding: 12px 14px; border: 1px dashed var(--line, currentColor); font-size: 13px; line-height: 1.5; opacity: .85; }
+.pay-unavail[hidden] { display: none; }
 
 /* small "Free delivery over $99" tag with a motorcycle emoji */
 .free-tag { display: inline-flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; margin: 12px 0 0; padding: 5px 11px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 13px; line-height: 1.3; font-weight: 500; }
@@ -1678,7 +1681,7 @@ html { font-size-adjust: .66; }
 /* ==========================================================================
    Checkout in a clean shop-checkout style (like the example the owner sent):
    a white page, plain sans-serif writing, each set of choices in one rounded
-   box with the chosen row in blue, small logos on the right,
+   box with the chosen row in blue, card and Apple Pay logos on the right,
    and a blue Place order button. The rest of the site keeps its own look.
    ========================================================================== */
 section[data-checkout], section[data-checkout] [data-theme] {
@@ -1758,6 +1761,7 @@ section[data-checkout] .choice__title--logos { display: flex; align-items: cente
 section[data-checkout] .pay-logos { margin-left: auto; gap: 6px; }
 section[data-checkout] .choice__text { display: none; grid-column: 2; font-size: 14px; line-height: 1.5; color: var(--co-sub); }
 section[data-checkout] .choice > input:checked + label .choice__text { display: block; }
+section[data-checkout] .pay-unavail { padding: 12px 14px; border: 1px solid var(--co-line); border-radius: 8px; background: #FAFAFA; font-size: 14px; opacity: 1; }
 
 /* buttons: blue and rounded; WhatsApp stays green */
 section[data-checkout] .btn { min-height: 56px; border-radius: 8px; font: 600 17px/1 var(--sans); letter-spacing: 0 !important; }
@@ -1788,7 +1792,9 @@ section[data-checkout] .confirm__rated { font: 400 17px/1.4 var(--sans); color: 
 
 /* ==========================================================================
    Payment rows that open a grey panel when chosen (like the example the owner
-   sent): each row holds one short line.
+   sent): the Credit card row holds the card form itself (Stripe's secure card
+   fields, the name on the card and the billing address tick box); the other
+   rows hold one short line.
    ========================================================================== */
 section[data-checkout] .choice__panel { display: none; margin-top: -1px; padding: 16px; border: 1px solid var(--co-border); background: #F5F5F5; color: var(--co-ink); }
 section[data-checkout] .choice > input:checked ~ .choice__panel { display: block; }
@@ -1796,7 +1802,70 @@ section[data-checkout] .choice--panel.is-last > input:checked + label { border-b
 section[data-checkout] .choice--panel.is-last .choice__panel { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
 section[data-checkout] .choice__panel-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--co-sub); }
 
+/* "you go to Stripe's page" panel: a small browser picture with an arrow, then one line */
+section[data-checkout] .redirect { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 8px 4px; text-align: center; }
+section[data-checkout] .redirect__pic { color: #8A8A8A; }
+section[data-checkout] .redirect p { max-width: 34em; margin: 0; font-size: 14px; line-height: 1.5; color: var(--co-ink); }
+
+/* the card form */
+section[data-checkout] .cardform { display: grid; gap: 14px; }
+section[data-checkout] .cardform[hidden] { display: none; }
+section[data-checkout] .cfields-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+section[data-checkout] .cfield { position: relative; min-width: 0; }
+section[data-checkout] .cfield__box { position: relative; height: 52px; border: 1px solid var(--co-line); border-radius: 5px; background: #FFFFFF; cursor: text; }
+section[data-checkout] .cfield__box:hover { border-color: var(--co-border); }
+section[data-checkout] .cfield.is-focus .cfield__box,
+section[data-checkout] .cfield__box:focus-within { border-color: var(--co-blue); box-shadow: 0 0 0 1px var(--co-blue); }
+section[data-checkout] .cfield.is-invalid .cfield__box { border-color: var(--co-error); box-shadow: 0 0 0 1px var(--co-error); }
+
+/* the small label at the top once something is typed (empty fields show it as grey text inside instead) */
+section[data-checkout] .cfield__label { position: absolute; left: 13px; right: 44px; top: 7px; overflow: hidden; font: 400 12px/16px var(--sans); color: var(--co-sub); white-space: nowrap; text-overflow: ellipsis; pointer-events: none; visibility: hidden; }
+section[data-checkout] .cfield.has-value .cfield__label { visibility: visible; }
+section[data-checkout] .cfield:not(.cfield--icon) .cfield__label { right: 13px; }
+
+/* Stripe's secure field sits in here: in the middle when empty, lower once the small label shows */
+section[data-checkout] .cfield__el { position: absolute; left: 13px; right: 13px; top: 15px; height: 20px; }
+section[data-checkout] .cfield--icon .cfield__el { right: 44px; }
+section[data-checkout] .cfield.has-value .cfield__el { top: 24px; }
+/* until Stripe's field has loaded, the box shows the same grey words */
+section[data-checkout] .cfield__el:empty::before { content: attr(data-ph); font: 400 16px/20px var(--sans); color: #8A8A8A; }
+
+section[data-checkout] .cfield__icon { position: absolute; top: 50%; right: 13px; display: flex; width: 20px; height: 20px; align-items: center; justify-content: center; margin-top: -10px; color: #707070; }
+section[data-checkout] .cfield__help { padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; }
+section[data-checkout] .cfield__help:hover, section[data-checkout] .cfield__help[aria-expanded="true"] { color: var(--co-ink); }
+section[data-checkout] .cfield__help:focus-visible { outline: 2px solid var(--co-blue); outline-offset: 2px; }
+section[data-checkout] .cfield__tip { margin: 8px 0 0; padding: 10px 12px; border-radius: 5px; background: #1E1E1E; font-size: 13px; line-height: 1.45; color: #FFFFFF; }
+section[data-checkout] .cfield__tip[hidden] { display: none; }
+
+/* our own text boxes in the panel (name on card, billing address) behave the same way */
+section[data-checkout] .cfield__input { display: block; width: 100%; height: 100%; padding: 0 13px; border: 0; border-radius: 5px; background: transparent; font: 400 16px/20px var(--sans); color: var(--co-ink); outline: none; -webkit-appearance: none; appearance: none; }
+section[data-checkout] .cfield__input::placeholder { color: #8A8A8A; opacity: 1; }
+section[data-checkout] .cfield--text .cfield__input:not(:placeholder-shown) { padding-top: 18px; }
+section[data-checkout] .cfield--text .cfield__input:not(:placeholder-shown) + .cfield__label { visibility: visible; }
+section[data-checkout] .cfield--text:has(.cfield__clear:not([hidden])) .cfield__input { padding-right: 44px; }
+section[data-checkout] .cfield__clear { position: absolute; top: 50%; right: 12px; display: flex; width: 24px; height: 24px; margin-top: -12px; padding: 2px; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: none; color: var(--co-blue); cursor: pointer; }
+section[data-checkout] .cfield__clear[hidden] { display: none; }
+section[data-checkout] .cfield__clear:focus-visible { outline: 2px solid var(--co-blue); outline-offset: 1px; }
+
+section[data-checkout] .cfield__err { display: none; margin: 6px 0 0; font-size: 13px; line-height: 1.4; color: var(--co-error); }
+section[data-checkout] .cfield.is-invalid .cfield__err { display: block; }
+
+/* "Use shipping address as billing address" */
+section[data-checkout] .check { position: relative; display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; font-size: 15px; line-height: 1.35; color: var(--co-ink); cursor: pointer; }
+section[data-checkout] .check input { position: absolute; width: 18px; height: 18px; margin: 0; opacity: 0; }
+section[data-checkout] .check__box { display: flex; flex: none; width: 18px; height: 18px; align-items: center; justify-content: center; border: 1px solid var(--co-border); border-radius: 4px; background: #FFFFFF; color: transparent; }
+section[data-checkout] .check input:checked + .check__box { border-color: var(--co-blue); background: var(--co-blue); color: #FFFFFF; }
+section[data-checkout] .check input:focus-visible + .check__box { outline: 2px solid var(--co-blue); outline-offset: 2px; }
+section[data-checkout] .cardform__billing { display: grid; gap: 14px; }
+section[data-checkout] .cardform__billing[hidden] { display: none; }
+section[data-checkout] .cardform__sub { margin: 4px 0 -2px; font: 600 15px/1.3 var(--sans); }
+section[data-checkout] .cardform__error { margin: 0; padding: 12px 14px; border: 1px solid var(--co-error); border-radius: 5px; background: #FFF5F5; font-size: 14px; line-height: 1.45; color: var(--co-error); }
+section[data-checkout] .cardform__error[hidden] { display: none; }
 section[data-checkout] .co__submit-note:empty { display: none; }
+
+@media (max-width: 380px) {
+  section[data-checkout] .cfields-2 { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* ==========================================================================
    All white: every part of the site is plain white with black writing, the
@@ -1867,9 +1936,11 @@ main > [data-theme="dark"], .footer[data-theme="dark"] { border-top: 1px solid v
 /* the strip of facts: no slanted words (Inter has no real italic here) */
 .ticker__item:nth-child(4n + 3) { font-style: normal; }
 
-/* ---------- PayPal: PayPal's own button takes the place of Place order ---------- */
+/* ---------- Apple Pay on a computer: the round code to scan with an iPhone, in the Apple Pay row ---------- */
+/* Apple Pay with the code: no Continue button under the choices (the code is already in the row) */
 section[data-checkout] [data-place-order][hidden] { display: none; }
-section[data-checkout] .ppbtn { position: relative; z-index: 0; min-height: 55px; }
-section[data-checkout] .ppbtn.is-loading { display: flex; align-items: center; justify-content: center; border-radius: 8px; background: #F5F5F5; }
-section[data-checkout] .ppbtn.is-loading::before { content: 'Loading PayPal'; font-size: 14px; color: var(--co-sub); }
 
+/* Apple Pay: waiting for the payment on the +961 Apple Pay page (in the other tab) */
+section[data-checkout] .apwait { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--co-line); border-radius: 8px; background: var(--co-tint); color: var(--co-ink); font-size: 15px; line-height: 1.55; }
+section[data-checkout] .apwait__links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+section[data-checkout] .apwait__links a { color: var(--co-blue); text-decoration: underline; text-underline-offset: 3px; }
