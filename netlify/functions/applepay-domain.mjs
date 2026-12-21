@@ -14,7 +14,26 @@ export default async (req) => {
   if (!/^(sk|rk)_/.test(secret) || !keyMode(secret)) return out({ error: 'Stripe is not set up yet.' }, 503);
   try {
     const r = await applePayDomain(secret, { validate: true });
-    return out({ ...r, mode: keyMode(secret) }, 200);
+    // is Google Pay switched on in Stripe's payment method settings (Settings > Payment methods)?
+    // With ?googlepay=on it is switched on in the default settings (the +961 Google Pay page needs it); otherwise only read.
+    let wallets = null, switched = null;
+    try {
+      const H = { Authorization: `Bearer ${secret}`, 'Stripe-Version': '2026-11-18.endive' };
+      const list = () => fetch('https://api.stripe.com/v1/payment_method_configurations?limit=10', { headers: H }).then((res) => res.json());
+      let j = await list();
+      const def = (j.data || []).find((c) => c.is_default);
+      if (new URL(req.url).searchParams.get('googlepay') === 'on' && def && !(def.google_pay && def.google_pay.display_preference && def.google_pay.display_preference.value === 'on')) {
+        const up = await fetch(`https://api.stripe.com/v1/payment_method_configurations/${def.id}`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ 'google_pay[display_preference][preference]': 'on' }) });
+        const u = await up.json().catch(() => ({}));
+        switched = up.ok ? 'Google Pay switched on' : 'Stripe said: ' + ((u.error && u.error.message) || up.status);
+        j = await list();
+      }
+      wallets = (j.data || []).map((c) => ({ name: c.name, isDefault: !!c.is_default, active: !!c.active,
+        googlePay: c.google_pay ? { available: !!c.google_pay.available, preference: c.google_pay.display_preference && c.google_pay.display_preference.value } : null,
+        applePay: c.apple_pay ? { available: !!c.apple_pay.available, preference: c.apple_pay.display_preference && c.apple_pay.display_preference.value } : null }));
+    } catch (e) { wallets = 'could not read: ' + String(e.message || e); }
+    return out({ ...r, mode: keyMode(secret), wallets, switched }, 200);
   } catch (e) {
     console.error('Stripe error', e.message);
     return out({ error: String(e.message || e) }, 502);

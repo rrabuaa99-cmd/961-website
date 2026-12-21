@@ -22,7 +22,9 @@ export async function applePayDomain(secret, { validate = false } = {}) {
   else if (!d.enabled) d = await call(`${API}/${d.id}`, { method: 'POST', headers: form, body: new URLSearchParams({ enabled: 'true' }) });
   if (validate && d.apple_pay && d.apple_pay.status !== 'active') d = await call(`${API}/${d.id}/validate`, { method: 'POST', headers });
   const ap = d.apple_pay || {};
-  return { domain: d.domain_name, enabled: !!d.enabled, applePay: ap.status || 'unknown', error: (ap.status_details && ap.status_details.error_message) || '' };
+  const gp = d.google_pay || {};
+  return { domain: d.domain_name, enabled: !!d.enabled, applePay: ap.status || 'unknown', error: (ap.status_details && ap.status_details.error_message) || '',
+    googlePay: gp.status || 'unknown', googlePayError: (gp.status_details && gp.status_details.error_message) || '' };
 }
 
 // once per running copy of a function (and again after 6 hours); never slows down or breaks the caller
