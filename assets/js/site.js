@@ -1166,11 +1166,11 @@
         if (!cfg || !doc.contains(box)) return null;
         return loadStripe(cfg.publishableKey).then(function (stripe) {
           if (!doc.contains(box)) return;
-          gxEls = stripe.elements({ mode: 'payment', amount: gxCents(), currency: 'usd', paymentMethodCreation: 'manual', locale: 'en', appearance: { variables: { borderRadius: '2px' } } });
+          gxEls = stripe.elements({ mode: 'payment', amount: gxCents(), currency: 'usd', paymentMethodCreation: 'manual', locale: 'en', appearance: { variables: { borderRadius: '8px' } } });
           var el = gxEls.create('expressCheckout', {
             buttonHeight: 55,
-            buttonType: { googlePay: 'buy' },
-            buttonTheme: { googlePay: 'black' },
+            buttonType: { googlePay: 'plain' },
+            buttonTheme: { googlePay: 'white' },
             paymentMethods: { applePay: 'never', googlePay: 'always', link: 'never', paypal: 'never', amazonPay: 'never', klarna: 'never' }
           });
           el.on('ready', function (e) {
@@ -2412,11 +2412,11 @@
       if (!express || !cfg || EMBEDDED || !Cart.count()) return;
       loadStripe(cfg.publishableKey).then(function (stripe) {
         if (!doc.contains(form) || !Cart.count()) return;
-        expressEls = stripe.elements({ mode: 'payment', amount: expressCents(), currency: 'usd', paymentMethodCreation: 'manual', locale: 'en' });
+        expressEls = stripe.elements({ mode: 'payment', amount: expressCents(), currency: 'usd', paymentMethodCreation: 'manual', locale: 'en', appearance: { variables: { borderRadius: '8px' } } });
         var el = expressEls.create('expressCheckout', {
           buttonHeight: 48,
-          buttonType: { googlePay: 'buy' },
-          buttonTheme: { googlePay: 'black' },
+          buttonType: { googlePay: 'plain' },
+          buttonTheme: { googlePay: 'white' },
           paymentMethods: { applePay: 'never', googlePay: 'always', link: 'never', paypal: 'never', amazonPay: 'never', klarna: 'never' }
         });
         el.on('ready', function (e) {
