@@ -4,7 +4,7 @@
 // It only ever registers this one address, so it is safe to leave open. Uses STRIPE_SECRET_KEY.
 
 import { keyMode } from './lib/catalog.mjs';
-import { applePayDomain } from './lib/applepay-domain.mjs';
+import { applePayDomain, SHOP_HOST } from './lib/applepay-domain.mjs';
 
 const out = (data, status) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
@@ -14,6 +14,10 @@ export default async (req) => {
   if (!/^(sk|rk)_/.test(secret) || !keyMode(secret)) return out({ error: 'Stripe is not set up yet.' }, 503);
   try {
     const r = await applePayDomain(secret, { validate: true });
+    // the shop's own address, for the Google Pay express checkout button (registered here if it is missing)
+    let shop = null;
+    try { const s = await applePayDomain(secret, { host: SHOP_HOST }); shop = { domain: s.domain, enabled: s.enabled, googlePay: s.googlePay, googlePayError: s.googlePayError }; }
+    catch (e) { shop = { error: String(e.message || e) }; }
     // is Google Pay switched on in Stripe's payment method settings (Settings > Payment methods)?
     // With ?googlepay=on it is switched on in the default settings (the +961 Google Pay page needs it); otherwise only read.
     let wallets = null, switched = null;
@@ -33,7 +37,7 @@ export default async (req) => {
         googlePay: c.google_pay ? { available: !!c.google_pay.available, preference: c.google_pay.display_preference && c.google_pay.display_preference.value } : null,
         applePay: c.apple_pay ? { available: !!c.apple_pay.available, preference: c.apple_pay.display_preference && c.apple_pay.display_preference.value } : null }));
     } catch (e) { wallets = 'could not read: ' + String(e.message || e); }
-    return out({ ...r, mode: keyMode(secret), wallets, switched }, 200);
+    return out({ ...r, mode: keyMode(secret), wallets, switched, shop }, 200);
   } catch (e) {
     console.error('Stripe error', e.message);
     return out({ error: String(e.message || e) }, 502);

@@ -1647,6 +1647,8 @@
     }
     function statusFor(o) {
       if (o.intl) return 'Nothing charged yet. Send the shipping quote and how to pay';
+      // Google Pay express checkout (the button above the form)
+      if (o.express) return 'Google Pay express checkout (Stripe' + (testPay(o) ? ' TEST' : '') + '), ' + (o.cardPaid ? 'PAID ' + money(o.total) + ' on Stripe' : 'check this payment in your Stripe dashboard before you ship') + '. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.paymentId ? ', payment ' + o.paymentId : '');
       if (o.payment === 'cod') return 'Cash on delivery, collect ' + money(o.total);
       // paid in the card form inside the checkout
       if (o.payment === 'card' && o.inline) return 'Card (Stripe' + (testPay(o) ? ' TEST' : '') + '), ' + (o.cardPaid ? 'PAID ' + money(o.total) + ' on Stripe' : 'check this payment in your Stripe dashboard before you ship') + '. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.paymentId ? ', payment ' + o.paymentId : '');
@@ -1784,7 +1786,7 @@
         ? 'But your order details did not reach us. Check your internet, then tap Try again, or send your order on WhatsApp.'
         : 'Check your internet, then tap Try again, or send your order on WhatsApp instead.';
       txn.hidden = true;
-      wb.href = waLink(waMessage(o) + (card ? '\nPaid by ' + (viaApple(o) ? 'Google Pay' : 'card') + ' on Stripe' + (o.sessionId || o.paymentId ? ' (' + (o.sessionId || o.paymentId) + ')' : '') + '.' : ''));
+      wb.href = waLink(waMessage(o) + (card ? '\nPaid by ' + (viaApple(o) || o.express ? 'Google Pay' : 'card') + ' on Stripe' + (o.sessionId || o.paymentId ? ' (' + (o.sessionId || o.paymentId) + ')' : '') + '.' : ''));
       $('.btn__label', wb).lastChild.textContent = 'Send my order on WhatsApp';
       wb.hidden = false;
       shop.classList.add('btn--outline');
@@ -2181,7 +2183,7 @@
       var first = (o.name || '').split(/\s+/)[0];
       var copy = {
         cod: ['Thank you, ' + first + '.', 'We have your order. We will call you on ' + o.phone + ' to arrange delivery, and you pay ' + money(o.total) + ' in cash when it arrives.'],
-        card: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) && o.paidWith !== 'card' ? 'Google Pay' : 'card') + ' payment of ' + money(o.total) + ' went through and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
+        card: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + ((viaApple(o) && o.paidWith !== 'card') || o.express ? 'Google Pay' : 'card') + ' payment of ' + money(o.total) + ' went through and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
         intl: ['Thank you, ' + first + '.', 'We have your order. Nothing has been charged. We will contact you on ' + o.phone + ' with the shipping cost to ' + o.dest + ' and how to pay.'],
         cardlink: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) ? 'Google Pay' : 'card') + ' payment of ' + money(o.total) + ' went through on Stripe and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
         cardlinkUnknown: ['Thank you.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) ? 'Google Pay' : 'card') + ' payment went through on Stripe.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will contact you to arrange delivery. If you do not hear from us within a day, message us on WhatsApp.'],
@@ -2203,7 +2205,7 @@
         t.hidden = false;
         if (kind === 'cardlink') {
           var wb = $('[data-confirm-wa]', node);
-          wb.href = waLink(waMessage(o) + '\nPaid by ' + (viaApple(o) ? 'Google Pay' : 'card') + ' on Stripe' + (o.sessionId || o.paymentId ? ' (' + (o.sessionId || o.paymentId) + ')' : '') + '.');
+          wb.href = waLink(waMessage(o) + '\nPaid by ' + (viaApple(o) || o.express ? 'Google Pay' : 'card') + ' on Stripe' + (o.sessionId || o.paymentId ? ' (' + (o.sessionId || o.paymentId) + ')' : '') + '.');
           $('.btn__label', wb).lastChild.textContent = 'Send my order on WhatsApp';
           wb.hidden = false;
           $('[data-confirm-shop]', node).classList.add('btn--outline');
@@ -2248,6 +2250,138 @@
       });
     }
 
+    // Express checkout: a Google Pay button above the form. Google Pay gives the name, email, phone number and
+    // delivery address, so the customer skips the form. Lebanon only. It shows only once Google Pay is ready in
+    // this browser; until then (or if it can't load) the checkout looks exactly as before. Same Stripe payment as
+    // the card boxes (practice mode while Netlify has test keys); the order email goes out after Stripe says paid.
+    var express = $('[data-express]', co), expressBtn = $('[data-express-btn]', co), expressErr = $('[data-express-error]', co);
+    var expressEls = null, expressOk = false;
+    function expressFee() { return Math.round(deliveryFee(Cart.subtotal()) * 100); }
+    function expressCents() { return Math.round(Cart.subtotal() * 100) + expressFee(); }
+    function expressError(msg) { if (expressErr) { expressErr.textContent = msg || ''; expressErr.hidden = !msg; } }
+    function showExpress() {
+      if (!express || !expressOk) return;
+      express.classList.remove('express--wait');
+      express.hidden = dest !== 'lebanon' || !Cart.count();
+    }
+    function setupExpress(cfg) {
+      if (!express || !cfg || EMBEDDED || !Cart.count()) return;
+      loadStripe(cfg.publishableKey).then(function (stripe) {
+        if (!doc.contains(form) || !Cart.count()) return;
+        expressEls = stripe.elements({ mode: 'payment', amount: expressCents(), currency: 'usd', paymentMethodCreation: 'manual', locale: 'en' });
+        var el = expressEls.create('expressCheckout', {
+          buttonHeight: 48,
+          buttonType: { googlePay: 'buy' },
+          buttonTheme: { googlePay: 'black' },
+          paymentMethods: { applePay: 'never', googlePay: 'always', link: 'never', paypal: 'never', amazonPay: 'never', klarna: 'never' }
+        });
+        el.on('ready', function (e) {
+          expressOk = !!(e && e.availablePaymentMethods && e.availablePaymentMethods.googlePay);
+          showExpress();
+        });
+        el.on('loaderror', function () { expressOk = false; });
+        // Google asks for these (it must be answered within one second, so nothing slow happens here)
+        el.on('click', function (e) {
+          expressError('');
+          notice.hidden = true;
+          var f = expressFee();
+          e.resolve({
+            emailRequired: true,
+            phoneNumberRequired: true,
+            shippingAddressRequired: true,
+            allowedShippingCountries: ['LB'],
+            shippingRates: [{ id: 'lebanon', displayName: f ? 'Delivery in Lebanon (2 to 4 working days)' : 'Free delivery in Lebanon (2 to 4 working days)', amount: f }]
+          });
+        });
+        el.on('confirm', function (e) { payExpress(stripe, e); });
+        el.mount(expressBtn);
+      }).catch(function () { /* no express checkout: the form works as before */ });
+    }
+    function addrLine(a) {
+      a = a || {};
+      return [a.line1, a.line2, a.city, a.state, a.postal_code].map(function (x) { return String(x || '').trim(); }).filter(Boolean).join(', ');
+    }
+    function payExpress(stripe, e) {
+      var ship = e.shippingAddress || {}, sa = ship.address || {}, bd = e.billingDetails || {};
+      var f = deliveryFee(Cart.subtotal());
+      var o = {
+        ref: checkoutRef,
+        name: String(ship.name || bd.name || '').trim(),
+        phone: String(bd.phone || '').trim(),
+        email: String(bd.email || '').trim(),
+        intl: false, dest: 'Lebanon',
+        city: String(sa.city || sa.state || '').trim(),
+        address: [sa.line1, sa.line2, sa.state && sa.state !== sa.city ? sa.state : '', sa.postal_code].map(function (x) { return String(x || '').trim(); }).filter(Boolean).join(', '),
+        notes: field('notes').value.trim().replace(/\s*\n\s*/g, ' '),
+        billing: addrLine(bd.address) ? 'From Google Pay: ' + addrLine(bd.address) : 'Same as shipping address',
+        payment: 'express', payLabel: 'Google Pay (express checkout)', express: true,
+        inline: true, test: !!(stripeCfg && stripeCfg.test),
+        items: Cart.items.map(function (i) { return { id: i.id, colour: i.colour, size: i.size, qty: i.qty }; }),
+        subtotal: Cart.subtotal(), fee: f, total: Cart.subtotal() + f
+      };
+      var failed = function (msg) {
+        try { e.paymentFailed({ reason: 'fail' }); } catch (x) { /* the Google Pay window is already closed */ }
+        setSending(false);
+        lockForm(false);
+        express.classList.remove('is-busy');
+        expressError(msg);
+        scrollToEl(express, false, 120);
+      };
+      // another payment is already on its way: close the Google Pay window and leave everything as it is
+      if (sending) { try { e.paymentFailed({ reason: 'fail' }); } catch (x) { /* already closed */ } return; }
+      setSending(true, 'Processing');
+      lockForm(true);
+      express.classList.add('is-busy');
+      var pm = null;
+      expressEls.submit().then(function (r) {
+        if (r && r.error) throw r.error;
+        return stripe.createPaymentMethod({ elements: expressEls, params: { billing_details: { name: o.name || undefined, email: o.email || undefined, phone: o.phone || undefined } } });
+      }).then(function (r) {
+        if (r.error) throw r.error;
+        pm = r.paymentMethod;
+        return fetchJson(stripeApi('/api/create-payment'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ items: o.items, order: { ref: o.ref, name: o.name, phone: o.phone, email: o.email, city: o.city, address: o.address, notes: o.notes } })
+        }, 20000);
+      }).then(function (j) {
+        if (!j.clientSecret || !/^pi_/.test(j.id || '')) throw new Error('No payment');
+        // the server's price must match the bag on screen
+        if (j.amount !== Math.round(o.total * 100)) { var err = new Error('price'); err.price = true; throw err; }
+        o.paymentId = j.id;
+        o.savedAt = Date.now();
+        savePending(o);   // if the page closes during the bank's check, the order is finished on the next visit
+        return stripe.confirmCardPayment(j.clientSecret, { payment_method: pm.id });
+      }).then(function (res) {
+        var st = res.error ? res.error.payment_intent && res.error.payment_intent.status : res.paymentIntent && res.paymentIntent.status;
+        if (st === 'succeeded' || st === 'processing') {
+          return checkPaid(o).then(function (paid) {
+            o.cardPaid = paid;
+            clearPending();
+            setSending(false);
+            var mail = { status: statusFor(o), subject: 'New +961 order ' + o.ref + ': ' + money(o.total) + ', ' + (paid ? 'paid by Google Pay' : 'Google Pay payment to check') + (testPay(o) ? ' (Stripe test)' : '') };
+            if (!CONFIG.web3formsKey) { o.mailFailed = true; showConfirmation(o, 'card'); return; }
+            showConfirmation(o, 'card', { mail: mail });
+          });
+        }
+        clearPending();
+        failed(res.error && res.error.type === 'card_error'
+          ? (res.error.message || 'Your card was declined.') + ' Nothing was charged.'
+          : 'The Google Pay payment did not go through. Nothing was charged. Try again, or use the form below.');
+      }).catch(function (err) {
+        failed(err && err.price
+          ? 'The prices on this page are out of date. Reload the page, then try again. Nothing was charged.'
+          : err && err.type === 'card_error' ? (err.message || 'Your card was declined.') + ' Nothing was charged.'
+          : 'The Google Pay payment could not start. Check your internet and try again, or use the form below. Nothing was charged.');
+      });
+    }
+    if (cardMode === 'inline') stripeConfig().then(function (cfg) { if (cfg && doc.contains(form)) setupExpress(cfg); });
+    doc.addEventListener('961:cart', function () {
+      if (expressEls && Cart.count()) { try { expressEls.update({ amount: expressCents() }); } catch (x) { /* keeps the last amount */ } }
+      showExpress();
+    }, sig);
+    $$('input[name="destination"]', co).forEach(function (r) { r.addEventListener('change', showExpress, sig); });
+
     // back from Stripe after paying on a payment link: confirm, then (after the stars) email the order marked paid
     var back = null;
     try { back = new URLSearchParams(location.search); } catch (e) { back = null; }
@@ -2262,7 +2396,7 @@
           if (!paid || !doc.contains(form) || sending) return;
           cut.cardPaid = true;
           if (!CONFIG.web3formsKey) { cut.mailFailed = true; showConfirmation(cut, 'card'); return; }
-          showConfirmation(cut, 'card', { mail: { status: statusFor(cut), subject: 'New +961 order ' + cut.ref + ': ' + money(cut.total) + ', paid by card' + (testPay(cut) ? ' (Stripe test)' : '') } });
+          showConfirmation(cut, 'card', { mail: { status: statusFor(cut), subject: 'New +961 order ' + cut.ref + ': ' + money(cut.total) + ', paid by ' + (cut.express ? 'Google Pay' : 'card') + (testPay(cut) ? ' (Stripe test)' : '') } });
         });
       } else if (cut && cut.applePage && /^cs_(test|live)_[A-Za-z0-9]+$/.test(cut.sessionId || '') && cut.ref && (cut.name || cut.onPhone) && cut.items && Date.now() - (cut.savedAt || 0) < 864e5) {
         // an Apple Pay order whose page closed before the payment was seen (for example the code was left on screen)

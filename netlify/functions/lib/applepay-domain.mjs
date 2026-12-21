@@ -4,10 +4,12 @@
 
 export const PAY_HOST = '961-official.netlify.app';
 export const PAY_ORIGIN = `https://${PAY_HOST}`;
+// the shop itself, where the Google Pay express checkout button sits (Google Pay needs the address registered too)
+export const SHOP_HOST = 'rrabuaa99-cmd.github.io';
 const STRIPE_API_VERSION = '2026-11-18.endive';
 const API = 'https://api.stripe.com/v1/payment_method_domains';
 
-export async function applePayDomain(secret, { validate = false } = {}) {
+export async function applePayDomain(secret, { validate = false, host = PAY_HOST } = {}) {
   const headers = { Authorization: `Bearer ${secret}`, 'Stripe-Version': STRIPE_API_VERSION };
   const form = { ...headers, 'Content-Type': 'application/x-www-form-urlencoded' };
   const call = async (url, init) => {
@@ -16,9 +18,9 @@ export async function applePayDomain(secret, { validate = false } = {}) {
     if (!res.ok) throw new Error((data.error && data.error.message) || `Stripe answered ${res.status}`);
     return data;
   };
-  const list = await call(`${API}?domain_name=${encodeURIComponent(PAY_HOST)}&limit=1`, { headers });
+  const list = await call(`${API}?domain_name=${encodeURIComponent(host)}&limit=1`, { headers });
   let d = list.data && list.data[0];
-  if (!d) d = await call(API, { method: 'POST', headers: form, body: new URLSearchParams({ domain_name: PAY_HOST, enabled: 'true' }) });
+  if (!d) d = await call(API, { method: 'POST', headers: form, body: new URLSearchParams({ domain_name: host, enabled: 'true' }) });
   else if (!d.enabled) d = await call(`${API}/${d.id}`, { method: 'POST', headers: form, body: new URLSearchParams({ enabled: 'true' }) });
   if (validate && d.apple_pay && d.apple_pay.status !== 'active') d = await call(`${API}/${d.id}/validate`, { method: 'POST', headers });
   const ap = d.apple_pay || {};
