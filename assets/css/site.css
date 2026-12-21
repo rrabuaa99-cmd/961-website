@@ -1947,18 +1947,11 @@ section[data-checkout] .apwait__links a { color: var(--co-blue); text-decoration
 
 /* Express checkout: the Google Pay button above the checkout form. It stays out of sight until Google Pay is ready. */
 .express { margin: 0 0 32px; }
-.express--wait { visibility: hidden; height: 0; margin: 0; overflow: hidden; }
 .express__title { margin: 0 0 12px; text-align: center; font-size: 14px; color: rgba(10, 10, 10, .62); }
-.express__btn { min-height: 48px; }
-.express__error { margin: 10px 0 0; text-align: center; font-size: 14px; color: #D91B1B; }
 .express__or { display: flex; align-items: center; gap: 16px; margin: 24px 0 0; font-size: 13px; letter-spacing: .08em; color: rgba(10, 10, 10, .62); }
 .express__or::before, .express__or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.express.is-busy .express__btn { opacity: .5; pointer-events: none; }
-/* Google Pay express checkout under Buy now on the product pages (out of sight until Google Pay is ready) */
-.buy { position: relative; }
-.pdp-express.is-wait { position: absolute; left: 0; right: 0; top: 0; visibility: hidden; pointer-events: none; }
-.pdp-express__slot { position: relative; min-height: 55px; }
-.pdp-express__cover { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
-.pdp-express__cover[hidden] { display: none; }
-.pdp-express__error { margin: 10px 0 0; text-align: center; font-size: 14px; color: #D91B1B; }
-.pdp-express.is-busy .pdp-express__slot { opacity: .5; pointer-events: none; }
+/* Credit card button (Visa / Mastercard): the checkout's Express checkout box and under Buy now on the product pages */
+.card-btn { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: var(--btn-h); padding: 0 16px; border: 1px solid #DADCE0; border-radius: 8px; background: #fff; color: #3C4043; font-size: 16px; font-weight: 500; cursor: pointer; transition: background-color var(--t-fast) var(--ease); }
+.card-btn:hover { background: #F8F9FA; }
+.card-btn:focus-visible { outline: 2px solid #1A73E8; outline-offset: 2px; }
+section[data-checkout] .card-btn .pay-logos, .card-btn .pay-logos { margin-left: 0; }
