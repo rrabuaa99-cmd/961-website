@@ -1,7 +1,6 @@
-// +961: the shop's own small Apple Pay page (served by applepay-open.mjs). Pay now on the checkout opens it in a
-// new tab. It shows the order and Stripe's Apple Pay button, nothing else: one tap opens Apple Pay (Face ID or
-// Touch ID; in Chrome, Edge or Firefox on a computer, Apple's own code to scan with an iPhone). There is no card
-// form here: if Apple Pay is not available in that browser, it says so. The checkout tab sees the payment and
+// +961: the shop's own small Google Pay page (served by applepay-open.mjs; Google Pay took Apple Pay's place on
+// 21 December 2026). Pay now on the checkout opens it in a new tab. It shows the order and Stripe's Google Pay
+// button, nothing else. There is no card form here: if Google Pay is not available in that browser, it says so. The checkout tab sees the payment and
 // confirms the order; this tab then closes itself. Payment details go straight to Stripe, never to this page.
 
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -46,7 +45,7 @@ li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
 <ul>${lines}</ul>
 <div data-apple>
 <div id="ap" aria-busy="true"></div>
-<p class="note" data-note>Tap the Apple Pay button and confirm with Face ID or Touch ID. Your order is then confirmed on the +961 checkout, in the tab where you ordered.</p>
+<p class="note" data-note>Tap the Google Pay button and choose your card. Your order is then confirmed on the +961 checkout, in the tab where you ordered.</p>
 </div>
 <p class="status" data-status role="status" aria-live="polite"></p>
 </section>
@@ -63,9 +62,6 @@ li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
   var C = window.PAY, $ = function (q) { return document.querySelector(q); };
   var status = $('[data-status]'), apple = $('[data-apple]'), box = $('#ap');
   function say(t, bad) { status.textContent = t || ''; status.className = 'status' + (bad ? ' is-error' : ''); }
-  // on a computer in Chrome, Edge or Firefox, Apple Pay shows Apple's own code to scan with an iPhone
-  var ua = navigator.userAgent, appleDevice = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || (ua.indexOf('Safari/') > -1 && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Firefox|Android/.test(ua));
-  if (!appleDevice) $('[data-note]').textContent = 'Tap the Apple Pay button, scan the code that appears with your iPhone\u2019s camera, and confirm on your iPhone. Your order is then confirmed on the +961 checkout, in the tab where you ordered.';
   // paid: the +961 checkout (the tab that opened this one) confirms the order; this tab closes itself
   function done() {
     $('[data-pay]').hidden = true; $('[data-done]').hidden = false; window.scrollTo(0, 0);
@@ -85,11 +81,11 @@ li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
     say(m || 'The payment did not go through. Nothing was charged. Please try again.', true);
     return false;
   }
-  // the Apple Pay button
-  var ece = checkout.createExpressCheckoutElement({ buttonHeight: 55, buttonType: { applePay: 'buy' }, buttonTheme: { applePay: 'black' }, paymentMethods: { applePay: 'always', googlePay: 'never', link: 'never', paypal: 'never', amazonPay: 'never', klarna: 'never' } });
+  // the Google Pay button
+  var ece = checkout.createExpressCheckoutElement({ buttonHeight: 55, buttonType: { googlePay: 'buy' }, buttonTheme: { googlePay: 'black' }, paymentMethods: { applePay: 'never', googlePay: 'always', link: 'never', paypal: 'never', amazonPay: 'never', klarna: 'never' } });
   ece.on('ready', function (e) {
     var a = e && e.availablePaymentMethods;
-    if (a && a.applePay) { shown = true; box.className = 'is-ready'; box.removeAttribute('aria-busy'); }
+    if (a && a.googlePay) { shown = true; box.className = 'is-ready'; box.removeAttribute('aria-busy'); }
     else noApplePay();
   });
   ece.on('loaderror', function () { noApplePay(); });
@@ -100,13 +96,13 @@ li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
   });
   ece.mount('#ap');
   setTimeout(function () { if (!shown && !apple.hidden) noApplePay(); }, 12000);
-  // Apple Pay not available in this browser: say so (no card form on this page)
+  // Google Pay not available in this browser: say so (no card form on this page)
   var gave = false;
   function noApplePay() {
     if (gave) return;
     gave = true;
     apple.hidden = true;
-    say('Apple Pay is not available in this browser. Close this page and choose another way to pay on the +961 checkout. Nothing was charged.', true);
+    say('Google Pay is not available in this browser. Close this page and choose another way to pay on the +961 checkout. Nothing was charged.', true);
   }
 })();
 </script>

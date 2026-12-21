@@ -21,7 +21,7 @@ export default async (req) => {
   if (req.method !== 'GET') return page('Something went wrong', 'Go back to the checkout and try again.', 405);
 
   const secret = String(process.env.STRIPE_SECRET_KEY || '').trim();
-  if (!/^(sk|rk)_/.test(secret) || !keyMode(secret)) return page('Apple Pay is not available', 'Go back to the checkout and choose another way to pay.', 503);
+  if (!/^(sk|rk)_/.test(secret) || !keyMode(secret)) return page('Google Pay is not available', 'Go back to the checkout and choose another way to pay.', 503);
 
   const id = new URL(req.url).pathname.split('/').pop() || '';
   if (!/^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(id)) return page('This page does not work', 'Go back to the +961 checkout and press Pay now again. Nothing was charged.', 400);
@@ -38,11 +38,11 @@ export default async (req) => {
     if (new URL(req.url).searchParams.has('done')) return page('Payment done', 'Your order is confirmed on the +961 checkout, in the tab where you ordered. You can close this page.', 200);
     return page('Already paid', 'This order is paid. Your order confirmation is on the screen where you ordered. You can close this page.', 200);
   }
-  const expired = () => page('This page has expired', 'Apple Pay pages work for one hour. Nothing was charged. Go back to the +961 checkout and press Pay now again.', 410);
+  const expired = () => page('This page has expired', 'Google Pay pages work for one hour. Nothing was charged. Go back to the +961 checkout and press Pay now again.', 410);
   if (s.status !== 'open') return expired();
   if (s.ui_mode === 'elements' && s.client_secret) {
     const pk = String(process.env.STRIPE_PUBLISHABLE_KEY || '').trim();
-    if (!/^pk_/.test(pk) || keyMode(pk) !== keyMode(secret)) return page('Apple Pay is not available', 'Go back to the checkout and choose another way to pay.', 503);
+    if (!/^pk_/.test(pk) || keyMode(pk) !== keyMode(secret)) return page('Google Pay is not available', 'Go back to the checkout and choose another way to pay.', 503);
     // a payment page runs only its own code and Stripe's (nothing added by the host)
     const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(18))).toString('base64');
     return new Response(payPage(s, pk, nonce), { status: 200, headers: {

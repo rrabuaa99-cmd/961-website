@@ -45,7 +45,7 @@ export default async (req) => {
     };
     // whether it was paid with Apple Pay or with a card typed in (only the word, never card details)
     const pm = s.payment_intent && s.payment_intent.payment_method;
-    if (pm && pm.type === 'card') out.paidWith = pm.card && pm.card.wallet && pm.card.wallet.type === 'apple_pay' ? 'apple_pay' : 'card';
+    if (pm && pm.type === 'card') out.paidWith = pm.card && pm.card.wallet && (pm.card.wallet.type === 'google_pay' || pm.card.wallet.type === 'apple_pay') ? pm.card.wallet.type : 'card';
   }
   return json(out, 200, req);
 };
