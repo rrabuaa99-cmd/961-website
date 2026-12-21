@@ -86,8 +86,10 @@ export default async (req) => {
   // Scanned with an iPhone: the code shows as soon as Apple Pay is chosen, before the customer may have typed
   // their details, so Apple Pay on the iPhone asks for the name, phone number and delivery address (filled in
   // from the iPhone). Delivery is in Lebanon only.
+  // (In practice mode Google Pay only gives Google's own US test address, so a US address is taken there too.)
   if (onPhone) {
     params.append('shipping_address_collection[allowed_countries][0]', 'LB');
+    if (keyMode(secret) === 'test') params.append('shipping_address_collection[allowed_countries][1]', 'US');
     params.append('phone_number_collection[enabled]', 'true');
   }
 

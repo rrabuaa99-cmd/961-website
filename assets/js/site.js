@@ -1184,7 +1184,7 @@
               emailRequired: true,
               phoneNumberRequired: true,
               shippingAddressRequired: true,
-              allowedShippingCountries: ['LB'],
+              allowedShippingCountries: cfg.test ? undefined : ['LB'],   // Lebanon only; practice mode gives only Google's US test address
               shippingRates: [{ id: 'lebanon', displayName: f ? 'Delivery in Lebanon (2 to 4 working days)' : 'Free delivery in Lebanon (2 to 4 working days)', amount: f }]
             });
           });
@@ -2433,7 +2433,7 @@
             emailRequired: true,
             phoneNumberRequired: true,
             shippingAddressRequired: true,
-            allowedShippingCountries: ['LB'],
+            allowedShippingCountries: cfg.test ? undefined : ['LB'],   // Lebanon only; practice mode gives only Google's US test address
             shippingRates: [{ id: 'lebanon', displayName: f ? 'Delivery in Lebanon (2 to 4 working days)' : 'Free delivery in Lebanon (2 to 4 working days)', amount: f }]
           });
         });
