@@ -26,6 +26,10 @@
     // payment links below instead (the customer pays on Stripe's own page).
     stripeApi: 'https://961-official.netlify.app',
 
+    // Credit card on or off. false: the checkout offers Cash on delivery only (no Credit card choice, no Express
+    // checkout box, no Credit card button under Buy now). Set it back to true once a real card company is connected.
+    cardPayments: false,
+
     // true shows the card option (Stripe sandbox, test mode) to EVERY visitor. false hides it again
     // (you can still try it with ?cardtest). Stripe's page says "Test mode", and your order email says TEST.
     stripeTestLinksPublic: true,
@@ -1135,6 +1139,7 @@
     }, sig);
     // Credit card under Buy now: the same as Buy now, with Credit card already chosen at the checkout
     var payCard = $('[data-buy-card]', box);
+    if (payCard) payCard.hidden = !CONFIG.cardPayments;
     if (payCard) payCard.addEventListener('click', function () {
       if (!need()) return;
       Cart.ensure(id, colour, size);
@@ -1319,7 +1324,7 @@
     // Apple Pay (an iPhone, iPad or Safari on a Mac): once Netlify answers, Pay now opens the shop's own Apple Pay
     // page for this exact bag. Without Netlify: the payment links.
     var linksOn = (CARD_TEST || CONFIG.stripeTestLinksPublic) && !EMBEDDED && !!CONFIG.stripeTestLinks;
-    var cardMode = CONFIG.stripeApi && !EMBEDDED ? 'inline' : linksOn ? 'link' : 'off';   // 'inline' until Netlify says otherwise
+    var cardMode = !CONFIG.cardPayments ? 'off' : CONFIG.stripeApi && !EMBEDDED ? 'inline' : linksOn ? 'link' : 'off';   // 'inline' until Netlify says otherwise
     var stripeCfg = null, liveKey = false;
     function appleSession() { return cardMode === 'inline' && !!stripeCfg; }
     function showPaymentChoices() {

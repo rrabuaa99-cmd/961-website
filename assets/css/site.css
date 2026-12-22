@@ -1953,5 +1953,6 @@ section[data-checkout] .apwait__links a { color: var(--co-blue); text-decoration
 /* Credit card button (Visa / Mastercard): the checkout's Express checkout box and under Buy now on the product pages */
 .card-btn { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: var(--btn-h); padding: 0 16px; border: 1px solid #DADCE0; border-radius: 8px; background: #fff; color: #3C4043; font-size: 16px; font-weight: 500; cursor: pointer; transition: background-color var(--t-fast) var(--ease); }
 .card-btn:hover { background: #F8F9FA; }
+.card-btn[hidden] { display: none; }
 .card-btn:focus-visible { outline: 2px solid #1A73E8; outline-offset: 2px; }
 section[data-checkout] .card-btn .pay-logos, .card-btn .pay-logos { margin-left: 0; }
