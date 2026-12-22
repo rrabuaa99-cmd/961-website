@@ -1956,3 +1956,35 @@ section[data-checkout] .apwait__links a { color: var(--co-blue); text-decoration
 .card-btn[hidden] { display: none; }
 .card-btn:focus-visible { outline: 2px solid #1A73E8; outline-offset: 2px; }
 section[data-checkout] .card-btn .pay-logos, .card-btn .pay-logos { margin-left: 0; }
+
+/* Bag drawer: the delivery cost under the subtotal */
+.drawer__row--fee { margin-top: -8px; font-size: 14px; color: var(--muted); }
+/* Product pages: the estimated delivery dates under "Delivered in 2 to 4 working days" */
+.eta { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+/* Checkout progress: Bag, Details, Delivery, Payment */
+.co-progress { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.co-progress[hidden], .co-progress__left[hidden] { display: none; }
+.co-progress li { display: grid; gap: 8px; font-size: 13px; line-height: 1.2; color: var(--co-sub, #6E6E6E); }
+.co-progress__bar { display: block; height: 4px; border-radius: 2px; background: var(--co-line, #DEDEDE); }
+.co-progress li.is-done .co-progress__bar { background: var(--co-blue, #0D5BD1); }
+.co-progress li.is-current .co-progress__bar { background: var(--co-ink, #1E1E1E); }
+.co-progress li.is-done, .co-progress li.is-current { color: var(--co-ink, #1E1E1E); }
+.co-progress li.is-current .co-progress__label { font-weight: 600; }
+.co-progress li.is-done .co-progress__label::before { content: "\2713\00a0"; color: var(--co-blue, #0D5BD1); }
+.co-progress__left { margin: 0 0 32px; font-size: 13px; color: var(--co-sub, #6E6E6E); }
+/* Shop: comparison table */
+.compare { margin-top: var(--s10); }
+.compare__title { margin: 0 0 var(--s3); }
+.compare__table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; line-height: 1.45; }
+.compare__table th, .compare__table td { text-align: left; vertical-align: top; padding: 12px 10px 12px 0; border-bottom: 1px solid var(--line); }
+.compare__table thead th { font-weight: 500; border-bottom-color: var(--line-strong); }
+.compare__table tbody th { width: 28%; font-weight: 400; color: var(--muted); }
+@media (min-width: 768px) { .compare__table { font-size: 15px; } .compare__table th, .compare__table td { padding: 14px 16px 14px 0; } .compare__table tbody th { width: 22%; } }
+/* FAQ search */
+.faq-search { max-width: 560px; margin: 0 0 var(--s6); }
+.faq-search__none { margin: 12px 0 0; font-size: 15px; }
+.faq-search__none[hidden], .faq__group[hidden], .faq__nav[hidden], .acc[hidden] { display: none; }
+/* Bag reminder: shown once per visit when pieces are still in the bag */
+.bag-note .cookie__text { color: var(--fg); font-size: 14px; }
+.bag-note__close { flex: none; width: 40px; height: 40px; display: grid; place-items: center; color: var(--muted); }
+.bag-note__close .icon { width: 18px; height: 18px; }

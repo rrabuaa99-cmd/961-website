@@ -220,6 +220,25 @@
   function freeDeliveryLine(sub) {
     return freeDelivery(sub) ? 'Your order gets free delivery in Lebanon.' : 'Add ' + money(freeDeliveryGap(sub)) + ' more for free delivery in Lebanon.';
   }
+  // Estimated delivery in Lebanon: 2 to 4 working days after the order (Monday to Friday, fixed public holidays skipped)
+  var HOLIDAYS = ['1-1', '1-6', '2-9', '3-25', '5-1', '5-25', '8-15', '11-22', '12-25'];
+  var DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function workingDaysAfter(n) {
+    var d = new Date(); d.setHours(12, 0, 0, 0);
+    while (n > 0) {
+      d.setDate(d.getDate() + 1);
+      if (d.getDay() !== 0 && d.getDay() !== 6 && HOLIDAYS.indexOf((d.getMonth() + 1) + '-' + d.getDate()) < 0) n--;
+    }
+    return d;
+  }
+  function deliveryWindow() {   // e.g. "Thu 24 – Tue 29 Dec"
+    var a = workingDaysAfter(2), b = workingDaysAfter(4);
+    return DAY[a.getDay()] + ' ' + a.getDate() + (a.getMonth() === b.getMonth() ? '' : ' ' + MON[a.getMonth()]) + ' \u2013 ' + DAY[b.getDay()] + ' ' + b.getDate() + ' ' + MON[b.getMonth()];
+  }
+  // Headline test on the home page: each visitor sees one of two headlines (the same one on later visits). The order
+  // email says which one the customer saw, so the orders show which headline sells better. ?headline=a or ?headline=b shows one.
+  var HEADLINES = { A: "Wherever you are, you're +961.", B: '+961. More than a number.' };
+  function headlineSeen() { var v = store.get('961-headline'); return HEADLINES[v] ? v + ': ' + HEADLINES[v] : 'Did not see the home page'; }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function waLink(text) { return 'https://wa.me/' + CONFIG.whatsapp + (text ? '?text=' + encodeURIComponent(text) : ''); }
   var store = {
@@ -356,6 +375,8 @@
     $('[data-cart-subtotal]', cartEl).textContent = money(Cart.subtotal());
     var freeText = $('[data-free-del-text]', cartEl), freeBar = $('[data-free-del-bar]', cartEl);
     if (freeText) freeText.textContent = freeDeliveryLine(Cart.subtotal()).replace(/\.$/, '');  // the motorcycle emoji follows
+    var feeEl = $('[data-cart-fee]', cartEl);
+    if (feeEl) feeEl.textContent = feeText(deliveryFee(Cart.subtotal()));
     if (freeBar) freeBar.style.width = Math.min(100, Cart.subtotal() / (CONFIG.freeDeliveryOver + 1) * 100) + '%';
     $$('[data-free-del]', cartEl).forEach(function (el) { el.classList.toggle('is-free', freeDelivery(Cart.subtotal())); });
     var wa = $('[data-cart-wa]', cartEl);
@@ -1373,6 +1394,9 @@
       if (freeNote) { freeNote.hidden = f !== CONFIG.deliveryLebanon; freeNote.textContent = freeDeliveryLine(Cart.subtotal()); }
       $('[data-co-total]', co).textContent = money(Cart.subtotal() + (f || 0));
       $('[data-co-total-note]', co).hidden = f !== null;
+      var eta = $('[data-co-eta]', co);
+      if (eta) { eta.hidden = f === null; eta.textContent = 'Estimated delivery: ' + deliveryWindow() + '.'; }
+      coProgress();
       $$('[data-co-count]', co).forEach(function (el) { el.textContent = n + (n === 1 ? ' item' : ' items'); });
     }
     render();
@@ -1474,6 +1498,30 @@
       var el = field(n);
       if (el) el.addEventListener('input', function () { if (el.closest('.field').classList.contains('is-invalid')) validate(); }, sig);
     });
+    // progress bar at the top: Bag (done), Details, Delivery, Payment. A step is done once its details are filled in.
+    function coProgress() {
+      var bar = $('[data-co-progress]', co), left = $('[data-co-progress-left]', co);
+      if (!bar) return;
+      var n = Cart.count();
+      bar.hidden = !n;
+      if (left) left.hidden = !n;
+      if (!n) return;
+      var ok = {};
+      detailChecks().forEach(function (c) { var el = field(c[0]); ok[c[0]] = !!el && c[1](el.value); });
+      var done = { bag: true, details: ok.fullname && ok.phone && ok.email, delivery: ok.city && ok.address && (dest === 'lebanon' || ok.country), payment: false };
+      var cur = null, remaining = 0;
+      $$('li[data-step]', bar).forEach(function (li) {
+        var st = li.getAttribute('data-step'), d = !!done[st], isCur = !d && !cur;
+        if (isCur) cur = st;
+        if (!d) remaining++;
+        li.classList.toggle('is-done', d);
+        li.classList.toggle('is-current', isCur);
+        if (isCur) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+      });
+      if (left) left.textContent = remaining === 1 ? 'Last step: place your order.' : remaining + ' steps left.';
+    }
+    form.addEventListener('input', coProgress, sig);
+    coProgress();
 
     /* ---------------- the card form inside the Credit card row ----------------
        Card number, expiry and security code are Stripe's own secure fields (each one a small
@@ -1700,6 +1748,7 @@
         'Billing address': o.billing
       };
       if (o.email) body.replyto = o.email;                       // press Reply to answer the customer
+      body['Home headline'] = headlineSeen();
       body['Star rating'] = rating || 'Skipped';                  // always the last line
       // Sent as a plain form, so browsers send it straight away without an extra check
       var data = new FormData();
@@ -2530,6 +2579,81 @@
   }
 
   // Cookie notice: shown once to new visitors, until they tap OK
+  // "Delivered in 2 to 4 working days" on the product pages gets the dates under it
+  function initEta() {
+    $$('[data-eta]', mainEl).forEach(function (el) {
+      var s = $('.eta', el);
+      if (!s) { s = doc.createElement('span'); s.className = 'eta'; el.appendChild(s); }
+      s.textContent = 'Order today, arrives ' + deliveryWindow();
+    });
+  }
+
+  function initHeadline() {
+    var h = $('.hero__title', mainEl);
+    if (!h) return;
+    var force = /[?&]headline=([ab])\b/i.exec(location.search);
+    var v = force ? force[1].toUpperCase() : store.get('961-headline');
+    if (v !== 'A' && v !== 'B') v = Math.random() < 0.5 ? 'A' : 'B';
+    if (!force) store.set('961-headline', v);
+    var pen = $('.pen-under', h);
+    if (v === 'B' && pen) { h.textContent = ''; h.appendChild(pen); h.appendChild(doc.createTextNode(' More than a number.')); }
+  }
+
+  // FAQ page: type to filter the questions. When only a few match, their answers open.
+  function initFaqSearch(sig) {
+    var input = $('[data-faq-search]', mainEl);
+    if (!input) return;
+    var accs = $$('.faq__groups .acc', mainEl), groups = $$('.faq__group', mainEl);
+    var nav = $('.faq__nav', mainEl), none = $('[data-faq-none]', mainEl), status = $('[data-faq-status]', mainEl);
+    var SKIP = ['the', 'an', 'is', 'are', 'do', 'does', 'you', 'your', 'to', 'for', 'of', 'in', 'on', 'my', 'me', 'and', 'or', 'can', 'how', 'what', 'when', 'where', 'it', 'if', 'we', 'with', 'there'];
+    function norm(s) {
+      s = String(s || '').toLowerCase();
+      if (s.normalize) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      return s.replace(/t[\s-]?shirts?/g, 'tshirt').replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+    var texts = accs.map(function (a) { return ' ' + norm(a.textContent) + ' '; });
+    function has(t, w) { return t.indexOf(w) >= 0 || (w.length > 3 && /s$/.test(w) && t.indexOf(w.slice(0, -1)) >= 0); }
+    function setOpen(a, open) { a.classList.toggle('is-open', open); $('.acc__btn', a).setAttribute('aria-expanded', open ? 'true' : 'false'); }
+    var opened = [];
+    function run() {
+      var words = norm(input.value).split(' ').filter(function (w) { return w.length > 1 && SKIP.indexOf(w) < 0; });
+      var hits = accs.map(function (a, i) { return !words.length || words.every(function (w) { return has(texts[i], w); }); });
+      if (words.length && hits.indexOf(true) < 0) hits = accs.map(function (a, i) { return words.some(function (w) { return w.length > 2 && has(texts[i], w); }); });
+      opened.forEach(function (a) { setOpen(a, false); });
+      opened = [];
+      var shown = 0;
+      accs.forEach(function (a, i) { a.hidden = !hits[i]; if (hits[i]) shown++; });
+      groups.forEach(function (g) { g.hidden = !$$('.acc', g).some(function (a) { return !a.hidden; }); });
+      if (words.length && shown <= 3) accs.forEach(function (a, i) { if (hits[i] && !a.classList.contains('is-open')) { setOpen(a, true); opened.push(a); } });
+      if (nav) nav.hidden = words.length > 0;
+      if (none) none.hidden = !words.length || shown > 0;
+      if (status) status.textContent = !words.length ? '' : shown ? shown + (shown === 1 ? ' question found' : ' questions found') : 'No answer found';
+    }
+    input.addEventListener('input', run, sig);
+  }
+
+  // Bag reminder: someone who comes back for a new visit with pieces still in the bag sees a small note at the bottom,
+  // once per visit. Not on the product pages (their Buy now bar sits there) or the checkout.
+  var bagNote = null;
+  function closeBagNote() { if (bagNote) { bagNote.remove(); bagNote = null; } }
+  function initBagReminder() {
+    var first = !store.get('961-visit', true);
+    store.set('961-visit', '1', true);
+    var n = Cart.count();
+    if (!first || !n || EMBEDDED || root.classList.contains('has-cookie')) return;
+    if (['index', 'shop', 'about', 'faq', 'size-guide', 'privacy', '404'].indexOf(current) < 0) return;
+    bagNote = doc.createElement('div');
+    bagNote.className = 'cookie bag-note';
+    bagNote.setAttribute('data-theme', 'dark');
+    bagNote.setAttribute('role', 'region');
+    bagNote.setAttribute('aria-label', 'Bag reminder');
+    bagNote.innerHTML = '<p class="cookie__text">You still have ' + n + (n === 1 ? ' item' : ' items') + ' in your bag.</p>' +
+      '<a class="btn cookie__ok" href="checkout.html"><span class="btn__label">Checkout</span></a>' +
+      '<button class="bag-note__close" type="button" aria-label="Close the reminder"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    $('.bag-note__close', bagNote).addEventListener('click', closeBagNote);
+    doc.body.appendChild(bagNote);
+  }
+
   function initCookieNotice() {
     var box = $('[data-cookie]');
     if (!box || store.get('961-cookies')) return;
@@ -2546,8 +2670,12 @@
   function initPage() {
     pageAC = typeof AbortController !== 'undefined' ? new AbortController() : { signal: undefined, abort: function () {} };
     var sig = { signal: pageAC.signal };
+    closeBagNote();
     collectThemed();
     initContent();
+    initHeadline();
+    initEta();
+    initFaqSearch(sig);
     initProduct(sig);
     initAccordions(sig);
     initSizeGuideLinks(sig);
@@ -2800,6 +2928,7 @@
     initFooterMotion();
     initCookieNotice();
     initPage();
+    initBagReminder();
     if (root.classList.contains('has-intro')) store.set('961-intro', '1');
     checkVersion();
     if (root.classList.contains('is-entering')) curtainOut();
