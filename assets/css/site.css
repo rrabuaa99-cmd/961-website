@@ -1990,7 +1990,7 @@ section[data-checkout] .card-btn .pay-logos, .card-btn .pay-logos { margin-left:
 .bag-note__close .icon { width: 18px; height: 18px; }
 
 /* Whish Money at the checkout: the official logo, the name and number of the Whish account, the review and the steps */
-section[data-checkout] .whish-logo { display: block; width: 90px; height: 20px; }
+section[data-checkout] .whish-logo { display: block; width: 26px; height: 26px; border-radius: 6px; }
 section[data-checkout] .whish > * + * { margin-top: 16px; }
 section[data-checkout] .whish .fields { gap: 16px; }
 section[data-checkout] .whish__review { padding: 14px 16px; background: #FFFFFF; border: 1px solid var(--co-line); border-radius: 8px; display: grid; gap: 10px; font-size: 14px; line-height: 1.45; }
