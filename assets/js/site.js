@@ -1367,8 +1367,8 @@
       }
       quoteInput.closest('.choice').hidden = !abroad;
       var current = form.querySelector('input[name="payment"]:checked');
-      if (abroad) quoteInput.checked = true;
-      else if (!current || current.closest('.choice').hidden) $('#pay-cod', co).checked = true;
+      // Whish Money is offered in Lebanon and abroad, so it stays chosen when the destination changes
+      if (!current || current.closest('.choice').hidden) (abroad ? quoteInput : $('#pay-cod', co)).checked = true;
       boxEdges();
       showExpressCard();
     }
@@ -1397,6 +1397,7 @@
       var eta = $('[data-co-eta]', co);
       if (eta) { eta.hidden = f === null; eta.textContent = 'Estimated delivery: ' + deliveryWindow() + '.'; }
       coProgress();
+      syncWhish();
       $$('[data-co-count]', co).forEach(function (el) { el.textContent = n + (n === 1 ? ' item' : ' items'); });
     }
     render();
@@ -1418,7 +1419,7 @@
     function submitLabel() { return inlineCard() || appleChosen() ? 'Pay now' : paysByCard() ? 'Continue to payment' : 'Place order'; }
     function updateSubmit() {
       if (!sending) $('.btn__label', submitBtn).textContent = submitLabel();
-      note.textContent = dest !== 'lebanon' ? '' : inlineCard() || appleChosen() ? 'Your order is confirmed as soon as the payment goes through.' : payment() === 'cod' ? 'We call you to arrange delivery.' : '';
+      note.textContent = payment() === 'whish' ? 'Nothing is taken from your Whish account now. You send the money yourself after you order.' : dest !== 'lebanon' ? '' : inlineCard() || appleChosen() ? 'Your order is confirmed as soon as the payment goes through.' : payment() === 'cod' ? 'We call you to arrange delivery.' : '';
       notice.hidden = true;
       cardError('');
       if (inlineCard()) mountCard();
@@ -1468,6 +1469,10 @@
         ['address', function (v) { return v.trim().length >= 6; }]
       ];
       if (dest !== 'lebanon') checks.push(['country', function (v) { return v.trim().length >= 2; }]);
+      if (payment() === 'whish') {
+        checks.push(['whishName', function (v) { return v.trim().length >= 2; }]);
+        checks.push(['whishPhone', function (v) { return v.replace(/\D/g, '').length >= 7; }]);
+      }
       return checks;
     }
     function validate(whatsapp) {
@@ -1494,10 +1499,33 @@
       }, reduce ? 0 : 500);
       return false;
     }
-    ['fullname', 'phone', 'email', 'city', 'address', 'country'].forEach(function (n) {
+    ['fullname', 'phone', 'email', 'city', 'address', 'country', 'whishName', 'whishPhone'].forEach(function (n) {
       var el = field(n);
       if (el) el.addEventListener('input', function () { if (el.closest('.field').classList.contains('is-invalid')) validate(); }, sig);
     });
+    // Whish Money: the name and number start as the customer's own details until they type different ones
+    ['whishName', 'whishPhone'].forEach(function (n) {
+      var el = field(n);
+      if (el) el.addEventListener('input', function () { el.setAttribute('data-typed', ''); }, sig);
+    });
+    form.addEventListener('input', syncWhish, sig);
+    syncWhish();
+    function syncWhish() {
+      var wn = field('whishName'), wp = field('whishPhone'), panel = $('[data-whish-panel]', co);
+      if (!wn || !wp || !panel) return;
+      if (!wn.hasAttribute('data-typed')) wn.value = field('fullname').value.trim();
+      if (!wp.hasAttribute('data-typed')) wp.value = field('phone').value.trim();
+      var abroad = dest !== 'lebanon', f = fee();
+      $('[data-whish-country]', panel).textContent = abroad ? (field('country').value.trim() || 'Add the country above') : 'Lebanon';
+      var addr = [field('address').value.trim().replace(/\s*\n\s*/g, ', '), field('city').value.trim()].filter(Boolean).join(', ');
+      $('[data-whish-address]', panel).textContent = addr || 'Add your address above';
+      $('[data-whish-items]', panel).textContent = Cart.items.map(function (i) {
+        var p = pv(i.id, i.colour);
+        return i.qty + ' \u00d7 ' + p.name + ', ' + p.colour + ', size ' + i.size;
+      }).join('; ');
+      $('[data-whish-total]', panel).textContent = abroad ? money(Cart.subtotal()) + ' + shipping' : money(Cart.subtotal() + (f || 0));
+      $('[data-whish-step2]', panel).textContent = abroad ? 'We send you the shipping cost and our Whish number.' : 'We send our Whish number to your phone.';
+    }
     // progress bar at the top: Bag (done), Details, Delivery, Payment. A step is done once its details are filled in.
     function coProgress() {
       var bar = $('[data-co-progress]', co), left = $('[data-co-progress-left]', co);
@@ -1678,9 +1706,17 @@
         notes: field('notes').value.trim().replace(/\s*\n\s*/g, ' '),
         billing: billingText(),
         payment: payment(), payLabel: payLabel(),
+        whishName: payment() === 'whish' ? field('whishName').value.trim() : '',
+        whishPhone: payment() === 'whish' ? field('whishPhone').value.trim() : '',
+        placed: placedAt(),
         items: Cart.items.map(function (i) { return { id: i.id, colour: i.colour, size: i.size, qty: i.qty }; }),
         subtotal: Cart.subtotal(), fee: f, total: Cart.subtotal() + (f || 0)
       };
+    }
+    // e.g. "23 Dec 2026, 14:05 (Beirut time)"
+    function placedAt() {
+      var d = new Date();
+      try { return d.toLocaleString('en-GB', { timeZone: 'Asia/Beirut', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) + ' (Beirut time)'; } catch (e) { return d.toString(); }
     }
     function itemLines(o) {
       return o.items.map(function (i) { var p = pv(i.id, i.colour); return p.waName + ', size ' + i.size + ', quantity ' + i.qty + ': ' + money(p.price * i.qty); });
@@ -1701,12 +1737,14 @@
         'Address: ' + o.address,
         'Payment: ' + o.payLabel
       ];
+      if (o.payment === 'whish') out.push('Whish number: ' + o.whishPhone + (o.whishName ? ' (' + o.whishName + ')' : ''));
       if (o.email) out.push('Email: ' + o.email);
       if (o.notes) out.push('Notes: ' + o.notes);
       if (o.billing && o.billing !== 'Same as shipping address') out.push('Billing address: ' + o.billing);
       return out.join('\n');
     }
     function statusFor(o) {
+      if (o.payment === 'whish') return 'Whish Money';                // the status line says Pending verification
       if (o.intl) return 'Nothing charged yet. Send the shipping quote and how to pay';
       // Google Pay express checkout (the button above the form)
       if (o.express) return 'Google Pay express checkout (Stripe' + (testPay(o) ? ' TEST' : '') + '), ' + (o.cardPaid ? 'PAID ' + money(o.total) + ' on Stripe' : 'check this payment in your Stripe dashboard before you ship') + '. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.paymentId ? ', payment ' + o.paymentId : '');
@@ -1744,9 +1782,16 @@
         'City / area': o.city,
         'Full address': o.address,
         'Order notes': o.notes || 'None',
-        'Payment': status,
-        'Billing address': o.billing
+        'Payment': status
       };
+      if (o.payment === 'whish') {
+        body['Payment status'] = 'Pending verification';
+        body['Whish Money phone number'] = o.whishPhone;
+        body['Name on Whish account'] = o.whishName;
+        body['Country'] = o.dest;
+        body['Order date and time'] = o.placed;
+      }
+      body['Billing address'] = o.billing;
       if (o.email) body.replyto = o.email;                       // press Reply to answer the customer
       body['Home headline'] = headlineSeen();
       body['Star rating'] = rating || 'Skipped';                  // always the last line
@@ -1895,10 +1940,10 @@
       if (!check()) return;
       var o = collect();
       if (paysByCard()) { if (o.payment === 'applepay' && cardMode === 'inline') payAppleWhenReady(o); else if (inlineCard()) payInline(o); else startCardLink(o); return; }
-      var kind = o.intl ? 'intl' : o.payment;
+      var kind = o.payment === 'whish' ? 'whish' : o.intl ? 'intl' : o.payment;
       clearPending();
       if (!EMBEDDED && !CONFIG.web3formsKey) { showNotice('Online orders are not switched on yet. Send this order on WhatsApp and we will confirm it there.', o); return; }
-      showConfirmation(o, kind, { preview: EMBEDDED, mail: { status: statusFor(o) } });
+      showConfirmation(o, kind, { preview: EMBEDDED, mail: { status: statusFor(o), subject: kind === 'whish' ? 'New +961 order ' + o.ref + ': ' + totalText(o) + ', Whish Money (pending verification)' : '' } });
     }, sig);
 
     // WhatsApp stays available as a second option
@@ -2252,6 +2297,7 @@
         // on the iPhone that scanned the code on a computer
         applephone: ['Payment done.', 'Your ' + (testPay(o) ? 'test ' : '') + 'Google Pay payment went through.' + (testPay(o) ? ' No real money was taken.' : '') + ' Your order confirmation is on the computer where you ordered. You can close this page.'],
         applephoneBack: ['Payment cancelled.', 'Nothing was charged. Go back to your computer to try again or to choose another way to pay.'],
+        whish: ['Thank you, ' + first + '.', 'We have your order. Your Whish Money payment is pending. ' + (o.intl ? 'We will send the shipping cost to ' + o.dest + ' and our Whish number to ' + o.phone + '. Open your Whish app, send the total' : 'We will send our Whish number to ' + o.phone + ' on WhatsApp or by text message. Open your Whish app, send ' + money(o.total)) + ' to that number and write ' + o.ref + ' in the note. Your order is confirmed as soon as the money arrives.'],
         whatsapp: ['Thank you, ' + first + '.', 'Your order is ready in WhatsApp. Press send to confirm it, and we will reply with your delivery details.']
       }[kind] || ['Thank you, ' + first + '.', 'We have your order.'];
       $('[data-confirm-title]', node).textContent = copy[0];
@@ -2272,6 +2318,11 @@
           wb.hidden = false;
           $('[data-confirm-shop]', node).classList.add('btn--outline');
         }
+      }
+      if (kind === 'whish') {
+        var wt = $('[data-confirm-txn]', node);
+        wt.textContent = 'We will never ask for your Whish password, PIN or code. Only you can send the money, from your own Whish app.';
+        wt.hidden = false;
       }
       if (kind === 'whatsapp') {
         var waBtn = $('[data-confirm-wa]', node);
