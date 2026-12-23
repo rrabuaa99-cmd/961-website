@@ -1167,6 +1167,14 @@
       store.set('961-pay', 'card', true);
       go(parseHref('checkout.html'));
     }, sig);
+    // Whish Money under Buy now: the same as Buy now, with Whish Money already chosen at the checkout
+    var payWhish = $('[data-buy-whish]', box);
+    if (payWhish) payWhish.addEventListener('click', function () {
+      if (!need()) return;
+      Cart.ensure(id, colour, size);
+      store.set('961-pay', 'whish', true);
+      go(parseHref('checkout.html'));
+    }, sig);
     add.addEventListener('click', function () {
       if (!need()) return;
       Cart.add(id, colour, size, 1);
@@ -1319,7 +1327,7 @@
     var cardForm = $('[data-card-form]', co), cardRedirect = $('[data-card-redirect]', co), cardErr = $('[data-card-error]', co);
     var notice = $('[data-send-notice]', co), waAlt = $('[data-wa-order]', co);
     var dest = 'lebanon', sending = false, lastOrder = null;
-    var cardInput = $('#pay-card', co), quoteInput = $('#pay-quote', co), appleInput = $('#pay-apple', co);
+    var cardInput = $('#pay-card', co), quoteInput = $('#pay-quote', co), appleInput = $('#pay-apple', co), whishInput = $('#pay-whish', co);
     // Apple Pay works on this device: Safari on a Mac that can pay with Apple Pay
     var applePay = (function () { try { return !!(window.ApplePaySession && window.ApplePaySession.canMakePayments()); } catch (e) { return false; } })();
     // an iPhone or iPad (any browser there can use Apple Pay)
@@ -1370,7 +1378,7 @@
       // Whish Money is offered in Lebanon and abroad, so it stays chosen when the destination changes
       if (!current || current.closest('.choice').hidden) (abroad ? quoteInput : $('#pay-cod', co)).checked = true;
       boxEdges();
-      showExpressCard();
+      showExpress();
     }
 
     function fee() { return dest === 'lebanon' ? deliveryFee(Cart.subtotal()) : null; }
@@ -2363,26 +2371,51 @@
       });
     }
 
-    // Express checkout box above the form: a Visa / Mastercard button. It chooses Credit card below and takes the
-    // customer to the first detail still to fill in (or to the card boxes once the details are done).
-    var express = $('[data-express]', co), expressCard = $('[data-express-card]', co);
-    function showExpressCard() { if (express) express.hidden = !cardInput || cardInput.closest('.choice').hidden; }
+    // Express checkout box above the form: a Whish Money button (and a Visa / Mastercard button when cards are on).
+    // Each one chooses its method below and takes the customer to the first detail still to fill in.
+    var express = $('[data-express]', co), expressCard = $('[data-express-card]', co), expressWhish = $('[data-express-whish]', co);
+    function payAvail(input) { return !!input && !input.closest('.choice').hidden; }
+    function showExpress() {
+      if (expressCard) expressCard.hidden = !payAvail(cardInput);
+      if (expressWhish) expressWhish.hidden = !payAvail(whishInput);
+      if (express) express.hidden = !(payAvail(cardInput) || payAvail(whishInput));
+    }
     function chooseCard() {
-      if (!cardInput || cardInput.closest('.choice').hidden) return false;
+      if (!payAvail(cardInput)) return false;
       cardInput.checked = true;
       $('[data-pay-error]', co).hidden = true;
       updateSubmit();
       return true;
     }
+    function chooseWhish() {
+      if (!payAvail(whishInput)) return false;
+      whishInput.checked = true;
+      $('[data-pay-error]', co).hidden = true;
+      updateSubmit();
+      syncWhish();
+      return true;
+    }
+    function expressGo(names, fallback) {
+      var todo = names.map(field).filter(function (el) { return el && !el.value.trim(); })[0];
+      if (todo) { scrollToEl(todo.closest('.field') || todo, false, 120); setTimeout(function () { todo.focus({ preventScroll: true }); }, 10); }
+      else scrollToEl(fallback, false, 120);
+    }
     if (expressCard) expressCard.addEventListener('click', function () {
       if (!chooseCard()) return;
-      var todo = ['fullname', 'phone', 'city', 'address'].map(field).filter(function (el) { return el && !el.value.trim(); })[0];
-      if (todo) { scrollToEl(todo.closest('.field') || todo, false, 120); setTimeout(function () { todo.focus({ preventScroll: true }); }, 10); }
-      else scrollToEl(cardInput.closest('.choice'), false, 120);
+      expressGo(['fullname', 'phone', 'city', 'address'], cardInput.closest('.choice'));
     }, sig);
-    showExpressCard();
-    // coming from a product page's Credit card button: Credit card is already chosen
-    if (store.get('961-pay', true) === 'card') { store.del('961-pay', true); chooseCard(); }
+    if (expressWhish) expressWhish.addEventListener('click', function () {
+      if (!chooseWhish()) return;
+      var names = ['fullname', 'phone', 'city', 'address'];
+      if (dest !== 'lebanon') names.push('country');
+      names.push('whishName', 'whishPhone');
+      expressGo(names, whishInput.closest('.choice'));
+    }, sig);
+    showExpress();
+    // coming from a product page's express button: that method is already chosen at the checkout
+    var payPref = store.get('961-pay', true);
+    if (payPref === 'card') { store.del('961-pay', true); chooseCard(); }
+    else if (payPref === 'whish') { store.del('961-pay', true); chooseWhish(); }
 
     // back from Stripe after paying on a payment link: confirm, then (after the stars) email the order marked paid
     var back = null;
