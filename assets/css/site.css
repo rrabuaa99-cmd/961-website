@@ -920,6 +920,13 @@ textarea.field__input { height: auto; min-height: 112px; padding: var(--s2); res
 .choice__text { grid-column: 2; font-size: 14px; line-height: 1.5; color: var(--muted); }
 .choice--simple > label { grid-template-columns: 20px minmax(0, 1fr); align-items: center; }
 .choice.is-disabled label { opacity: .4; cursor: not-allowed; }
+/* Shipping method: name + delivery dates on the left, the price on the right */
+.ship { margin-top: var(--s3); }
+.ship__head { font-size: 15px; font-weight: 600; margin-bottom: var(--s1); }
+.choice--ship > label { grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: var(--s2); align-items: center; }
+.choice--ship .choice__title { grid-column: 2; grid-row: 1; }
+.ship__price { grid-column: 3; grid-row: 1; justify-self: end; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.choice--ship .ship__dates { grid-column: 2; grid-row: 2; margin-top: 2px; }
 
 .summary { display: grid; gap: var(--s3); padding: var(--s3); background: var(--field); border-radius: var(--radius); }
 @media (min-width: 1024px) { .summary { padding: var(--s4); } }

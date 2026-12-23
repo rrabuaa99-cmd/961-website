@@ -12,8 +12,9 @@
     whatsapp: '9613179666',              // used for every WhatsApp link
     phoneDisplay: '+961 3 179 666',
     instagram: 'https://www.instagram.com/961o.fficial/',
-    deliveryLebanon: 4,                  // PLACEHOLDER: delivery fee in USD inside Lebanon
-    freeDeliveryOver: 99,                // orders over this amount (USD, before delivery) get free delivery in Lebanon
+    deliveryLebanon: 4,                  // PLACEHOLDER: standard delivery fee in USD inside Lebanon
+    deliveryExpress: 6,                  // PLACEHOLDER: express delivery fee in USD inside Lebanon
+    freeDeliveryOver: 99,                // orders over this amount (USD, before delivery) get free standard delivery in Lebanon
 
     // Every order is emailed to your Gmail inbox through Web3Forms (free).
     // This access key is linked to that inbox. It is public by design.
@@ -235,6 +236,11 @@
     var a = workingDaysAfter(2), b = workingDaysAfter(4);
     return DAY[a.getDay()] + ' ' + a.getDate() + (a.getMonth() === b.getMonth() ? '' : ' ' + MON[a.getMonth()]) + ' \u2013 ' + DAY[b.getDay()] + ' ' + b.getDate() + ' ' + MON[b.getMonth()];
   }
+  // Shipping-method windows, e.g. "Tue, Dec 29 – Thu, Dec 31". Standard 2–4 working days, Express 1–2.
+  function dayLabel(d) { return DAY[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate(); }
+  function shipWindow(lo, hi) { return dayLabel(workingDaysAfter(lo)) + ' \u2013 ' + dayLabel(workingDaysAfter(hi)); }
+  function standardWindow() { return shipWindow(2, 4); }
+  function expressWindow() { return shipWindow(1, 2); }
   // Headline test on the home page: each visitor sees one of two headlines (the same one on later visits). The order
   // email says which one the customer saw, so the orders show which headline sells better. ?headline=a or ?headline=b shows one.
   var HEADLINES = { A: "Wherever you are, you're +961.", B: '+961. More than a number.' };
@@ -1381,7 +1387,14 @@
       showExpress();
     }
 
-    function fee() { return dest === 'lebanon' ? deliveryFee(Cart.subtotal()) : null; }
+    // which shipping method is picked (Lebanon only); 'standard' by default
+    var shipBlock = $('[data-ship]', co);
+    function shipMethod() { var r = $('input[name="shipping"]:checked', co); return r ? r.value : 'standard'; }
+    function standardFee() { return deliveryFee(Cart.subtotal()); }   // $4, or Free over the threshold
+    function fee() {
+      if (dest !== 'lebanon') return null;
+      return shipMethod() === 'express' ? CONFIG.deliveryExpress : standardFee();
+    }
     function render() {
       if (!doc.contains(layout)) return;
       var n = Cart.count();
@@ -1403,7 +1416,14 @@
       $('[data-co-total]', co).textContent = money(Cart.subtotal() + (f || 0));
       $('[data-co-total-note]', co).hidden = f !== null;
       var eta = $('[data-co-eta]', co);
-      if (eta) { eta.hidden = f === null; eta.textContent = 'Estimated delivery: ' + deliveryWindow() + '.'; }
+      if (eta) { eta.hidden = f === null; eta.textContent = 'Estimated delivery: ' + (shipMethod() === 'express' ? expressWindow() : standardWindow()) + '.'; }
+      // the two shipping cards: standard shows $4 (or Free over the threshold), express shows the flat fee
+      var stdP = $('[data-ship-std-price]', co), expP = $('[data-ship-exp-price]', co);
+      if (stdP) stdP.textContent = feeText(standardFee());
+      if (expP) expP.textContent = money(CONFIG.deliveryExpress);
+      var stdD = $('[data-ship-std-dates]', co), expD = $('[data-ship-exp-dates]', co);
+      if (stdD) stdD.textContent = standardWindow();
+      if (expD) expD.textContent = expressWindow();
       coProgress();
       syncWhish();
       $$('[data-co-count]', co).forEach(function (el) { el.textContent = n + (n === 1 ? ' item' : ' items'); });
@@ -1440,11 +1460,16 @@
       r.addEventListener('change', function () {
         dest = r.value;
         countryField.hidden = dest === 'lebanon';
+        if (shipBlock) shipBlock.hidden = dest !== 'lebanon';   // the shipping method is for Lebanon; abroad is quoted
         showPaymentChoices();
         $('[data-city-label]', co).textContent = dest === 'lebanon' ? 'City / area' : 'City';
         render();
         updateSubmit();
       }, sig);
+    });
+    if (shipBlock) shipBlock.hidden = dest !== 'lebanon';
+    $$('input[name="shipping"]', co).forEach(function (r) {
+      r.addEventListener('change', function () { render(); updateSubmit(); }, sig);
     });
     // "Use shipping address as billing address": untick it to type a different billing address
     var billingFields = $('[data-billing-fields]', co), billSame = $('#bill-same', co);
@@ -1717,6 +1742,8 @@
         whishName: payment() === 'whish' ? field('whishName').value.trim() : '',
         whishPhone: payment() === 'whish' ? field('whishPhone').value.trim() : '',
         placed: placedAt(),
+        ship: dest === 'lebanon' ? shipMethod() : '',
+        shipLabel: dest === 'lebanon' ? (shipMethod() === 'express' ? 'Express' : 'Standard') : '',
         items: Cart.items.map(function (i) { return { id: i.id, colour: i.colour, size: i.size, qty: i.qty }; }),
         subtotal: Cart.subtotal(), fee: f, total: Cart.subtotal() + (f || 0)
       };
@@ -1736,7 +1763,7 @@
         'Order: ' + o.ref,
         itemLines(o).map(function (l) { return '- ' + l; }).join('\n'),
         'Subtotal: ' + money(o.subtotal),
-        'Delivery: ' + (o.fee === null ? 'to be confirmed' : feeText(o.fee)),
+        'Delivery: ' + (o.fee === null ? 'to be confirmed' : (o.shipLabel ? o.shipLabel + ' ' : '') + feeText(o.fee)),
         'Total: ' + totalText(o), '',
         'Name: ' + o.name,
         'Phone: ' + o.phone,
@@ -1781,6 +1808,7 @@
           return i.qty + ' x ' + p.name + ' (' + p.colour + ', size ' + i.size + '): ' + money(p.price * i.qty);
         }).join(' | '),
         'Subtotal': money(o.subtotal),
+        'Shipping method': o.shipLabel ? o.shipLabel + (o.ship === 'express' ? ' (' + expressWindow() + ')' : ' (' + standardWindow() + ')') : 'To be arranged (outside Lebanon)',
         'Delivery fee': o.fee === null ? 'To be quoted (outside Lebanon)' : o.fee === 0 ? 'Free (order over ' + money(CONFIG.freeDeliveryOver) + ')' : money(o.fee),
         'Total': totalText(o),
         'Full name': o.name,
