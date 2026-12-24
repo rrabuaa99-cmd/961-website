@@ -926,7 +926,8 @@ textarea.field__input { height: auto; min-height: 112px; padding: var(--s2); res
 .choice--ship > label { grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: var(--s2); align-items: center; }
 .choice--ship .choice__title { grid-column: 2; grid-row: 1; }
 .ship__price { grid-column: 3; grid-row: 1; justify-self: end; font-size: 15px; font-weight: 600; white-space: nowrap; }
-.choice--ship .ship__dates { grid-column: 2; grid-row: 2; margin-top: 2px; }
+/* both shipping estimates stay visible, not only the selected one */
+section[data-checkout] .choice--ship .ship__dates { display: block; grid-column: 2; grid-row: 2; margin-top: 2px; }
 
 .summary { display: grid; gap: var(--s3); padding: var(--s3); background: var(--field); border-radius: var(--radius); }
 @media (min-width: 1024px) { .summary { padding: var(--s4); } }

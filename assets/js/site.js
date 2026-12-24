@@ -236,11 +236,9 @@
     var a = workingDaysAfter(2), b = workingDaysAfter(4);
     return DAY[a.getDay()] + ' ' + a.getDate() + (a.getMonth() === b.getMonth() ? '' : ' ' + MON[a.getMonth()]) + ' \u2013 ' + DAY[b.getDay()] + ' ' + b.getDate() + ' ' + MON[b.getMonth()];
   }
-  // Shipping-method windows, e.g. "Tue, Dec 29 – Thu, Dec 31". Standard 2–4 working days, Express 1–2.
-  function dayLabel(d) { return DAY[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate(); }
-  function shipWindow(lo, hi) { return dayLabel(workingDaysAfter(lo)) + ' \u2013 ' + dayLabel(workingDaysAfter(hi)); }
-  function standardWindow() { return shipWindow(2, 4); }
-  function expressWindow() { return shipWindow(1, 2); }
+  // Shipping-method delivery estimates (local same-hour delivery)
+  function standardWindow() { return 'Within 1\u00bd hours'; }
+  function expressWindow() { return 'Within 30 minutes'; }
   // Headline test on the home page: each visitor sees one of two headlines (the same one on later visits). The order
   // email says which one the customer saw, so the orders show which headline sells better. ?headline=a or ?headline=b shows one.
   var HEADLINES = { A: "Wherever you are, you're +961.", B: '+961. More than a number.' };
