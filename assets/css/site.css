@@ -1969,16 +1969,6 @@ section[data-checkout] .card-btn .pay-logos, .card-btn .pay-logos { margin-left:
 /* Product pages: the estimated delivery dates under "Delivered in 2 to 4 working days" */
 .eta { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
 /* Checkout progress: Bag, Details, Delivery, Payment */
-.co-progress { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.co-progress[hidden], .co-progress__left[hidden] { display: none; }
-.co-progress li { display: grid; gap: 8px; font-size: 13px; line-height: 1.2; color: var(--co-sub, #6E6E6E); }
-.co-progress__bar { display: block; height: 4px; border-radius: 2px; background: var(--co-line, #DEDEDE); }
-.co-progress li.is-done .co-progress__bar { background: var(--co-blue, #0D5BD1); }
-.co-progress li.is-current .co-progress__bar { background: var(--co-ink, #1E1E1E); }
-.co-progress li.is-done, .co-progress li.is-current { color: var(--co-ink, #1E1E1E); }
-.co-progress li.is-current .co-progress__label { font-weight: 600; }
-.co-progress li.is-done .co-progress__label::before { content: "\2713\00a0"; color: var(--co-blue, #0D5BD1); }
-.co-progress__left { margin: 0 0 32px; font-size: 13px; color: var(--co-sub, #6E6E6E); }
 /* Shop: comparison table */
 .compare { margin-top: var(--s10); }
 .compare__title { margin: 0 0 var(--s3); }

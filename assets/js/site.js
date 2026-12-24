@@ -1424,7 +1424,6 @@
       var stdD = $('[data-ship-std-dates]', co), expD = $('[data-ship-exp-dates]', co);
       if (stdD) stdD.textContent = standardWindow();
       if (expD) expD.textContent = expressWindow();
-      coProgress();
       syncWhish();
       $$('[data-co-count]', co).forEach(function (el) { el.textContent = n + (n === 1 ? ' item' : ' items'); });
     }
@@ -1560,29 +1559,6 @@
       $('[data-whish-step2]', panel).textContent = abroad ? 'We send you the shipping cost and our Whish number.' : 'We send our Whish number to your phone.';
     }
     // progress bar at the top: Bag (done), Details, Delivery, Payment. A step is done once its details are filled in.
-    function coProgress() {
-      var bar = $('[data-co-progress]', co), left = $('[data-co-progress-left]', co);
-      if (!bar) return;
-      var n = Cart.count();
-      bar.hidden = !n;
-      if (left) left.hidden = !n;
-      if (!n) return;
-      var ok = {};
-      detailChecks().forEach(function (c) { var el = field(c[0]); ok[c[0]] = !!el && c[1](el.value); });
-      var done = { bag: true, details: ok.fullname && ok.phone && ok.email, delivery: ok.city && ok.address && (dest === 'lebanon' || ok.country), payment: false };
-      var cur = null, remaining = 0;
-      $$('li[data-step]', bar).forEach(function (li) {
-        var st = li.getAttribute('data-step'), d = !!done[st], isCur = !d && !cur;
-        if (isCur) cur = st;
-        if (!d) remaining++;
-        li.classList.toggle('is-done', d);
-        li.classList.toggle('is-current', isCur);
-        if (isCur) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
-      });
-      if (left) left.textContent = remaining === 1 ? 'Last step: place your order.' : remaining + ' steps left.';
-    }
-    form.addEventListener('input', coProgress, sig);
-    coProgress();
 
     /* ---------------- the card form inside the Credit card row ----------------
        Card number, expiry and security code are Stripe's own secure fields (each one a small
