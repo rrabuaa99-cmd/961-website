@@ -1964,6 +1964,16 @@ section[data-checkout] .apwait__links a { color: var(--co-blue); text-decoration
 .card-btn:focus-visible { outline: 2px solid #1A73E8; outline-offset: 2px; }
 section[data-checkout] .card-btn .pay-logos, .card-btn .pay-logos { margin-left: 0; }
 
+/* Express checkout: the Whish Money button as a solid branded button */
+.xpay { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: var(--btn-h); padding: 0 20px; border: 0; border-radius: 12px; cursor: pointer; transition: background-color var(--t-fast) var(--ease); }
+.xpay[hidden] { display: none; }
+.xpay__mark { height: 22px; width: auto; display: block; }
+.xpay__text { font-size: 17px; font-weight: 600; letter-spacing: .01em; }
+.xpay--whish { background: #E41037; }
+.xpay--whish .xpay__text { color: #fff; }
+.xpay--whish:hover { background: #C70E30; }
+.xpay:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+
 /* Bag drawer: the delivery cost under the subtotal */
 .drawer__row--fee { margin-top: -8px; font-size: 14px; color: var(--muted); }
 /* Product pages: the estimated delivery dates under "Delivered in 2 to 4 working days" */
