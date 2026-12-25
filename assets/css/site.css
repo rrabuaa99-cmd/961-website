@@ -1,6 +1,7 @@
 @font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url("../fonts/inter-latin-400-normal.woff2") format("woff2")}
 @font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;src:url("../fonts/inter-latin-500-normal.woff2") format("woff2")}
 @font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url("../fonts/inter-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:700;font-display:swap;src:url("../fonts/inter-latin-700-normal.woff2") format("woff2")}
 @font-face{font-family:"EB Garamond";font-style:normal;font-weight:400;font-display:swap;src:url("../fonts/eb-garamond-latin-400-normal.woff2") format("woff2")}
 @font-face{font-family:"EB Garamond";font-style:normal;font-weight:500;font-display:swap;src:url("../fonts/eb-garamond-latin-500-normal.woff2") format("woff2")}
 @font-face{font-family:"EB Garamond";font-style:italic;font-weight:400;font-display:swap;src:url("../fonts/eb-garamond-latin-400-italic.woff2") format("woff2")}
@@ -2026,3 +2027,23 @@ section[data-checkout] .whish__how { margin-bottom: 0; font: 600 14px/1.3 var(--
 section[data-checkout] .whish > .whish__steps { margin-top: 8px; margin-bottom: 0; padding-left: 20px; list-style: decimal; font-size: 14px; line-height: 1.6; color: var(--co-ink); }
 section[data-checkout] .whish__safe { margin-bottom: 0; font-size: 13px; color: var(--co-sub); }
 @media (max-width: 400px) { section[data-checkout] .whish__review > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+
+/* ==========================================================================
+   Bold UPPERCASE lettering across the whole site (the streetwear look the
+   owner asked for — this supersedes the earlier plain/lowercase note above).
+   Form fields keep what customers type exactly as they type it; the +961 logo
+   keeps its own mark.
+   ========================================================================== */
+body { font-weight: 500; }
+h1, h2, h3, h4, h5, h6, p, a, li, dt, dd, th, td, blockquote, figcaption, summary, legend, strong, em, b, i, small, span, button, label,
+.link, .btn, .nav__link, .label, .stock, .card__view, .pdp__zoom-hint, .size-table thead th, .confirm__ref, .tab, .tag, .quiz__progress, .quiz__card-cta, .cursor__label, .curtain__label, .back-btn, .chart__sub, .site-search__label, .sr-item__type, .shot__num, .pdp__count, .lightbox__count,
+.hero__title, .hero__sub, .card__name, .pdp__name, .display, .h1, .h2, .h3, .hand, .lead, .body, .free-tag {
+  text-transform: uppercase !important;
+  letter-spacing: .02em;
+}
+.display, .hero__title, .h1, .h2, .h3, .pdp__name, .card__name, .card__price, .price, .btn, .nav__link, .line-item__name, .line-item__price, .drawer__title, .step__key, .acc__btn--lg {
+  font-weight: 700;
+}
+input, textarea, select, option, [contenteditable="true"], .logo, .footer__logo, .logo *, .footer__logo * {
+  text-transform: none !important;
+}
