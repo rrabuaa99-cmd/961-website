@@ -186,9 +186,11 @@
   var CARD_TEST = (function () {
     try {
       var q = new URLSearchParams(location.search).get('cardtest');
-      if (q === 'off') sessionStorage.removeItem('961-cardtest');
-      else if (q !== null) sessionStorage.setItem('961-cardtest', '1');
-      return sessionStorage.getItem('961-cardtest') === '1';
+      // Stored in localStorage so the owner's preview sticks across tabs, reloads and app switches on this device.
+      // Opening the link once turns it on until ?cardtest=off; customers never have the link, so they never see it.
+      if (q === 'off') localStorage.removeItem('961-cardtest');
+      else if (q !== null) localStorage.setItem('961-cardtest', '1');
+      return localStorage.getItem('961-cardtest') === '1';
     } catch (e) { return false; }
   })();
   function colourKeys(id) { return Object.keys(PRODUCTS[id].colours); }
