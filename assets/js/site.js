@@ -1386,20 +1386,25 @@
     // Apple Pay (an iPhone, iPad or Safari on a Mac): once Netlify answers, Pay now opens the shop's own Apple Pay
     // page for this exact bag. Without Netlify: the payment links.
     var linksOn = (CARD_TEST || CONFIG.stripeTestLinksPublic) && !EMBEDDED && !!CONFIG.stripeTestLinks;
-    var cardMode = !CONFIG.cardPayments ? 'off' : CONFIG.stripeApi && !EMBEDDED ? 'inline' : linksOn ? 'link' : 'off';   // 'inline' until Netlify says otherwise
+    // Cards / Apple Pay show for all customers only when cardPayments is on. With ?cardtest they also appear
+    // as a PRIVATE PREVIEW (Stripe test mode, no real money) so the owner can try Apple Pay on their own phone
+    // without exposing a non-charging button to real customers.
+    var cardsOn = CONFIG.cardPayments || CARD_TEST;
+    var cardMode = !cardsOn ? 'off' : CONFIG.stripeApi && !EMBEDDED ? 'inline' : linksOn ? 'link' : 'off';   // 'inline' until Netlify says otherwise
     var stripeCfg = null, liveKey = false;
     function appleSession() { return cardMode === 'inline' && !!stripeCfg; }
     function showPaymentChoices() {
       var abroad = dest !== 'lebanon';
       $('#pay-cod', co).closest('.choice').hidden = abroad;
       var noLink = linksOn && Cart.count() > 0 && !cardLinkFor(Cart.items);
-      if (cardInput) cardInput.closest('.choice').hidden = abroad || cardMode === 'off' || (cardMode === 'link' && noLink);
+      // Apple Pay / Google Pay only, as asked: the Visa / Mastercard typing form stays off; the wallet is the express option.
+      if (cardInput) cardInput.closest('.choice').hidden = true;
       if (appleInput) {
-        // the payment links are test links: no Apple Pay on them once the card form takes real (live) payments
-        // Google Pay is switched off: the checkout offers Credit card and Cash on delivery only
-        appleInput.closest('.choice').hidden = true;
+        // Shows only where cards are on (cardsOn) — so it never reaches a normal customer while this is a test-only preview.
+        var appleOk = cardsOn && (appleSession() ? !otherMobile && !safariNoPay : linksOn && !noLink && applePay && !liveKey);
+        appleInput.closest('.choice').hidden = abroad || !appleOk;
       }
-      cardForm.hidden = cardMode !== 'inline';
+      cardForm.hidden = true;
       cardRedirect.hidden = cardMode === 'inline';
       var unavail = $('[data-card-unavail]', co);
       if (unavail) {
