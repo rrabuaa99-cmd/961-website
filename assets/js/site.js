@@ -2411,12 +2411,29 @@
 
     // Express checkout box above the form: a Whish Money button (and a Visa / Mastercard button when cards are on).
     // Each one chooses its method below and takes the customer to the first detail still to fill in.
-    var express = $('[data-express]', co), expressCard = $('[data-express-card]', co), expressWhish = $('[data-express-whish]', co);
+    var express = $('[data-express]', co), expressCard = $('[data-express-card]', co), expressWhish = $('[data-express-whish]', co), expressApple = $('[data-express-apple]', co);
+    // The wallet reads "Apple Pay" on Apple devices (iPhone, iPad, Mac Safari) and "Google Pay" everywhere else —
+    // on the express button and on the choice below, so both match the device the customer is on.
+    (function () {
+      var name = appleHere ? 'Apple Pay' : 'Google Pay';
+      if (expressApple) {
+        expressApple.classList.toggle('is-apple', appleHere);
+        expressApple.classList.toggle('is-google', !appleHere);
+        var et = expressApple.querySelector('[data-wallet-label]'); if (et) et.textContent = name;
+        expressApple.setAttribute('aria-label', 'Pay with ' + name);
+      }
+      if (appleInput) {
+        var ach = appleInput.closest('.choice');
+        var al = ach.querySelector('[data-wallet-label]'); if (al) al.textContent = name;
+        var alogo = ach.querySelector('[data-wallet-logo]'); if (alogo && appleHere) alogo.hidden = true;  // text-only on Apple devices
+      }
+    })();
     function payAvail(input) { return !!input && !input.closest('.choice').hidden; }
     function showExpress() {
       if (expressCard) expressCard.hidden = !payAvail(cardInput);
       if (expressWhish) expressWhish.hidden = !payAvail(whishInput);
-      if (express) express.hidden = !(payAvail(cardInput) || payAvail(whishInput));
+      if (expressApple) expressApple.hidden = !payAvail(appleInput);
+      if (express) express.hidden = !(payAvail(cardInput) || payAvail(whishInput) || payAvail(appleInput));
     }
     function chooseCard() {
       if (!payAvail(cardInput)) return false;
@@ -2431,6 +2448,13 @@
       $('[data-pay-error]', co).hidden = true;
       updateSubmit();
       syncWhish();
+      return true;
+    }
+    function chooseApple() {
+      if (!payAvail(appleInput)) return false;
+      appleInput.checked = true;
+      $('[data-pay-error]', co).hidden = true;
+      updateSubmit();
       return true;
     }
     function expressGo(names, fallback) {
@@ -2448,6 +2472,10 @@
       if (dest !== 'lebanon') names.push('country');
       names.push('whishName', 'whishPhone');
       expressGo(names, whishInput.closest('.choice'));
+    }, sig);
+    if (expressApple) expressApple.addEventListener('click', function () {
+      if (!chooseApple()) return;
+      expressGo(['fullname', 'phone', 'city', 'address'], appleInput.closest('.choice'));
     }, sig);
     showExpress();
     // coming from a product page's express button: that method is already chosen at the checkout

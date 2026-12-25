@@ -1990,6 +1990,14 @@ section[data-checkout] .card-btn .pay-logos, .card-btn .pay-logos { margin-left:
 .xpay--whish .xpay__text { color: #fff; }
 .xpay--whish:hover { background: #C70E30; }
 .xpay:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+.xpay--wallet { background: #000; }
+.xpay--wallet .xpay__text { color: #fff; }
+.xpay--wallet:hover { background: #1a1a1a; }
+.xpay--wallet .xpay__mark--apple { color: #fff; }
+.xpay__mark--apple, .xpay__mark--google { display: none; }
+.xpay--wallet.is-apple .xpay__mark--apple { display: block; }
+.xpay--wallet.is-google .xpay__mark--google { display: block; }
+.express .xpay + .xpay, .express .xpay + .card-btn, .express .card-btn + .xpay { margin-top: 12px; }
 
 /* Bag drawer: the delivery cost under the subtotal */
 .drawer__row--fee { margin-top: -8px; font-size: 14px; color: var(--muted); }
