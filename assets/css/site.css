@@ -301,11 +301,14 @@ em, .italic { font-style: italic; }
   position: relative;
   font-size: 13px;
   font-weight: 500;
-  letter-spacing: .1em;
+  letter-spacing: .15em;
   text-transform: uppercase;
   line-height: 1;
   padding: 12px 0;
+  opacity: .72;
+  transition: opacity var(--t-fast) var(--ease);
 }
+.nav__link:hover, .nav__link[aria-current="page"] { opacity: 1; }
 .nav__link::after {
   content: "";
   position: absolute;
@@ -318,8 +321,10 @@ em, .italic { font-style: italic; }
 }
 .nav__link:hover::after, .nav__link[aria-current="page"]::after { transform: scaleX(1); transform-origin: left; }
 
-.icon-btn { position: relative; display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius); transition: transform var(--t-fast) var(--ease); }
+.icon-btn { position: relative; display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; transition: transform var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
 .icon-btn:active { transform: scale(.92); }
+@media (hover: hover) { .header .icon-btn:hover { background: color-mix(in srgb, currentColor 9%, transparent); } }
+.header__right .icon { width: 22px; height: 22px; }
 .menu-toggle { margin-left: -12px; }
 @media (min-width: 1024px) { .menu-toggle { display: none; } }
 .burger { position: relative; width: 24px; height: 12px; }
@@ -1364,10 +1369,8 @@ html.has-bag .co__empty { display: none; }
 .ticker__item { white-space: normal; text-align: center; padding-inline: 0; font-size: clamp(20px, 2.4vw, 34px); }
 .ticker__sep { display: none; }
 
-/* WhatsApp in the top bar, next to the bag: a small green square, like the WhatsApp app icon */
-.header-wa::before { content: ""; position: absolute; inset: 9px; border-radius: var(--radius); background: var(--wa); }
-.header-wa .icon { position: relative; width: 20px; height: 20px; color: var(--black); }
-@media (hover: hover) { .header-wa:hover::before { background: #1EBE5A; } }
+/* WhatsApp in the top bar: a clean monochrome glyph, matching the other icons */
+.header-wa .icon { width: 20px; height: 20px; color: currentColor; }
 .fab { display: none !important; }
 
 /* note shown when this bag has no card payment page */
@@ -1493,20 +1496,16 @@ html.has-bag .co__empty { display: none; }
   .cookie { right: auto; width: min(460px, calc(100vw - 24px)); left: max(var(--s3), env(safe-area-inset-left, 0px)); bottom: calc(var(--s3) + env(safe-area-inset-bottom, 0px)); }
 }
 
-/* Instagram in the top bar, next to WhatsApp: a small square in the Instagram colours */
-.header-ig::before { content: ""; position: absolute; inset: 9px; border-radius: var(--radius); background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%); }
-.header-ig .icon { position: relative; width: 20px; height: 20px; color: #fff; stroke-width: 1.8; }
-@media (hover: hover) { .header-ig:hover::before { filter: brightness(1.08); } }
+/* Instagram in the top bar: a clean monochrome glyph */
+.header-ig .icon { width: 22px; height: 22px; color: currentColor; stroke-width: 1.5; }
 /* three icons on the right: keep them close together on phones so the logo stays centred */
 @media (max-width: 767px) {
-  .header__right { gap: 0; }
-  .header__right .icon-btn { width: 40px; }
-  .header__right .header-ig::before, .header__right .header-wa::before { inset: 9px 5px; }
+  .header__right { gap: 2px; }
+  .header__right .icon-btn { width: 42px; }
   .header__right .cart-btn { margin-right: -8px; }
 }
 @media (max-width: 359px) {
-  .header__right .icon-btn { width: 36px; }
-  .header__right .header-ig::before, .header__right .header-wa::before { inset: 9px 3px; }
+  .header__right .icon-btn { width: 38px; }
   .header__right .cart-btn { margin-right: -6px; }
 }
 
