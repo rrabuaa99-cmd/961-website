@@ -400,7 +400,15 @@
     });
   }
 
-  function bounceCart() { /* the bag icon no longer bounces */ }
+  function prefersReduce() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  // A quick, friendly bounce of the bag icon when something is added.
+  function bounceCart() {
+    if (prefersReduce()) return;
+    var b = $('.header .cart-btn') || $('.cart-btn');
+    if (!b) return;
+    b.classList.remove('is-bouncing'); void b.offsetWidth; b.classList.add('is-bouncing');
+    clearTimeout(b._bt); b._bt = setTimeout(function () { b.classList.remove('is-bouncing'); }, 650);
+  }
   // A copy of the product photo flies from the page into the bag icon.
   function flyToBag(from) {
     var target = $('.header .cart-btn');
@@ -942,6 +950,27 @@
     ST.create({ id: 'keep-footer', trigger: logo, start: 'top 96%', once: true, onEnter: function () {
       G.to(chars, { yPercent: 0, duration: 1.1, ease: 'expo.out', stagger: 0.07 });
     } });
+  }
+
+  // Quick, light reveals: below-the-fold content fades up gently as it scrolls into view.
+  // Only runs when the heavy motion engine is off, and never when the viewer asks for reduced motion.
+  function initLightReveals() {
+    if (G || prefersReduce() || !('IntersectionObserver' in window)) return;
+    var els = $$('[data-reveal], [data-reveal-item]', mainEl).filter(function (el) {
+      return !el.__lr && !el.closest('.hero');
+    });
+    if (!els.length) return;
+    var io = new IntersectionObserver(function (ents) {
+      ents.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('lr--in'); io.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+    els.forEach(function (el) {
+      el.__lr = 1;
+      // Anything already on screen shows at once — no fade, no delay to the first view.
+      if (el.getBoundingClientRect().top < window.innerHeight * 0.95) return;
+      el.classList.add('lr');
+      io.observe(el);
+    });
+    pageCleanups.push(function () { io.disconnect(); });
   }
 
   function initMotion(sig) {
@@ -2770,6 +2799,7 @@
     initSearch(sig);
     initAnchors(sig);
     initMotion(sig);
+    initLightReveals();
     setFabMessage(mainEl.getAttribute('data-route'));
     if (ST) ST.refresh();
     updateChrome();
