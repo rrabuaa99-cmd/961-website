@@ -576,6 +576,8 @@ html.has-cursor input, html.has-cursor textarea { cursor: text; }
 .hero--banner .hero__shop { margin-top: var(--s2); --btn-bg: #fff; --btn-fg: #111; --btn-bd: #fff; --btn-hover-bg: rgba(255, 255, 255, .85); --btn-hover-fg: #111; }
 .hero--banner .hero__shop .btn__label { text-transform: uppercase; letter-spacing: .16em; font-weight: 600; }
 @media (min-width: 900px) { .hero--banner .hero__inner { margin-top: 15vh; } }
+/* Phones get a portrait crop of the hero (both models framed); a touch shorter so both fit without the sides being cut. */
+@media (max-width: 639px) { .hero--banner { min-height: 84svh; } .hero--banner .hero__bgimg { object-position: 50% 50%; } }
 /* search + delivery badges, just below the banner */
 .hero-below__wrap { display: flex; flex-direction: column; align-items: center; gap: var(--s4); }
 .hero-below .hero__search { width: 100%; max-width: 560px; }
@@ -950,7 +952,7 @@ textarea.field__input { height: auto; min-height: 112px; padding: var(--s2); res
 .ship__price { grid-column: 3; grid-row: 1; justify-self: end; font-size: 15px; font-weight: 600; white-space: nowrap; }
 /* both shipping estimates stay visible, not only the selected one */
 section[data-checkout] .choice--ship .ship__dates { display: block; grid-column: 2; grid-row: 2; margin-top: 2px; }
-section[data-checkout] .choice--ship .ship__desc { display: block; grid-column: 2; grid-row: 3; margin-top: 2px; }
+section[data-checkout] .choice--ship .ship__desc { display: block; grid-column: 2; grid-row: 2; margin-top: 2px; }
 
 .summary { display: grid; gap: var(--s3); padding: var(--s3); background: var(--field); border-radius: var(--radius); }
 @media (min-width: 1024px) { .summary { padding: var(--s4); } }
