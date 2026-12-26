@@ -27,9 +27,11 @@
     // payment links below instead (the customer pays on Stripe's own page).
     stripeApi: 'https://961-official.netlify.app',
 
-    // Credit card on or off. false: the checkout offers Cash on delivery only (no Credit card choice, no Express
-    // checkout box, no Credit card button under Buy now). Set it back to true once a real card company is connected.
-    cardPayments: false,
+    // Credit card on or off. false: the checkout offers Cash on delivery only (no Credit card choice, no Credit
+    // card button under Buy now). On now in TEST mode (Stripe sandbox) at the owner's request: the card form shows
+    // a clear "Test mode" note and takes no real money. It becomes live automatically once a live Stripe key is
+    // connected on Netlify (the test note then disappears on its own).
+    cardPayments: true,
 
     // true shows the card option (Stripe sandbox, test mode) to EVERY visitor. false hides it again
     // (you can still try it with ?cardtest). Stripe's page says "Test mode", and your order email says TEST.
@@ -1399,14 +1401,16 @@
       var abroad = dest !== 'lebanon';
       $('#pay-cod', co).closest('.choice').hidden = abroad;
       var noLink = linksOn && Cart.count() > 0 && !cardLinkFor(Cart.items);
-      // Apple Pay / Google Pay only, as asked: the Visa / Mastercard typing form stays off; the wallet is the express option.
-      if (cardInput) cardInput.closest('.choice').hidden = true;
+      // Credit card (Visa / Mastercard) on Stripe's own secure fields. In test mode a clear note shows and no real money moves.
+      if (cardInput) cardInput.closest('.choice').hidden = abroad || cardMode === 'off' || (cardMode === 'link' && noLink);
+      var cardTestNote = $('[data-card-test]', co);
+      if (cardTestNote) cardTestNote.hidden = !(cardMode !== 'off' && !liveKey);
       if (appleInput) {
-        // Shows only where cards are on (cardsOn) — so it never reaches a normal customer while this is a test-only preview.
-        var appleOk = cardsOn && (appleSession() ? !otherMobile && !safariNoPay : linksOn && !noLink && applePay && !liveKey);
+        // Apple Pay / Google Pay stays a private preview (open with ?cardtest) until a real live processor is connected.
+        var appleOk = CARD_TEST && (appleSession() ? !otherMobile && !safariNoPay : linksOn && !noLink && applePay && !liveKey);
         appleInput.closest('.choice').hidden = abroad || !appleOk;
       }
-      cardForm.hidden = true;
+      cardForm.hidden = cardMode !== 'inline';
       cardRedirect.hidden = cardMode === 'inline';
       var unavail = $('[data-card-unavail]', co);
       if (unavail) {
