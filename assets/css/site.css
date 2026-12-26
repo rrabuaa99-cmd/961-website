@@ -2045,7 +2045,7 @@ section[data-checkout] .whish__safe { margin-bottom: 0; font-size: 13px; color: 
 @media (max-width: 400px) { section[data-checkout] .whish__review > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
 /* Whish Money has its own page inside checkout: choosing it reveals a Continue
    button that opens a dedicated screen with the Whish fields, amount and steps. */
-section[data-checkout] .whish-go { margin-top: 14px; }
+section[data-checkout] .whish-go { margin-top: 0; }
 section[data-checkout] .whish-go .btn__label { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .whish-page { display: none; }
 .co--whish .co__summary { display: none; }
