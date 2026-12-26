@@ -1401,10 +1401,8 @@
       var abroad = dest !== 'lebanon';
       $('#pay-cod', co).closest('.choice').hidden = abroad;
       var noLink = linksOn && Cart.count() > 0 && !cardLinkFor(Cart.items);
-      // Credit card (Visa / Mastercard) on Stripe's own secure fields. In test mode a clear note shows and no real money moves.
+      // Credit card (Visa / Mastercard) on Stripe's own secure fields.
       if (cardInput) cardInput.closest('.choice').hidden = abroad || cardMode === 'off' || (cardMode === 'link' && noLink);
-      var cardTestNote = $('[data-card-test]', co);
-      if (cardTestNote) cardTestNote.hidden = !(cardMode !== 'off' && !liveKey);
       if (appleInput) {
         // Apple Pay / Google Pay stays a private preview (open with ?cardtest) until a real live processor is connected.
         var appleOk = CARD_TEST && (appleSession() ? !otherMobile && !safariNoPay : linksOn && !noLink && applePay && !liveKey);

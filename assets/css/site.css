@@ -1385,10 +1385,6 @@ html.has-bag .co__empty { display: none; }
 /* note shown when this bag has no card payment page */
 .pay-unavail { margin: 0; padding: 12px 14px; border: 1px dashed var(--line, currentColor); font-size: 13px; line-height: 1.5; opacity: .85; }
 .pay-unavail[hidden] { display: none; }
-/* Credit card in TEST mode: a clear note so no one mistakes it for a live payment */
-section[data-checkout] .card-test { margin: 0 0 14px; padding: 11px 13px; border: 1px solid #E6C34D; border-radius: 8px; background: #FFF9E8; font-size: 13px; line-height: 1.5; color: #6B5312; }
-section[data-checkout] .card-test[hidden] { display: none; }
-section[data-checkout] .card-test__tag { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; background: #E6C34D; color: #3D2E00; font-weight: 700; font-size: 11px; letter-spacing: .04em; vertical-align: 1px; }
 
 /* small "Free delivery over $99" tag with a motorcycle emoji */
 .free-tag { display: inline-flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; margin: 12px 0 0; padding: 5px 11px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 13px; line-height: 1.3; font-weight: 500; }
