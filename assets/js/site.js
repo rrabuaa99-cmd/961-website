@@ -1450,7 +1450,7 @@
       $('[data-co-total]', co).textContent = money(Cart.subtotal() + (f || 0));
       $('[data-co-total-note]', co).hidden = f !== null;
       var eta = $('[data-co-eta]', co);
-      if (eta) { eta.hidden = f === null; eta.textContent = 'Estimated delivery: ' + (shipMethod() === 'express' ? expressWindow() : standardWindow()) + '.'; }
+      if (eta) { eta.hidden = f === null; eta.textContent = 'Estimated delivery: ' + deliveryWindow() + '.'; }
       // the two shipping cards: standard shows $4 (or Free over the threshold), express shows the flat fee
       var stdP = $('[data-ship-std-price]', co), expP = $('[data-ship-exp-price]', co);
       if (stdP) stdP.textContent = feeText(standardFee());
@@ -1818,7 +1818,7 @@
           return i.qty + ' x ' + p.name + ' (' + p.colour + ', size ' + i.size + '): ' + money(p.price * i.qty);
         }).join(' | '),
         'Subtotal': money(o.subtotal),
-        'Shipping method': o.shipLabel ? o.shipLabel + (o.ship === 'express' ? ' (' + expressWindow() + ')' : ' (' + standardWindow() + ')') : 'To be arranged (outside Lebanon)',
+        'Shipping method': o.shipLabel ? o.shipLabel + ' (arrives ' + deliveryWindow() + ')' : 'To be arranged (outside Lebanon)',
         'Delivery fee': o.fee === null ? 'To be quoted (outside Lebanon)' : o.fee === 0 ? 'Free (order over ' + money(CONFIG.freeDeliveryOver) + ')' : money(o.fee),
         'Total': totalText(o),
         'Full name': o.name,
@@ -1981,6 +1981,8 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (sending) return;
+      // Whish Money always goes through its own page: if it is chosen but that page is not open yet, open it instead of submitting here.
+      if (payment() === 'whish' && !layout.classList.contains('co--whish')) { goWhish(); return; }
       notice.hidden = true;
       cardError('');
       if (!check()) return;
@@ -2462,17 +2464,52 @@
       if (todo) { scrollToEl(todo.closest('.field') || todo, false, 120); setTimeout(function () { todo.focus({ preventScroll: true }); }, 10); }
       else scrollToEl(fallback, false, 120);
     }
+    // Whish Money has its own page inside checkout. The customer fills their details and
+    // delivery on the main page; Continue checks those, then shows the Whish-only screen.
+    function detailsReady() {
+      var names = ['fullname', 'phone', 'email', 'city', 'address'];
+      if (dest !== 'lebanon') names.push('country');
+      var bad = [];
+      detailChecks().forEach(function (c) {
+        if (names.indexOf(c[0]) < 0) return;      // only the delivery details, not the Whish fields (those live on the Whish page)
+        var el = field(c[0]); var ok = c[1](el.value);
+        setInvalid(el, !ok); if (!ok) bad.push(el);
+      });
+      return bad;
+    }
+    function openWhishPage() {
+      syncWhish();
+      layout.classList.add('co--whish');
+      scrollToY(0, true);
+      var h = $('[data-whish-title]', co);
+      if (h) setTimeout(function () { h.focus({ preventScroll: true }); }, 60);
+    }
+    function closeWhishPage() {
+      layout.classList.remove('co--whish');
+      scrollToEl(whishInput.closest('.choice') || $('[data-pay-choices]', co), false, 48);
+    }
+    function goWhish() {
+      if (!chooseWhish()) return;                 // mark Whish Money as the payment method
+      var bad = detailsReady();
+      if (bad.length) {                           // details still missing: stay here and point at the first gap
+        scrollToEl(bad[0].closest('.field') || bad[0], false, 48);
+        setTimeout(function () { bad[0].focus({ preventScroll: true }); }, reduce ? 0 : 500);
+        return;
+      }
+      openWhishPage();
+    }
+    var whishContinue = $('[data-whish-continue]', co), whishBack = $('[data-whish-back]', co), whishPlace = $('[data-whish-place]', co);
+    if (whishContinue) whishContinue.addEventListener('click', goWhish, sig);
+    if (whishBack) whishBack.addEventListener('click', closeWhishPage, sig);
+    if (whishPlace) whishPlace.addEventListener('click', function () {
+      if (!chooseWhish()) return;
+      if (form.requestSubmit) form.requestSubmit(); else submitBtn.click();
+    }, sig);
     if (expressCard) expressCard.addEventListener('click', function () {
       if (!chooseCard()) return;
       expressGo(['fullname', 'phone', 'city', 'address'], cardInput.closest('.choice'));
     }, sig);
-    if (expressWhish) expressWhish.addEventListener('click', function () {
-      if (!chooseWhish()) return;
-      var names = ['fullname', 'phone', 'city', 'address'];
-      if (dest !== 'lebanon') names.push('country');
-      names.push('whishName', 'whishPhone');
-      expressGo(names, whishInput.closest('.choice'));
-    }, sig);
+    if (expressWhish) expressWhish.addEventListener('click', goWhish, sig);
     if (expressApple) expressApple.addEventListener('click', function () {
       if (!chooseApple()) return;
       expressGo(['fullname', 'phone', 'city', 'address'], appleInput.closest('.choice'));
