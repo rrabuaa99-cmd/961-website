@@ -2054,8 +2054,11 @@ section[data-checkout] .whish-go .btn__label { display: inline-flex; align-items
 .co--whish .co__form > .express,
 .co--whish .co__form > .co__submit { display: none; }
 .co--whish .whish-page { display: block; max-width: 620px; }
-/* Express path: the Whish account name/number aren't asked for (they match by order number) */
+/* Express path: the account name/number aren't asked for (matched by order number); the
+   Your details + Delivery sections move onto this page so it is a self-contained express page. */
 .co--whish-express [data-whish-fields] { display: none; }
+.co--whish-express [data-whish-details-slot] { display: grid; gap: var(--s6); margin-bottom: var(--s6); }
+[data-whish-details-slot]:empty { display: none; }
 section[data-checkout] .whish-page__back { margin-bottom: 20px; }
 section[data-checkout] .whish-page__head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 24px; }
 section[data-checkout] .whish-page__logo { flex: none; width: 40px; height: 40px; border-radius: 9px; }

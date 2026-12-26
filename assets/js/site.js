@@ -2477,9 +2477,24 @@
       });
       return bad;
     }
+    // In express mode the Your details + Delivery sections move onto the Whish page itself,
+    // so the express button opens straight to one self-contained Whish page (no need to fill
+    // the main form first). They move back when the page closes or the regular path is used.
+    var stepDetails = $('[data-step-details]', co), stepDelivery = $('[data-step-delivery]', co),
+        stepPayment = $('[data-step-payment]', co), whishSlot = $('[data-whish-details-slot]', co);
+    function moveDetailsToWhish() {
+      if (whishSlot && stepDetails && stepDelivery) { whishSlot.appendChild(stepDetails); whishSlot.appendChild(stepDelivery); }
+    }
+    function restoreDetails() {
+      if (stepPayment && stepDetails && stepDelivery && stepPayment.parentNode) {
+        stepPayment.parentNode.insertBefore(stepDetails, stepPayment);
+        stepPayment.parentNode.insertBefore(stepDelivery, stepPayment);
+      }
+    }
     function openWhishPage(express) {
       whishExpress = !!express;                   // express: don't ask for the Whish account name/number (matched by order number)
       layout.classList.toggle('co--whish-express', whishExpress);
+      if (whishExpress) moveDetailsToWhish(); else restoreDetails();
       syncWhish();
       layout.classList.add('co--whish');
       scrollToY(0, true);
@@ -2487,16 +2502,19 @@
       if (h) setTimeout(function () { h.focus({ preventScroll: true }); }, 60);
     }
     function closeWhishPage() {
+      restoreDetails();
       layout.classList.remove('co--whish', 'co--whish-express');
       scrollToEl(whishInput.closest('.choice') || $('[data-pay-choices]', co), false, 48);
     }
     function goWhish(express) {
       if (!chooseWhish()) return;                 // mark Whish Money as the payment method
-      var bad = detailsReady();
-      if (bad.length) {                           // details still missing: stay here and point at the first gap
-        scrollToEl(bad[0].closest('.field') || bad[0], false, 48);
-        setTimeout(function () { bad[0].focus({ preventScroll: true }); }, reduce ? 0 : 500);
-        return;
+      if (!express) {                             // the regular path fills details first; express collects them on the Whish page
+        var bad = detailsReady();
+        if (bad.length) {                         // details still missing: stay here and point at the first gap
+          scrollToEl(bad[0].closest('.field') || bad[0], false, 48);
+          setTimeout(function () { bad[0].focus({ preventScroll: true }); }, reduce ? 0 : 500);
+          return;
+        }
       }
       openWhishPage(express);
     }
