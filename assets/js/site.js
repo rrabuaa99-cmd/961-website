@@ -169,7 +169,7 @@
       colours: {
         black: { label: 'Black', img: 'hoodie', tile: 'light',
           alt: ['+961 Hoodie in black, front view with a small white +961 print on the chest', '+961 Hoodie in black, back view with a large white +961 print across the back'],
-          desc: 'A black hoodie with +961 printed small on the chest and large across the back. Relaxed through the body, made for every day.',
+          desc: 'A black hoodie with +961 printed small on the chest and large across the back. Relaxed through the body with a soft brushed-fleece inside — made for every day, and for cool nights wherever you are.',
           print: '+961 printed in white on the chest and across the back' }
       }
     },
@@ -178,7 +178,7 @@
       colours: {
         white: { label: 'White', img: 'tshirt', tile: 'dark',
           alt: ['+961 T-Shirt in white, front view with a small black +961 print on the chest', '+961 T-Shirt in white, back view with a large black +961 print across the back'],
-          desc: 'A white t-shirt with +961 printed small on the chest and large across the back. Crew neck, short sleeves, an easy everyday fit.',
+          desc: 'A white t-shirt with +961 printed small on the chest and large across the back. Crew neck and short sleeves, in soft 100% cotton jersey with an easy everyday fit.',
           print: '+961 printed in black on the chest and across the back' }
       }
     }
