@@ -1361,7 +1361,7 @@
     var submitBtn = $('[data-place-order]', co), note = $('[data-submit-note]', co);
     var cardForm = $('[data-card-form]', co), cardRedirect = $('[data-card-redirect]', co), cardErr = $('[data-card-error]', co);
     var notice = $('[data-send-notice]', co), waAlt = $('[data-wa-order]', co);
-    var dest = 'lebanon', sending = false, lastOrder = null;
+    var dest = 'lebanon', sending = false, lastOrder = null, whishExpress = false;
     var cardInput = $('#pay-card', co), quoteInput = $('#pay-quote', co), appleInput = $('#pay-apple', co), whishInput = $('#pay-whish', co);
     // Apple Pay works on this device: Safari on a Mac that can pay with Apple Pay
     var applePay = (function () { try { return !!(window.ApplePaySession && window.ApplePaySession.canMakePayments()); } catch (e) { return false; } })();
@@ -1535,7 +1535,7 @@
         ['address', function (v) { return v.trim().length >= 6; }]
       ];
       if (dest !== 'lebanon') checks.push(['country', function (v) { return v.trim().length >= 2; }]);
-      if (payment() === 'whish') {
+      if (payment() === 'whish' && !whishExpress) {   // express skips the Whish account fields
         checks.push(['whishName', function (v) { return v.trim().length >= 2; }]);
         checks.push(['whishPhone', function (v) { return v.replace(/\D/g, '').length >= 7; }]);
       }
@@ -1982,7 +1982,7 @@
       e.preventDefault();
       if (sending) return;
       // Whish Money always goes through its own page: if it is chosen but that page is not open yet, open it instead of submitting here.
-      if (payment() === 'whish' && !layout.classList.contains('co--whish')) { goWhish(); return; }
+      if (payment() === 'whish' && !layout.classList.contains('co--whish')) { goWhish(false); return; }
       notice.hidden = true;
       cardError('');
       if (!check()) return;
@@ -2477,7 +2477,9 @@
       });
       return bad;
     }
-    function openWhishPage() {
+    function openWhishPage(express) {
+      whishExpress = !!express;                   // express: don't ask for the Whish account name/number (matched by order number)
+      layout.classList.toggle('co--whish-express', whishExpress);
       syncWhish();
       layout.classList.add('co--whish');
       scrollToY(0, true);
@@ -2485,10 +2487,10 @@
       if (h) setTimeout(function () { h.focus({ preventScroll: true }); }, 60);
     }
     function closeWhishPage() {
-      layout.classList.remove('co--whish');
+      layout.classList.remove('co--whish', 'co--whish-express');
       scrollToEl(whishInput.closest('.choice') || $('[data-pay-choices]', co), false, 48);
     }
-    function goWhish() {
+    function goWhish(express) {
       if (!chooseWhish()) return;                 // mark Whish Money as the payment method
       var bad = detailsReady();
       if (bad.length) {                           // details still missing: stay here and point at the first gap
@@ -2496,10 +2498,10 @@
         setTimeout(function () { bad[0].focus({ preventScroll: true }); }, reduce ? 0 : 500);
         return;
       }
-      openWhishPage();
+      openWhishPage(express);
     }
     var whishContinue = $('[data-whish-continue]', co), whishBack = $('[data-whish-back]', co), whishPlace = $('[data-whish-place]', co);
-    if (whishContinue) whishContinue.addEventListener('click', goWhish, sig);
+    if (whishContinue) whishContinue.addEventListener('click', function () { goWhish(false); }, sig);
     if (whishBack) whishBack.addEventListener('click', closeWhishPage, sig);
     if (whishPlace) whishPlace.addEventListener('click', function () {
       if (!chooseWhish()) return;
@@ -2509,7 +2511,7 @@
       if (!chooseCard()) return;
       expressGo(['fullname', 'phone', 'city', 'address'], cardInput.closest('.choice'));
     }, sig);
-    if (expressWhish) expressWhish.addEventListener('click', goWhish, sig);
+    if (expressWhish) expressWhish.addEventListener('click', function () { goWhish(true); }, sig);
     if (expressApple) expressApple.addEventListener('click', function () {
       if (!chooseApple()) return;
       expressGo(['fullname', 'phone', 'city', 'address'], appleInput.closest('.choice'));

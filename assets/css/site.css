@@ -2054,6 +2054,8 @@ section[data-checkout] .whish-go .btn__label { display: inline-flex; align-items
 .co--whish .co__form > .express,
 .co--whish .co__form > .co__submit { display: none; }
 .co--whish .whish-page { display: block; max-width: 620px; }
+/* Express path: the Whish account name/number aren't asked for (they match by order number) */
+.co--whish-express [data-whish-fields] { display: none; }
 section[data-checkout] .whish-page__back { margin-bottom: 20px; }
 section[data-checkout] .whish-page__head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 24px; }
 section[data-checkout] .whish-page__logo { flex: none; width: 40px; height: 40px; border-radius: 9px; }
