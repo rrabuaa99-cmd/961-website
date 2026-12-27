@@ -254,7 +254,8 @@
     set: function (k, v, s) { try { (s ? sessionStorage : localStorage).setItem(k, v); } catch (e) { /* storage unavailable */ } },
     del: function (k, s) { try { (s ? sessionStorage : localStorage).removeItem(k); } catch (e) { /* storage unavailable */ } }
   };
-  var reduce = true;  // no animations anywhere on the site: content shows straight away, pages change instantly
+  var reduce = true;  // the heavy motion engine stays off: no intro, no page curtain, pages change instantly
+  var ui = (function () { try { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();  // short animations (buttons, bag, photos) unless the device asks for less motion
   var G = (!reduce && window.gsap) ? window.gsap : null;
   var ST = G && window.ScrollTrigger ? window.ScrollTrigger : null;
   if (ST) G.registerPlugin(ST);
@@ -399,7 +400,7 @@
       if (q && it) { Cart.set(id, colour, size, it.qty + parseInt(q.dataset.qty, 10)); var b = $('.line-item[data-id="' + id + '"][data-colour="' + colour + '"][data-size="' + size + '"] [data-qty="' + q.dataset.qty + '"]', cartEl); if (b && !b.disabled) b.focus(); return; }
       if (e.target.closest('[data-remove]')) {
         li.classList.add('is-leaving');
-        setTimeout(function () { Cart.remove(id, colour, size); var c = $('[data-cart-close]', cartEl); if (!Cart.count() && c) c.focus(); }, reduce ? 0 : 300);
+        setTimeout(function () { Cart.remove(id, colour, size); var c = $('[data-cart-close]', cartEl); if (!Cart.count() && c) c.focus(); }, ui ? 300 : 0);
       }
     });
   }
@@ -412,6 +413,8 @@
     if (!b) return;
     b.classList.remove('is-bouncing'); void b.offsetWidth; b.classList.add('is-bouncing');
     clearTimeout(b._bt); b._bt = setTimeout(function () { b.classList.remove('is-bouncing'); }, 650);
+    var n = $('.cart-btn__count', b);
+    if (n) { n.classList.remove('is-pop'); void n.offsetWidth; n.classList.add('is-pop'); setTimeout(function () { n.classList.remove('is-pop'); }, 500); }
   }
   // A copy of the product photo flies from the page into the bag icon.
   function flyToBag(from) {
@@ -646,7 +649,7 @@
           quiz.busy = false;
           quiz.step++;
           if (quiz.step < quiz.qs.length) renderQuizStep(); else renderQuizResult();
-        }, reduce ? 0 : 260);
+        }, ui ? 260 : 0);
         return;
       }
       if (e.target.closest('[data-quiz-back]') && quiz && quiz.step > 0) { quiz.step--; renderQuizStep(true); return; }
@@ -675,7 +678,7 @@
     setTimeout(function () {
       lbSet(img, v[lbState.i]);
       img.style.opacity = '1';
-    }, reduce ? 0 : 150);
+    }, ui ? 150 : 0);
     $('.lightbox__count', lb).textContent = (lbState.i + 1) + ' / ' + v.length;
   }
   function openLightbox(p, i) {
@@ -965,7 +968,14 @@
     });
     if (!els.length) return;
     var io = new IntersectionObserver(function (ents) {
-      ents.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('lr--in'); io.unobserve(e.target); } });
+      var k = 0;
+      ents.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var t = e.target;
+        t.style.transitionDelay = Math.min(k++, 4) * 80 + 'ms';   // a row of cards: one after another
+        t.classList.add('lr--in'); io.unobserve(t);
+        setTimeout(function () { t.style.transitionDelay = ''; }, 1000);
+      });
     }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
     els.forEach(function (el) {
       el.__lr = 1;
@@ -976,6 +986,30 @@
     });
     pageCleanups.push(function () { io.disconnect(); });
   }
+
+  // Hand-drawn marks below the first screen draw themselves (left to right) when they come into view.
+  function initPens() {
+    if (!ui || !('IntersectionObserver' in window)) return;
+    var pens = $$('.pen', mainEl).filter(function (p) { return !p.__pen && !p.closest('.hero') && p.getBoundingClientRect().top > window.innerHeight * 0.95; });
+    if (!pens.length) return;
+    var io = new IntersectionObserver(function (ents) {
+      ents.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('pen-draw'); e.target.classList.remove('pen-wait'); io.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -12% 0px' });
+    pens.forEach(function (p) { p.__pen = 1; p.classList.add('pen-wait'); io.observe(p); });
+    pageCleanups.push(function () { io.disconnect(); });
+  }
+
+  // Buttons: a quick ripple spreads from where the finger or mouse presses.
+  if (ui) doc.addEventListener('pointerdown', function (e) {
+    if (e.button > 0) return;
+    var b = e.target && e.target.closest ? e.target.closest('.btn, .card-btn, .xpay') : null;
+    if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true') return;
+    var r = b.getBoundingClientRect(), d = doc.createElement('span');
+    d.className = 'rpl'; d.setAttribute('aria-hidden', 'true');
+    d.style.cssText = '--rx:' + (e.clientX - r.left).toFixed(1) + 'px;--ry:' + (e.clientY - r.top).toFixed(1) + 'px;--rs:' + (Math.max(r.width, r.height) * 2.2).toFixed(1) + 'px';
+    b.appendChild(d);
+    setTimeout(function () { if (d.parentNode) d.remove(); }, 650);
+  }, { passive: true });
 
   function initMotion(sig) {
     $$('[data-ticker]', mainEl).forEach(initTicker);
@@ -1164,7 +1198,7 @@
           img.alt = v.alt;
           img.style.opacity = '';
         };
-        if (animate && !reduce) { img.style.opacity = '0'; setTimeout(swap, 180); } else swap();
+        if (animate && ui) { img.style.opacity = '0'; setTimeout(swap, 180); } else swap();
       });
       sync();
     }
@@ -2938,6 +2972,7 @@
     initAnchors(sig);
     initMotion(sig);
     initLightReveals();
+    initPens();
     setFabMessage(mainEl.getAttribute('data-route'));
     if (ST) ST.refresh();
     updateChrome();

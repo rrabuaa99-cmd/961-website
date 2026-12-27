@@ -1338,21 +1338,8 @@ html.has-bag .co__empty { display: none; }
 .pay-logos { display: inline-flex; gap: 6px; }
 .pay-logo { display: block; width: 38px; height: 24px; flex: none; }
 
-/* ---------- no button animations: buttons change instantly and never move ---------- */
-.btn, .btn::before, .btn::after, .btn__label, .btn__done,
-.icon-btn, .icon-btn .icon, .fab, .cart-btn .icon, .qty button,
-.size-opt label, .size-opt label::before, .colour-opt label, .choice > label,
-.tab, .tab::after, .link, .link::after, .link .icon, .text-link,
-.buy__add, .buy__add .icon, .buy__add-icon {
-  transition: none !important;
-  animation: none !important;
-}
-.btn:active, .icon-btn:active, .fab:active, .qty button:active, .size-opt label:active, .colour-opt label:active,
-.link:hover .icon, .link--arrow-up:hover .icon { transform: none !important; }
-.btn.is-loading::after { display: none !important; }
-
-/* ---------- no animations anywhere: everything shows and changes instantly ---------- */
-*, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+/* ---------- animations are back (27 Dec 2026), short and quick: see "Quick animations" at the end of this file.
+   Still off: the intro screen, the page curtain and the scroll bar that grows. ---------- */
 .intro, .curtain, .progress { display: none !important; }  /* no intro, no page curtain, no scroll bar that grows */
 
 /* ---------- free delivery over $99: a line and a thin bar in the bag ---------- */
@@ -1669,8 +1656,8 @@ html { scrollbar-color: var(--black) var(--paper-2); }
   .rate__actions { margin-top: var(--s1); }
 }
 .confirm__rated { margin: 0; font-size: 27px; color: var(--muted); }
-/* no animations: the thank-you check mark shows fully drawn straight away */
-.confirm__mark circle, .confirm__mark path { stroke-dashoffset: 0 !important; }
+/* "reduce motion" on the device: the thank-you check mark shows fully drawn straight away */
+@media (prefers-reduced-motion: reduce) { .confirm__mark circle, .confirm__mark path { stroke-dashoffset: 0 !important; } }
 
 /* thank-you screen: keep the words off the screen edges on small phones */
 .confirm { padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px)); }
@@ -2240,3 +2227,68 @@ section[data-checkout] [data-step-delivery] .ship { margin-top: 28px; }
   section[data-checkout] .co__fields .cfields-2 .cfield__input::placeholder { font-size: 14px; }
   section[data-checkout] .co__fields .cfields-2 .cfield__input { padding-left: 12px; padding-right: 10px; }
 }
+
+/* ==========================================================================
+   Quick animations (27 Dec 2026: the owner asked for button animations and more).
+   All short (most under half a second). Nothing follows the mouse, no intro screen,
+   no page curtain, and the first screen is never held back. A device set to
+   "reduce motion" gets none of it (the rule near the top of this file).
+   ========================================================================== */
+:root { --t-fast: 160ms; --t-base: 260ms; --t-slow: 420ms; --spring: cubic-bezier(.34, 1.56, .64, 1); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* buttons: the colour fills up from the bottom, the words roll, the button lifts a little */
+  .btn { transition: color var(--t-base) var(--ease), border-color var(--t-base) var(--ease), transform var(--t-fast) var(--ease), box-shadow var(--t-base) var(--ease); }
+  @media (hover: hover) {
+    .btn:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 12px 26px -14px rgba(0, 0, 0, .55); }
+    .btn:not(.is-done):not(:disabled):hover .btn__label { animation-duration: 480ms; }
+    .card-btn:hover, .xpay:hover { transform: translateY(-2px); box-shadow: 0 10px 22px -14px rgba(0, 0, 0, .5); }
+    .icon-btn:hover .icon { transform: scale(1.1); }
+    .fab:hover { transform: translateY(-3px) scale(1.04); }
+  }
+  .btn:not(:disabled):active { transform: scale(.97); box-shadow: none; }
+  .card-btn, .xpay { position: relative; overflow: hidden; isolation: isolate; transition: background-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), box-shadow var(--t-base) var(--ease); }
+  .card-btn:active, .xpay:active { transform: scale(.97); box-shadow: none; }
+  .icon-btn .icon { transition: transform var(--t-fast) var(--spring); }
+
+  /* a ripple spreads from where the finger or mouse presses (added by the script) */
+  .rpl { position: absolute; z-index: 2; left: var(--rx); top: var(--ry); width: var(--rs); height: var(--rs); margin: calc(var(--rs) / -2) 0 0 calc(var(--rs) / -2); border-radius: 50%; background: currentColor; opacity: .22; transform: scale(0); pointer-events: none; animation: rpl 560ms var(--ease) forwards; }
+  @keyframes rpl { to { transform: scale(1); opacity: 0; } }
+
+  /* "added to bag": the tick pops in, the bag number jumps */
+  .btn.is-done .btn__done .icon { animation: pop 380ms var(--spring) backwards; }
+  .cart-btn__count.is-pop { animation: count-pop 460ms var(--spring); }
+  @keyframes count-pop { 0% { transform: scale(1); } 35% { transform: scale(1.45); } 100% { transform: scale(1); } }
+
+  /* sizes: the chosen size bounces once */
+  .size-opt input:checked + label { animation: opt-pop 300ms var(--spring); }
+  @keyframes opt-pop { 0% { transform: scale(.9); } 100% { transform: none; } }
+
+  /* product cards: the grey panel under the photo darkens a little on hover */
+  .card .card__info { transition: background-color var(--t-base) var(--ease); }
+  @media (hover: hover) { .card__link:hover .card__info { background: #EAEAE6; } }
+
+  /* home page: the headline, the line under it and the button rise in quickly as the page opens */
+  .hero--banner .hero__title { animation: rise-in 560ms var(--ease) backwards; }
+  .hero--banner [data-hero-fade] { animation: rise-in 560ms var(--ease) backwards; }
+  .hero--banner .hero__sub { animation-delay: 90ms; }
+  .hero--banner .hero__cta { animation-delay: 170ms; }
+  .hero--banner .hero__bgimg { animation: settle 1.1s var(--ease) backwards; }
+  .hero--banner .pen--under { animation: pen-wipe 620ms var(--ease) 320ms backwards; }
+  @keyframes rise-in { from { opacity: 0; transform: translateY(18px); } }
+  @keyframes settle { from { transform: scale(1.06); } }
+
+  /* hand-drawn marks further down draw themselves when they come into view (class added by the script) */
+  .pen.pen-wait { clip-path: inset(0 100% 0 0); }
+  .pen.pen-draw { animation: pen-wipe 620ms var(--ease) backwards; }
+  @keyframes pen-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+  /* content below the first screen fades up as it scrolls in (a row of cards one after another) */
+  .lr { transform: translateY(18px); transition: opacity .5s var(--ease), transform .5s var(--ease); }
+  .lr--in { transform: none; }
+
+  /* the WhatsApp button pops in */
+  .fab { animation: fab-in 420ms var(--spring) 250ms backwards; }
+  @keyframes fab-in { from { opacity: 0; transform: translateY(14px) scale(.8); } }
+}
+
