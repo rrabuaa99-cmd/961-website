@@ -2165,3 +2165,28 @@ section[data-checkout] .cfield__brands .pay-logo { width: 38px; height: 24px; }
 section[data-checkout] .cfield__brands .pay-logo.is-off { display: none; }
 section[data-checkout] .cfield__brands.is-detected .pay-logo { animation: brand-in .22s var(--ease) both; }
 @keyframes brand-in { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+
+/* Visa, Mastercard, Amex and "+4" in the card number box; "+4" opens a dark pop-up with the other cards
+   (on hover on a computer, on tap on a phone). Once a brand is detected only its logo shows. */
+section[data-checkout] .cfield--brands .cfield__el, section[data-checkout] .cfield--brands .cfield__label { right: 176px; }
+section[data-checkout] .cfield--brands.has-brand .cfield__el, section[data-checkout] .cfield--brands.has-brand .cfield__label { right: 62px; }
+section[data-checkout] .cfield__brands { align-items: center; pointer-events: auto; }
+section[data-checkout] .brand-more { position: relative; display: flex; }
+section[data-checkout] .brand-more[hidden] { display: none; }
+section[data-checkout] .brand-more__btn { display: flex; align-items: center; justify-content: center; min-width: 32px; height: 24px; padding: 0 5px; border: 1px solid #E3E3E3; border-radius: 4px; background: #FFFFFF; color: var(--co-blue); font: 500 12px/1 var(--sans); letter-spacing: 0; cursor: pointer; }
+section[data-checkout] .brand-more__btn:focus-visible { outline: 2px solid var(--co-blue); outline-offset: 2px; }
+section[data-checkout] .brand-more__tip { position: absolute; right: -8px; bottom: calc(100% + 12px); z-index: 20; display: grid; grid-template-columns: repeat(4, 46px); gap: 8px; padding: 12px; border-radius: 12px; background: #1E1E1E; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity .15s var(--ease), transform .15s var(--ease), visibility 0s linear .15s; pointer-events: none; }
+section[data-checkout] .brand-more__tip::after { content: ""; position: absolute; right: 20px; top: 100%; border: 7px solid transparent; border-top-color: #1E1E1E; }
+section[data-checkout] .brand-more__tip .pay-logo { width: 46px; height: 29px; border-radius: 4px; background: #FFFFFF; }
+@media (hover: hover) { section[data-checkout] .brand-more:hover .brand-more__tip { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; } }
+section[data-checkout] .brand-more__btn:focus-visible + .brand-more__tip,
+section[data-checkout] .brand-more__btn[aria-expanded="true"] + .brand-more__tip { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+@media (max-width: 479px) {
+  section[data-checkout] .cfield__brands { gap: 4px; right: 10px; }
+  section[data-checkout] .cfield__brands .pay-logo { width: 32px; height: 20px; }
+  section[data-checkout] .cfield__brands { margin-top: -10px; }
+  section[data-checkout] .brand-more__btn { height: 20px; min-width: 28px; font-size: 11px; }
+  section[data-checkout] .cfield--brands .cfield__el, section[data-checkout] .cfield--brands .cfield__label { right: 150px; }
+  section[data-checkout] .cfield--brands.has-brand .cfield__el, section[data-checkout] .cfield--brands.has-brand .cfield__label { right: 54px; }
+  section[data-checkout] .brand-more__tip .pay-logo { width: 46px; height: 29px; }
+}

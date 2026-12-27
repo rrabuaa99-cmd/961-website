@@ -20,7 +20,7 @@
     // This access key is linked to that inbox. It is public by design.
     web3formsKey: '4537d6ea-4e0d-40dd-b674-000211899699',
 
-    // SETUP 2: the card form inside the checkout (Visa, Mastercard), with Stripe.
+    // SETUP 2: the card form inside the checkout (Visa, Mastercard, Amex, Discover, Diners Club, JCB, UnionPay), with Stripe.
     // Put the address of your Netlify site here, like 'https://your-site.netlify.app'. Netlify runs the
     // three small payment functions and holds your two Stripe keys (see README). No keys go in this file.
     // While this is empty, or Netlify does not answer, the Credit card choice uses the Stripe
@@ -1401,7 +1401,7 @@
       var abroad = dest !== 'lebanon';
       $('#pay-cod', co).closest('.choice').hidden = abroad;
       var noLink = linksOn && Cart.count() > 0 && !cardLinkFor(Cart.items);
-      // Credit card (Visa / Mastercard) on Stripe's own secure fields.
+      // Credit card on Stripe's own secure fields (every card brand Stripe takes for this account).
       if (cardInput) cardInput.closest('.choice').hidden = abroad || cardMode === 'off' || (cardMode === 'link' && noLink);
       // Apple Pay: the Express checkout button at the top and a box here. Both show once Netlify is ready, on devices
       // that can use Apple Pay (iPhone, iPad, Safari on a Mac with Apple Pay, and computers, where Apple shows a code to
@@ -1648,8 +1648,8 @@
         var waiting = CARD_FIELDS.length;
         return new Promise(function (done, fail) {
           var timer = setTimeout(function () { fail(new Error('Stripe fields did not load')); }, 20000);
-          // the card being typed: Stripe says its brand from the first digits; only that logo shows (Visa and
-          // Mastercard while the box is empty or the brand is not known yet)
+          // the card being typed: Stripe says its brand from the first digits; only that logo shows (Visa, Mastercard,
+          // Amex and "+4" while the box is empty or the brand is not known yet)
           var brandBox = $('[data-card-brands]', co), brandSay = $('[data-card-brand-say]', co), lastBrand = null;
           var BRAND_NAMES = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express', discover: 'Discover', jcb: 'JCB', unionpay: 'UnionPay', diners: 'Diners Club' };
           var showCardBrand = function (brand) {
@@ -1658,9 +1658,12 @@
             lastBrand = known;
             $$('[data-brand]', brandBox).forEach(function (logo) {
               var b = logo.getAttribute('data-brand');
-              logo.classList.toggle('is-off', known ? b !== known : (b !== 'visa' && b !== 'mastercard'));
+              logo.classList.toggle('is-off', known ? b !== known : (b !== 'visa' && b !== 'mastercard' && b !== 'amex'));
             });
+            var moreBox = $('[data-brand-more]', brandBox);
+            if (moreBox) { moreBox.hidden = !!known; $('button', moreBox).setAttribute('aria-expanded', 'false'); }
             brandBox.classList.toggle('is-detected', !!known);
+            cfield('cardNumber').classList.toggle('has-brand', !!known);
             if (brandSay) brandSay.textContent = known ? BRAND_NAMES[known] + ' card' : '';
           };
           CARD_FIELDS.forEach(function (t) {
@@ -2426,6 +2429,14 @@
       else swap();
     }
     updateSubmit();
+
+    // "+4" in the card number box: the other cards accepted (Discover, Diners Club, JCB, UnionPay)
+    var brandMore = $('[data-brand-more] button', co);
+    if (brandMore) {
+      brandMore.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); brandMore.setAttribute('aria-expanded', brandMore.getAttribute('aria-expanded') === 'true' ? 'false' : 'true'); }, sig);
+      doc.addEventListener('click', function (e) { if (!e.target.closest('[data-brand-more]')) brandMore.setAttribute('aria-expanded', 'false'); }, sig);
+      doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') brandMore.setAttribute('aria-expanded', 'false'); }, sig);
+    }
 
     // the card form: ask Netlify whether card payments are ready, then show Stripe's fields
     if (cardMode === 'inline') {
