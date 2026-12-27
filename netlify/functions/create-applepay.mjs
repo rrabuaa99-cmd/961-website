@@ -1,4 +1,5 @@
-// +961: starts an Apple Pay payment for the customer's bag. Runs on Netlify at /api/create-applepay.
+// +961: starts an Apple Pay payment for the customer's bag (the Apple Pay express checkout button).
+// Runs on Netlify at /api/create-applepay.
 // On an iPhone, an iPad and Safari on a Mac, the customer goes to Stripe's own secure payment page, which
 // shows the Apple Pay button. On other computers the checkout shows a code to scan with an iPhone; the code
 // opens the shop's own small Apple Pay page (/api/applepay-open), which shows just the Apple Pay button.
@@ -6,7 +7,7 @@
 // Uses the same STRIPE_SECRET_KEY as create-payment. Prices come from lib/catalog.mjs, on the server,
 // so a visitor cannot change what they pay.
 
-import { cleanItems, itemsCents, PRODUCTS, COLOURS, DELIVERY_LEBANON_CENTS, FREE_DELIVERY_OVER_CENTS, ALLOWED_ORIGINS, clean, json, preflight, keyMode, stripeReason } from './lib/catalog.mjs';
+import { cleanItems, itemsCents, PRODUCTS, COLOURS, deliveryCents, ALLOWED_ORIGINS, clean, json, preflight, keyMode, stripeReason } from './lib/catalog.mjs';
 import { PAY_ORIGIN, ensureApplePayDomain } from './lib/applepay-domain.mjs';
 
 const STRIPE_API_VERSION = '2026-11-18.endive';
@@ -41,7 +42,7 @@ export default async (req) => {
 
   // delivery in Lebanon: the bag, plus delivery unless the order gets it free
   const subtotal = itemsCents(items);
-  const delivery = subtotal > FREE_DELIVERY_OVER_CENTS ? 0 : DELIVERY_LEBANON_CENTS;
+  const delivery = deliveryCents(subtotal, body.ship);
 
   const order = body.order || {};
   const ref = clean(order.ref, 40) || 'web';
@@ -80,13 +81,13 @@ export default async (req) => {
     params.append(`line_items[${d}][quantity]`, '1');
     params.append(`line_items[${d}][price_data][currency]`, 'usd');
     params.append(`line_items[${d}][price_data][unit_amount]`, String(delivery));
-    params.append(`line_items[${d}][price_data][product_data][name]`, 'Delivery in Lebanon');
+    params.append(`line_items[${d}][price_data][product_data][name]`, body.ship === 'express' ? 'Express delivery in Lebanon' : 'Delivery in Lebanon');
   }
 
   // Scanned with an iPhone: the code shows as soon as Apple Pay is chosen, before the customer may have typed
   // their details, so Apple Pay on the iPhone asks for the name, phone number and delivery address (filled in
   // from the iPhone). Delivery is in Lebanon only.
-  // (In practice mode Google Pay only gives Google's own US test address, so a US address is taken there too.)
+  // (In practice mode a US address is taken too, so the owner can try it with any wallet address.)
   if (onPhone) {
     params.append('shipping_address_collection[allowed_countries][0]', 'LB');
     if (keyMode(secret) === 'test') params.append('shipping_address_collection[allowed_countries][1]', 'US');
@@ -100,7 +101,7 @@ export default async (req) => {
   const meta = {
     order: ref,
     items: clean(summary, 450),
-    delivery: delivery ? `$${delivery / 100}` : 'Free',
+    delivery: (body.ship === 'express' ? 'Express ' : '') + (delivery ? `$${delivery / 100}` : 'Free'),
     name: clean(order.name, 200),
     phone: clean(order.phone, 60),
     city: clean(order.city, 200),

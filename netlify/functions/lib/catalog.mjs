@@ -9,6 +9,13 @@ export const SIZES = ['S', 'M', 'L'];
 export const COLOURS = { hoodie: { black: 'Black' }, tshirt: { white: 'White' } };
 export const DELIVERY_LEBANON_CENTS = 400; // PLACEHOLDER: keep equal to deliveryLebanon in assets/js/site.js
 export const FREE_DELIVERY_OVER_CENTS = 9900; // orders over this get free delivery; keep equal to freeDeliveryOver in assets/js/site.js
+export const DELIVERY_EXPRESS_CENTS = 600; // express delivery in Lebanon (never free); keep equal to deliveryExpress in assets/js/site.js
+
+// delivery for a bag in Lebanon: express when the customer picked it, otherwise standard (free over the threshold)
+export function deliveryCents(subtotal, ship) {
+  if (ship === 'express') return DELIVERY_EXPRESS_CENTS;
+  return subtotal > FREE_DELIVERY_OVER_CENTS ? 0 : DELIVERY_LEBANON_CENTS;
+}
 
 export function cleanItems(raw) {
   return (Array.isArray(raw) ? raw : [])

@@ -1395,7 +1395,7 @@
     // without exposing a non-charging button to real customers.
     var cardsOn = CONFIG.cardPayments || CARD_TEST;
     var cardMode = !cardsOn ? 'off' : CONFIG.stripeApi && !EMBEDDED ? 'inline' : linksOn ? 'link' : 'off';   // 'inline' until Netlify says otherwise
-    var stripeCfg = null, liveKey = false;
+    var stripeCfg = null, liveKey = false, appleExpressOk = false;
     function appleSession() { return cardMode === 'inline' && !!stripeCfg; }
     function showPaymentChoices() {
       var abroad = dest !== 'lebanon';
@@ -1403,11 +1403,13 @@
       var noLink = linksOn && Cart.count() > 0 && !cardLinkFor(Cart.items);
       // Credit card (Visa / Mastercard) on Stripe's own secure fields.
       if (cardInput) cardInput.closest('.choice').hidden = abroad || cardMode === 'off' || (cardMode === 'link' && noLink);
-      if (appleInput) {
-        // Apple Pay / Google Pay stays a private preview (open with ?cardtest) until a real live processor is connected.
-        var appleOk = CARD_TEST && (appleSession() ? !otherMobile && !safariNoPay : linksOn && !noLink && applePay && !liveKey);
-        appleInput.closest('.choice').hidden = abroad || !appleOk;
-      }
+      // Apple Pay is not a row here: it is the Express checkout button at the top of the form.
+      if (appleInput) appleInput.closest('.choice').hidden = true;
+      // That button shows once Netlify is ready, on devices that can use Apple Pay (iPhone, iPad, Safari on a Mac with
+      // Apple Pay, and computers, where Apple shows a code to scan with an iPhone; not Android). It is for customers
+      // only once Stripe is LIVE: in test mode Apple Pay "succeeds" with a real card without taking any money, so until
+      // then it is the owner's private preview (open the checkout once with ?cardtest).
+      appleExpressOk = appleSession() && !otherMobile && !safariNoPay && (liveKey || CARD_TEST);
       cardForm.hidden = cardMode !== 'inline';
       cardRedirect.hidden = cardMode === 'inline';
       var unavail = $('[data-card-unavail]', co);
@@ -1799,9 +1801,9 @@
       // paid in the card form inside the checkout
       if (o.payment === 'card' && o.inline) return 'Card (Stripe' + (testPay(o) ? ' TEST' : '') + '), ' + (o.cardPaid ? 'PAID ' + money(o.total) + ' on Stripe' : 'check this payment in your Stripe dashboard before you ship') + '. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.paymentId ? ', payment ' + o.paymentId : '');
       // Apple Pay on Stripe's page for this bag (on this device, or on the iPhone that scanned the code)
-      if (viaApple(o) && o.applePage) return (o.paidWith === 'card' ? 'Card' : 'Google Pay') + ' (Stripe' + (testPay(o) ? ' TEST' : '') + '), ' + (o.cardPaid ? 'PAID ' + money(o.total) + ' on Stripe' : 'check this payment in your Stripe dashboard before you ship') + (o.tab ? ', paid on the +961 Google Pay page' + (o.paidWith === 'card' ? ' (by card, no Google Pay in that browser)' : '') : o.onPhone ? ', paid on their ' + (o.paidWith === 'card' ? 'phone (by card, no Google Pay there)' : 'iPhone') + ' after scanning the code' : '') + '. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.sessionId ? ', session ' + o.sessionId : '');
-      if ((o.payment === 'card' || viaApple(o)) && o.cardLink) return (viaApple(o) ? 'Google Pay' : 'Card') + ' (Stripe' + (testPay(o) ? ' TEST' : '') + '), PAID ' + money(o.total) + ' on Stripe. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.sessionId ? ', session ' + o.sessionId : '');
-      if (o.payment === 'card' || viaApple(o)) return (viaApple(o) ? 'Google Pay' : 'Card') + (o.cardPaid ? ' (Stripe), PAID ' + money(o.total) : ' (Stripe), check this payment in your Stripe dashboard before you ship') + (o.sessionId ? '. Stripe session ' + o.sessionId : '');
+      if (viaApple(o) && o.applePage) return (o.paidWith === 'card' ? 'Card' : o.expressApple ? 'Apple Pay express checkout' : 'Apple Pay') + ' (Stripe' + (testPay(o) ? ' TEST' : '') + '), ' + (o.cardPaid ? 'PAID ' + money(o.total) + ' on Stripe' : 'check this payment in your Stripe dashboard before you ship') + (o.tab ? ', paid on the +961 Apple Pay page' + (o.paidWith === 'card' ? ' (by card, no Apple Pay in that browser)' : '') : o.onPhone ? ', paid on their ' + (o.paidWith === 'card' ? 'phone (by card, no Apple Pay there)' : 'iPhone') + ' after scanning the code' : '') + '. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.sessionId ? ', session ' + o.sessionId : '');
+      if ((o.payment === 'card' || viaApple(o)) && o.cardLink) return (viaApple(o) ? 'Apple Pay' : 'Card') + ' (Stripe' + (testPay(o) ? ' TEST' : '') + '), PAID ' + money(o.total) + ' on Stripe. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.sessionId ? ', session ' + o.sessionId : '');
+      if (o.payment === 'card' || viaApple(o)) return (viaApple(o) ? 'Apple Pay' : 'Card') + (o.cardPaid ? ' (Stripe), PAID ' + money(o.total) : ' (Stripe), check this payment in your Stripe dashboard before you ship') + (o.sessionId ? '. Stripe session ' + o.sessionId : '');
       return o.payLabel;
     }
     // rating: the text for the last line ("Star rating")
@@ -1941,7 +1943,7 @@
         ? 'But your order details did not reach us. Check your internet, then tap Try again, or send your order on WhatsApp.'
         : 'Check your internet, then tap Try again, or send your order on WhatsApp instead.';
       txn.hidden = true;
-      wb.href = waLink(waMessage(o) + (card ? '\nPaid by ' + (viaApple(o) || o.express ? 'Google Pay' : 'card') + ' on Stripe' + (o.sessionId || o.paymentId ? ' (' + (o.sessionId || o.paymentId) + ')' : '') + '.' : ''));
+      wb.href = waLink(waMessage(o) + (card ? '\nPaid by ' + (o.express ? 'Google Pay' : viaApple(o) ? 'Apple Pay' : 'card') + ' on Stripe' + (o.sessionId || o.paymentId ? ' (' + (o.sessionId || o.paymentId) + ')' : '') + '.' : ''));
       $('.btn__label', wb).lastChild.textContent = 'Send my order on WhatsApp';
       wb.hidden = false;
       shop.classList.add('btn--outline');
@@ -2007,6 +2009,7 @@
     function lockForm(on) {
       $$('fieldset', form).forEach(function (f) { f.disabled = on; });
       form.classList.toggle('is-locked', on);
+      if (expressApple) expressApple.disabled = on;
       lockCard(on);
     }
 
@@ -2069,7 +2072,7 @@
     // then Stripe takes the card (and shows the bank's check, like a code by text, if the bank asks for one).
     // The order email goes out only after Stripe says the money arrived.
     var intent = null;   // the open Stripe payment for this bag, reused if the customer tries again
-    function bagKey(o) { return o.ref + '|' + o.total + '|' + JSON.stringify(o.items); }
+    function bagKey(o) { return o.ref + '|' + o.total + '|' + (o.ship || '') + '|' + JSON.stringify(o.items); }
     function billingDetails(o) {
       var d = { name: field('cardName').value.trim() || o.name, phone: o.phone || undefined, email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email) ? o.email : undefined };
       if (billSame.checked) d.address = { line1: o.address.slice(0, 200), city: o.city.slice(0, 200), country: 'LB' };
@@ -2091,7 +2094,7 @@
       var open = intent && intent.key === key ? Promise.resolve(intent) : fetchJson(stripeApi('/api/create-payment'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ items: o.items, order: { ref: o.ref, name: o.name, phone: o.phone, email: o.email, city: o.city, address: o.address, notes: o.notes } })
+        body: JSON.stringify({ items: o.items, ship: o.ship, order: { ref: o.ref, name: o.name, phone: o.phone, email: o.email, city: o.city, address: o.address, notes: o.notes } })
       }, 20000).then(function (j) {
         if (!j.clientSecret || !/^pi_/.test(j.id || '')) throw new Error('No payment');
         // the server's price must match the bag on screen
@@ -2170,9 +2173,9 @@
       var tab = null;
       try { tab = window.open('', AP_TAB); } catch (e) { tab = null; }
       if (tab) {
-        try { tab.document.write('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>+961 Google Pay</title><p style="font:17px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-align:center;color:#555;margin:40vh 16px 0">Opening Google Pay…</p>'); tab.document.close(); } catch (e) { /* an earlier Apple Pay tab: it is sent to the new page below */ }
+        try { tab.document.write('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>+961 Apple Pay</title><p style="font:17px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-align:center;color:#555;margin:40vh 16px 0">Opening Apple Pay…</p>'); tab.document.close(); } catch (e) { /* an earlier Apple Pay tab: it is sent to the new page below */ }
       }
-      setSending(true, 'Opening Google Pay');
+      setSending(true, 'Opening Apple Pay');
       lockForm(true);
       var token = ++apToken;
       var key = bagKey(o);
@@ -2197,7 +2200,7 @@
         lockForm(false);
         showNotice(err && err.price
           ? 'The prices on this page are out of date. Reload the page, then try again. Nothing was charged.'
-          : 'Google Pay could not start. Check your internet and try again, or choose another way to pay. Nothing was charged.', o);
+          : 'Apple Pay could not start. Check your internet and try again, or choose another way to pay. Nothing was charged.', o);
       });
     }
     // the Apple Pay page for this bag (made on the server, which works out the price); only ever the shop's own page
@@ -2205,7 +2208,7 @@
       return fetchJson(stripeApi('/api/create-applepay'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ items: o.items, order: { ref: o.ref, name: o.name, phone: o.phone, email: o.email, city: o.city, address: o.address, notes: o.notes }, back: location.origin + location.pathname, on: 'phone' })
+        body: JSON.stringify({ items: o.items, ship: o.ship, order: { ref: o.ref, name: o.name, phone: o.phone, email: o.email, city: o.city, address: o.address, notes: o.notes }, back: location.origin + location.pathname, on: 'phone' })
       }, 20000).then(function (j) {
         var own = stripeApi('/api/applepay-open/') + j.id;
         if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(j.id || '') || j.url !== own) throw new Error('No payment');
@@ -2222,6 +2225,7 @@
       setSending(true, 'Waiting for your payment');
       $('[data-apple-reopen]', apWait).href = a.url;
       apWait.hidden = false;
+      if (o.expressApple) scrollToEl(apWait, false, 120);
       var token = ++apToken, started = Date.now(), busy = false;
       apLook = function () {
         if (token !== apToken || busy) return;
@@ -2254,8 +2258,8 @@
       setSending(false);
       lockForm(false);
       showNotice(why === 'expired'
-        ? 'The Google Pay page has expired. Nothing was charged. Press Pay now to try again, or choose another way to pay.'
-        : 'Google Pay was cancelled. Nothing was charged. You can try again or choose another way to pay.', o);
+        ? 'The Apple Pay page has expired. Nothing was charged. Press Pay now to try again, or choose another way to pay.'
+        : 'Apple Pay was cancelled. Nothing was charged. You can try again or choose another way to pay.', o);
     }
     apWait.addEventListener('click', function (e) {
       var reopen = e.target.closest('[data-apple-reopen]'), cancel = e.target.closest('[data-apple-cancel]');
@@ -2284,14 +2288,14 @@
     // Pay now pressed before Netlify has answered (a quick customer): wait for it, then go on
     function payAppleWhenReady(o) {
       if (appleSession()) { payApple(o); return; }
-      setSending(true, 'Opening Google Pay');
+      setSending(true, 'Opening Apple Pay');
       stripeConfig().then(function () {
         // the card-form setup above has used Netlify's answer by now
         setSending(false);
         if (!doc.contains(form)) return;
         if (appleSession()) payApple(o);
         else if (cardMode === 'link' && applePay && cardLinkFor(o.items)) startCardLink(o);
-        else showNotice('Google Pay is not available right now. Choose another way to pay, or send this order on WhatsApp.', o);
+        else showNotice('Apple Pay is not available right now. Choose another way to pay, or send this order on WhatsApp.', o);
       });
     }
     // asks Stripe (through Netlify) how the payment on Stripe's page stands:
@@ -2322,13 +2326,13 @@
       o.notes = o.notes || now.notes || '';
     }
     function finishApple(o, paid) {
-      if (o.tab) { if (!o.email && o.stripeDetails && o.stripeDetails.email) o.email = o.stripeDetails.email; }   // the details typed here come first
-      else if (o.onPhone) fromStripe(o);
+      if (o.tab && !o.expressApple) { if (!o.email && o.stripeDetails && o.stripeDetails.email) o.email = o.stripeDetails.email; }   // the details typed here come first
+      else if (o.onPhone) fromStripe(o);   // express checkout: from Apple Pay
       appleOpen = null;
       o.cardPaid = !!paid;
       clearPending();
       setSending(false);
-      var mail = { status: statusFor(o), subject: 'New +961 order ' + o.ref + ': ' + money(o.total) + ', ' + (paid ? 'paid by ' + (o.paidWith === 'card' ? 'card' : 'Google Pay') : 'Google Pay payment to check') + (testPay(o) ? ' (Stripe test)' : '') };
+      var mail = { status: statusFor(o), subject: 'New +961 order ' + o.ref + ': ' + money(o.total) + ', ' + (paid ? 'paid by ' + (o.paidWith === 'card' ? 'card' : 'Apple Pay') : 'Apple Pay payment to check') + (testPay(o) ? ' (Stripe test)' : '') };
       if (!CONFIG.web3formsKey) { o.mailFailed = true; showConfirmation(o, 'card'); return; }
       showConfirmation(o, 'card', { mail: mail });
     }
@@ -2340,12 +2344,12 @@
       var first = (o.name || '').split(/\s+/)[0];
       var copy = {
         cod: ['Thank you, ' + first + '.', 'We have your order. We will call you on ' + o.phone + ' to arrange delivery, and you pay ' + money(o.total) + ' in cash when it arrives.'],
-        card: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + ((viaApple(o) && o.paidWith !== 'card') || o.express ? 'Google Pay' : 'card') + ' payment of ' + money(o.total) + ' went through and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
+        card: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + (o.express ? 'Google Pay' : viaApple(o) && o.paidWith !== 'card' ? 'Apple Pay' : 'card') + ' payment of ' + money(o.total) + ' went through and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
         intl: ['Thank you, ' + first + '.', 'We have your order. Nothing has been charged. We will contact you on ' + o.phone + ' with the shipping cost to ' + o.dest + ' and how to pay.'],
-        cardlink: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) ? 'Google Pay' : 'card') + ' payment of ' + money(o.total) + ' went through on Stripe and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
-        cardlinkUnknown: ['Thank you.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) ? 'Google Pay' : 'card') + ' payment went through on Stripe.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will contact you to arrange delivery. If you do not hear from us within a day, message us on WhatsApp.'],
+        cardlink: ['Thank you, ' + first + '.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) ? 'Apple Pay' : 'card') + ' payment of ' + money(o.total) + ' went through on Stripe and your order is confirmed.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will call you on ' + o.phone + ' to arrange delivery.'],
+        cardlinkUnknown: ['Thank you.', 'Your ' + (testPay(o) ? 'test ' : '') + (viaApple(o) ? 'Apple Pay' : 'card') + ' payment went through on Stripe.' + (testPay(o) ? ' No real money was taken.' : '') + ' We will contact you to arrange delivery. If you do not hear from us within a day, message us on WhatsApp.'],
         // on the iPhone that scanned the code on a computer
-        applephone: ['Payment done.', 'Your ' + (testPay(o) ? 'test ' : '') + 'Google Pay payment went through.' + (testPay(o) ? ' No real money was taken.' : '') + ' Your order confirmation is on the computer where you ordered. You can close this page.'],
+        applephone: ['Payment done.', 'Your ' + (testPay(o) ? 'test ' : '') + 'Apple Pay payment went through.' + (testPay(o) ? ' No real money was taken.' : '') + ' Your order confirmation is on the computer where you ordered. You can close this page.'],
         applephoneBack: ['Payment cancelled.', 'Nothing was charged. Go back to your computer to try again or to choose another way to pay.'],
         whish: ['Thank you, ' + first + '.', 'We have your order. Your Whish Money payment is pending. ' + (o.intl ? 'We will send the shipping cost to ' + o.dest + ' and our Whish number to ' + o.phone + '. Open your Whish app, send the total' : 'We will send our Whish number to ' + o.phone + ' on WhatsApp or by text message. Open your Whish app, send ' + money(o.total)) + ' to that number and write ' + o.ref + ' in the note. Your order is confirmed as soon as the money arrives.'],
         whatsapp: ['Thank you, ' + first + '.', 'Your order is ready in WhatsApp. Press send to confirm it, and we will reply with your delivery details.']
@@ -2363,7 +2367,7 @@
         t.hidden = false;
         if (kind === 'cardlink') {
           var wb = $('[data-confirm-wa]', node);
-          wb.href = waLink(waMessage(o) + '\nPaid by ' + (viaApple(o) || o.express ? 'Google Pay' : 'card') + ' on Stripe' + (o.sessionId || o.paymentId ? ' (' + (o.sessionId || o.paymentId) + ')' : '') + '.');
+          wb.href = waLink(waMessage(o) + '\nPaid by ' + (o.express ? 'Google Pay' : viaApple(o) ? 'Apple Pay' : 'card') + ' on Stripe' + (o.sessionId || o.paymentId ? ' (' + (o.sessionId || o.paymentId) + ')' : '') + '.');
           $('.btn__label', wb).lastChild.textContent = 'Send my order on WhatsApp';
           wb.hidden = false;
           $('[data-confirm-shop]', node).classList.add('btn--outline');
@@ -2413,31 +2417,13 @@
       });
     }
 
-    // Express checkout box above the form: a Whish Money button (and a Visa / Mastercard button when cards are on).
-    // Each one chooses its method below and takes the customer to the first detail still to fill in.
-    var express = $('[data-express]', co), expressCard = $('[data-express-card]', co), expressWhish = $('[data-express-whish]', co), expressApple = $('[data-express-apple]', co);
-    // The wallet reads "Apple Pay" on Apple devices (iPhone, iPad, Mac Safari) and "Google Pay" everywhere else —
-    // on the express button and on the choice below, so both match the device the customer is on.
-    (function () {
-      var name = appleHere ? 'Apple Pay' : 'Google Pay';
-      if (expressApple) {
-        expressApple.classList.toggle('is-apple', appleHere);
-        expressApple.classList.toggle('is-google', !appleHere);
-        var et = expressApple.querySelector('[data-wallet-label]'); if (et) et.textContent = name;
-        expressApple.setAttribute('aria-label', 'Pay with ' + name);
-      }
-      if (appleInput) {
-        var ach = appleInput.closest('.choice');
-        var al = ach.querySelector('[data-wallet-label]'); if (al) al.textContent = name;
-        var alogo = ach.querySelector('[data-wallet-logo]'); if (alogo && appleHere) alogo.hidden = true;  // text-only on Apple devices
-      }
-    })();
+    // Express checkout box above the form: Apple Pay only. One press opens the +961 Apple Pay page; nothing has to be
+    // filled in first, because Apple Pay gives the name, phone number and delivery address (in Lebanon).
+    var express = $('[data-express]', co), expressApple = $('[data-express-apple]', co);
     function payAvail(input) { return !!input && !input.closest('.choice').hidden; }
     function showExpress() {
-      if (expressCard) expressCard.hidden = !payAvail(cardInput);
-      if (expressWhish) expressWhish.hidden = !payAvail(whishInput);
-      if (expressApple) expressApple.hidden = !payAvail(appleInput);
-      if (express) express.hidden = !(payAvail(cardInput) || payAvail(whishInput) || payAvail(appleInput));
+      if (expressApple) expressApple.hidden = !appleExpressOk;
+      if (express) express.hidden = !appleExpressOk;
     }
     function chooseCard() {
       if (!payAvail(cardInput)) return false;
@@ -2453,18 +2439,6 @@
       updateSubmit();
       syncWhish();
       return true;
-    }
-    function chooseApple() {
-      if (!payAvail(appleInput)) return false;
-      appleInput.checked = true;
-      $('[data-pay-error]', co).hidden = true;
-      updateSubmit();
-      return true;
-    }
-    function expressGo(names, fallback) {
-      var todo = names.map(field).filter(function (el) { return el && !el.value.trim(); })[0];
-      if (todo) { scrollToEl(todo.closest('.field') || todo, false, 120); setTimeout(function () { todo.focus({ preventScroll: true }); }, 10); }
-      else scrollToEl(fallback, false, 120);
     }
     // Whish Money has its own page inside checkout. The customer fills their details and
     // delivery on the main page; Continue checks those, then shows the Whish-only screen.
@@ -2527,14 +2501,23 @@
       if (!chooseWhish()) return;
       if (form.requestSubmit) form.requestSubmit(); else submitBtn.click();
     }, sig);
-    if (expressCard) expressCard.addEventListener('click', function () {
-      if (!chooseCard()) return;
-      expressGo(['fullname', 'phone', 'city', 'address'], cardInput.closest('.choice'));
-    }, sig);
-    if (expressWhish) expressWhish.addEventListener('click', function () { goWhish(true); }, sig);
+    // the Apple Pay order: the bag and delivery in Lebanon (standard, or express if picked below). Anything typed in
+    // the form goes with it; the rest comes from Apple Pay once the customer has paid.
+    function expressAppleOrder() {
+      var o = collect(), ship = shipMethod();
+      o.payment = 'applepay'; o.payLabel = 'Apple Pay (express checkout)'; o.expressApple = true;
+      o.intl = false; o.dest = 'Lebanon';
+      o.ship = ship; o.shipLabel = ship === 'express' ? 'Express' : 'Standard';
+      o.fee = ship === 'express' ? CONFIG.deliveryExpress : standardFee();
+      o.total = o.subtotal + o.fee;
+      o.whishName = ''; o.whishPhone = ''; o.billing = 'Same as shipping address';
+      return o;
+    }
     if (expressApple) expressApple.addEventListener('click', function () {
-      if (!chooseApple()) return;
-      expressGo(['fullname', 'phone', 'city', 'address'], appleInput.closest('.choice'));
+      if (sending || !appleExpressOk || !Cart.count()) return;
+      notice.hidden = true;
+      cardError('');
+      payAppleWhenReady(expressAppleOrder());
     }, sig);
     showExpress();
     // coming from a product page's express button: that method is already chosen at the checkout
@@ -2586,7 +2569,7 @@
         pending.cardLink = true;
         pending.sessionId = sid;
         if (!CONFIG.web3formsKey) { pending.mailFailed = true; showConfirmation(pending, 'cardlink'); }
-        else showConfirmation(pending, 'cardlink', { mail: { status: statusFor(pending), subject: 'New +961 order ' + pending.ref + ': ' + money(pending.total) + ', paid by ' + (viaApple(pending) ? 'Google Pay' : 'card') + (testPay(pending) ? ' (Stripe test)' : '') } });
+        else showConfirmation(pending, 'cardlink', { mail: { status: statusFor(pending), subject: 'New +961 order ' + pending.ref + ': ' + money(pending.total) + ', paid by ' + (viaApple(pending) ? 'Apple Pay' : 'card') + (testPay(pending) ? ' (Stripe test)' : '') } });
       } else {
         // paid, but this browser does not have the order (another phone or browser): thank them, do not charge again
         showConfirmation({ ref: '', name: '', phone: '', total: 0, sessionId: sid }, 'cardlinkUnknown');
@@ -2619,7 +2602,7 @@
             setSending(false);
             lockForm(false);
             refill(apSaved);
-            noticeLater('We could not confirm your Google Pay payment. If you paid, message us on WhatsApp with your order number ' + apSaved.ref + '. If not, try again or choose another way to pay.', apSaved);
+            noticeLater('We could not confirm your Apple Pay payment. If you paid, message us on WhatsApp with your order number ' + apSaved.ref + '. If not, try again or choose another way to pay.', apSaved);
             return;
           }
           finishApple(apSaved, r === 'paid');   // no answer: Stripe sent them back paid, and the email says to check it in Stripe
@@ -2634,7 +2617,7 @@
         showConfirmation({ ref: '', name: '', phone: '', total: 0, payment: 'applepay' }, 'applephoneBack', { keepBag: true });
       } else if (apBack === 'back' && apSaved) {
         refill(apSaved);
-        noticeLater('Google Pay was cancelled. Nothing was charged. You can try again or choose another way to pay.', apSaved);
+        noticeLater('Apple Pay was cancelled. Nothing was charged. You can try again or choose another way to pay.', apSaved);
       }
     }
   }

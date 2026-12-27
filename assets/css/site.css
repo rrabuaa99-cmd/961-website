@@ -2005,6 +2005,12 @@ section[data-checkout] .card-btn .pay-logos, .card-btn .pay-logos { margin-left:
 .xpay__mark--apple, .xpay__mark--google { display: none; }
 .xpay--wallet.is-apple .xpay__mark--apple { display: block; }
 .xpay--wallet.is-google .xpay__mark--google { display: block; }
+/* the Apple Pay express button keeps Apple's own look: the Apple mark followed by "Pay" (not in capitals) */
+.xpay--wallet.is-apple { gap: 3px; }
+.xpay--wallet.is-apple .xpay__text { text-transform: none !important; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; font-size: 21px; font-weight: 500; letter-spacing: -.01em; line-height: 1; }
+.xpay--wallet.is-apple .xpay__mark--apple { height: auto; margin-top: -4px; }
+.xpay--wallet.is-apple .xpay__mark--apple svg { width: 21px; height: 21px; }
+.xpay--wallet:disabled { opacity: .5; cursor: default; }
 .express .xpay + .xpay, .express .xpay + .card-btn, .express .card-btn + .xpay { margin-top: 12px; }
 
 /* Bag drawer: the delivery cost under the subtotal */
