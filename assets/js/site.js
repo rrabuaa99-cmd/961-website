@@ -1403,13 +1403,15 @@
       var noLink = linksOn && Cart.count() > 0 && !cardLinkFor(Cart.items);
       // Credit card (Visa / Mastercard) on Stripe's own secure fields.
       if (cardInput) cardInput.closest('.choice').hidden = abroad || cardMode === 'off' || (cardMode === 'link' && noLink);
-      // Apple Pay is not a row here: it is the Express checkout button at the top of the form.
-      if (appleInput) appleInput.closest('.choice').hidden = true;
-      // That button shows once Netlify is ready, on devices that can use Apple Pay (iPhone, iPad, Safari on a Mac with
-      // Apple Pay, and computers, where Apple shows a code to scan with an iPhone; not Android). Shown to customers at the
-      // owner's request (27 Dec 2026) while Stripe is still in TEST mode: a test-mode Apple Pay payment takes no money,
-      // the thank-you screen says so, and the order email is marked "Stripe TEST". Live keys make it real.
+      // Apple Pay: the Express checkout button at the top and a box here. Both show once Netlify is ready, on devices
+      // that can use Apple Pay (iPhone, iPad, Safari on a Mac with Apple Pay, and computers, where Apple shows a code to
+      // scan with an iPhone; not Android). Shown to customers at the owner's request (27 Dec 2026) while Stripe is still
+      // in TEST mode: a test-mode Apple Pay payment takes no money, the thank-you screen says so, and the order email is
+      // marked "Stripe TEST". Live keys make it real.
       appleExpressOk = appleSession() && !otherMobile && !safariNoPay;
+      if (appleInput) appleInput.closest('.choice').hidden = abroad || !appleExpressOk;
+      // Whish Money is in Express checkout only (its box never shows; it is chosen while the Whish page is open)
+      if (whishInput) whishInput.closest('.choice').hidden = true;
       cardForm.hidden = cardMode !== 'inline';
       cardRedirect.hidden = cardMode === 'inline';
       var unavail = $('[data-card-unavail]', co);
@@ -1420,7 +1422,10 @@
       quoteInput.closest('.choice').hidden = !abroad;
       var current = form.querySelector('input[name="payment"]:checked');
       // Whish Money is offered in Lebanon and abroad, so it stays chosen when the destination changes
-      if (!current || current.closest('.choice').hidden) (abroad ? quoteInput : $('#pay-cod', co)).checked = true;
+      if (!current || (current.closest('.choice').hidden && current !== whishInput)) (abroad ? quoteInput : $('#pay-cod', co)).checked = true;
+      // the payment boxes sit side by side: up to three in a row (four make two rows of two)
+      var tiles = $('[data-pay-choices]', co), shownTiles = $$('.choice', tiles).filter(function (c) { return !c.hidden; }).length;
+      tiles.style.setProperty('--tiles', shownTiles === 4 ? 2 : Math.max(1, Math.min(3, shownTiles)));
       boxEdges();
       showExpress();
     }
@@ -2010,6 +2015,7 @@
       $$('fieldset', form).forEach(function (f) { f.disabled = on; });
       form.classList.toggle('is-locked', on);
       if (expressApple) expressApple.disabled = on;
+      if (expressWhish) expressWhish.disabled = on;
       lockCard(on);
     }
 
@@ -2417,13 +2423,14 @@
       });
     }
 
-    // Express checkout box above the form: Apple Pay only. One press opens the +961 Apple Pay page; nothing has to be
-    // filled in first, because Apple Pay gives the name, phone number and delivery address (in Lebanon).
-    var express = $('[data-express]', co), expressApple = $('[data-express-apple]', co);
+    // Express checkout box above the form: Whish Money and Apple Pay, side by side. Nothing has to be filled in first:
+    // Whish opens its own page (with the details and delivery on it); Apple Pay opens the +961 Apple Pay page, and
+    // Apple Pay gives the name, phone number and delivery address (in Lebanon).
+    var express = $('[data-express]', co), expressApple = $('[data-express-apple]', co), expressWhish = $('[data-express-whish]', co);
     function payAvail(input) { return !!input && !input.closest('.choice').hidden; }
     function showExpress() {
       if (expressApple) expressApple.hidden = !appleExpressOk;
-      if (express) express.hidden = !appleExpressOk;
+      if (express) express.hidden = !(expressWhish || appleExpressOk);
     }
     function chooseCard() {
       if (!payAvail(cardInput)) return false;
@@ -2433,7 +2440,7 @@
       return true;
     }
     function chooseWhish() {
-      if (!payAvail(whishInput)) return false;
+      if (!whishInput) return false;              // Whish has no box of its own: it is always there through Express checkout
       whishInput.checked = true;
       $('[data-pay-error]', co).hidden = true;
       updateSubmit();
@@ -2480,7 +2487,9 @@
     function closeWhishPage() {
       restoreDetails();
       layout.classList.remove('co--whish', 'co--whish-express');
-      scrollToEl(whishInput.closest('.choice') || $('[data-pay-choices]', co), false, 48);
+      // back on the checkout: Whish is not one of the boxes, so the usual choice is picked again
+      if (payment() === 'whish') { (dest !== 'lebanon' ? quoteInput : $('#pay-cod', co)).checked = true; updateSubmit(); }
+      scrollToEl(express && !express.hidden ? express : $('[data-pay-choices]', co), false, 48);
     }
     function goWhish(express) {
       if (!chooseWhish()) return;                 // mark Whish Money as the payment method
@@ -2513,6 +2522,7 @@
       o.whishName = ''; o.whishPhone = ''; o.billing = 'Same as shipping address';
       return o;
     }
+    if (expressWhish) expressWhish.addEventListener('click', function () { if (!sending) goWhish(true); }, sig);
     if (expressApple) expressApple.addEventListener('click', function () {
       if (sending || !appleExpressOk || !Cart.count()) return;
       notice.hidden = true;
@@ -2523,7 +2533,7 @@
     // coming from a product page's express button: that method is already chosen at the checkout
     var payPref = store.get('961-pay', true);
     if (payPref === 'card') { store.del('961-pay', true); chooseCard(); }
-    else if (payPref === 'whish') { store.del('961-pay', true); chooseWhish(); }
+    else if (payPref === 'whish') { store.del('961-pay', true); goWhish(true); }   // the Whish page, as from Express checkout
 
     // back from Stripe after paying on a payment link: confirm, then (after the stars) email the order marked paid
     var back = null;

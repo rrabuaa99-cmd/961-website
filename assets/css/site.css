@@ -2097,3 +2097,66 @@ input, textarea, select, option, [contenteditable="true"], .logo, .footer__logo,
   .lr { opacity: 0; transform: translateY(12px); transition: opacity .45s var(--ease), transform .45s var(--ease); }
   .lr--in { opacity: 1; transform: none; }
 }
+
+/* ==========================================================================
+   Checkout payment, like the example the owner sent (27 Dec 2026):
+   Express checkout is one row of buttons (Whish, Apple Pay); the payment methods
+   below are boxes side by side (the icon on top, the name under it, the chosen
+   box outlined in blue), and what the chosen method needs (the card form, one
+   short line) shows under the boxes.
+   ========================================================================== */
+section[data-checkout] .express { margin: 0 0 28px; }
+section[data-checkout] .express__title { margin: 0 0 10px; font: 400 14px/1.3 var(--sans); color: var(--co-sub); }
+section[data-checkout] .express__row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+section[data-checkout] .express__row .xpay { min-height: 50px; margin: 0; padding: 0 12px; border-radius: 6px; }
+section[data-checkout] .express__row .xpay[hidden] { display: none; }
+section[data-checkout] .express__row .xpay--whish { gap: 6px; }
+section[data-checkout] .express__row .xpay--whish .xpay__mark { height: 20px; width: auto; }
+section[data-checkout] .express__row .xpay--whish .xpay__text { text-transform: none !important; font: 700 20px/1 var(--sans); letter-spacing: -.01em; }
+section[data-checkout] .express__or { margin-top: 18px; font-size: 14px; }
+
+section[data-checkout] .choices--tiles { position: relative; display: grid; grid-template-columns: repeat(var(--tiles, 3), minmax(0, 1fr)); gap: 12px; }
+section[data-checkout] .choices--tiles > .choice { display: contents; }
+section[data-checkout] .choices--tiles > .choice[hidden] { display: none; }
+section[data-checkout] .choices--tiles > .choice > label {
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 104px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid #D9D9D9;
+  border-radius: 12px !important;
+  background: #FFFFFF;
+  cursor: pointer;
+}
+section[data-checkout] .choices--tiles > .choice > label:hover { border-color: var(--co-border); }
+section[data-checkout] .choices--tiles > .choice > input:checked + label { border-color: var(--co-blue); background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--co-blue); }
+section[data-checkout] .choices--tiles .choice__mark { display: none; }
+section[data-checkout] .choices--tiles .choice__title { font: 600 17px/1.25 var(--sans); }
+section[data-checkout] .tile__icon { display: flex; align-items: center; height: 32px; }
+section[data-checkout] .tile__icon .pay-logo--bill { width: 52px; height: 24px; }
+/* the Apple Pay mark: Apple's logo and "Pay" in a thin black box, in Apple's own lettering (not capitals) */
+section[data-checkout] .ap-badge { gap: 1px; height: 30px; padding: 0 7px 0 6px; border: 1px solid #000000; border-radius: 5px; background: #FFFFFF; color: #000000; font: 500 15px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; text-transform: none !important; letter-spacing: 0; }
+section[data-checkout] .ap-badge svg { margin-top: -2px; }
+/* what the chosen method needs, under the boxes and across their full width */
+section[data-checkout] .choices--tiles .choice__panel { grid-column: 1 / -1; grid-row: 2; margin: 4px 0 0; padding: 0; border: 0 !important; border-radius: 0 !important; background: none; }
+section[data-checkout] .choices--tiles .choice__panel-text { font-size: 15px; color: var(--co-ink); }
+/* Visa and Mastercard inside the card number box, on the right */
+section[data-checkout] .cfield--brands .cfield__el { right: 104px; }
+section[data-checkout] .cfield--brands .cfield__label { right: 104px; }
+section[data-checkout] .cfield__brands { position: absolute; top: 50%; right: 12px; display: flex; gap: 5px; margin-top: -12px; pointer-events: none; }
+section[data-checkout] .cfield__brands .pay-logo { width: 38px; height: 24px; }
+@media (max-width: 479px) {
+  section[data-checkout] .choices--tiles { gap: 8px; }
+  section[data-checkout] .choices--tiles > .choice > label { min-height: 92px; padding: 12px; gap: 10px; }
+  section[data-checkout] .choices--tiles .choice__title { font-size: 14px; }
+  section[data-checkout] .tile__icon { height: 28px; }
+  section[data-checkout] .tile__icon > svg[width="48"] { width: 40px; height: 27px; }
+  section[data-checkout] .tile__icon .pay-logo--bill { width: 44px; height: 20px; }
+  section[data-checkout] .ap-badge { height: 26px; font-size: 13px; padding: 0 6px 0 5px; }
+  section[data-checkout] .ap-badge svg { width: 13px; height: 13px; }
+}
