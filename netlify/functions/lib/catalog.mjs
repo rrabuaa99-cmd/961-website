@@ -32,7 +32,7 @@ export const clean = (value, max = 450) => String(value || '').replace(/\s+/g, '
 
 // The shop pages are on GitHub Pages and these functions on Netlify, so the browser asks first
 // whether the shop may call them. Only the addresses listed here may.
-export const ALLOWED_ORIGINS = ['https://rrabuaa99-cmd.github.io'];
+export const ALLOWED_ORIGINS = ['https://961wear.github.io', 'https://rrabuaa99-cmd.github.io'];   // the shop's address; the old one still works while it forwards
 
 export function corsHeaders(req) {
   const origin = req && req.headers ? req.headers.get('origin') : null;

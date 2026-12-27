@@ -5,7 +5,7 @@
 export const PAY_HOST = '961-official.netlify.app';
 export const PAY_ORIGIN = `https://${PAY_HOST}`;
 // the shop itself, where the Google Pay express checkout button sits (Google Pay needs the address registered too)
-export const SHOP_HOST = 'rrabuaa99-cmd.github.io';
+export const SHOP_HOST = '961wear.github.io';
 const STRIPE_API_VERSION = '2026-11-18.endive';
 const API = 'https://api.stripe.com/v1/payment_method_domains';
 
