@@ -1496,19 +1496,20 @@
     }
 
     // destination
-    var countryField = $('[data-country-field]', co);
+    // the Country/Region list: Lebanon, or any other country (shipped after a quote)
+    var countrySel = field('country');
     showPaymentChoices();
-    $$('input[name="destination"]', co).forEach(function (r) {
-      r.addEventListener('change', function () {
-        dest = r.value;
-        countryField.hidden = dest === 'lebanon';
-        if (shipBlock) shipBlock.hidden = dest !== 'lebanon';   // the shipping method is for Lebanon; abroad is quoted
-        showPaymentChoices();
-        $('[data-city-label]', co).textContent = dest === 'lebanon' ? 'City / area' : 'City';
-        render();
-        updateSubmit();
-      }, sig);
-    });
+    function onCountry() {
+      var next = countrySel.value === 'Lebanon' ? 'lebanon' : 'international';
+      if (next === dest) { syncWhish(); return; }
+      dest = next;
+      if (shipBlock) shipBlock.hidden = dest !== 'lebanon';   // the shipping method is for Lebanon; abroad is quoted
+      showPaymentChoices();
+      render();
+      updateSubmit();
+    }
+    countrySel.addEventListener('change', onCountry, sig);
+    if (countrySel.value !== 'Lebanon') countrySel.value = 'Lebanon';   // every visit starts on Lebanon
     if (shipBlock) shipBlock.hidden = dest !== 'lebanon';
     $$('input[name="shipping"]', co).forEach(function (r) {
       r.addEventListener('change', function () { render(); updateSubmit(); }, sig);
@@ -1530,18 +1531,24 @@
 
     // validation
     function setInvalid(input, bad) {
-      var f = input.closest('.field');
+      var f = input.closest('.field'), cf = input.closest('.cfield');
       if (f) f.classList.toggle('is-invalid', bad);
+      if (cf) {
+        cf.classList.toggle('is-invalid', bad);
+        var em = $('[data-cfield-err]', cf);
+        if (em) em.textContent = bad ? (em.getAttribute('data-msg') || '') : '';
+      }
       input.setAttribute('aria-invalid', bad ? 'true' : 'false');
     }
     // whatsapp: true when the order goes by WhatsApp instead (no card details needed then)
     function detailChecks() {
       var checks = [
-        ['fullname', function (v) { return v.trim().length >= 2; }],
-        ['phone', function (v) { return v.replace(/\D/g, '').length >= 7; }],
         ['email', function (v) { return !v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()); }],
+        ['firstName', function (v) { return v.trim().length >= 1; }],
+        ['lastName', function (v) { return v.trim().length >= 1; }],
+        ['address', function (v) { return v.trim().length >= 3; }],
         ['city', function (v) { return v.trim().length >= 2; }],
-        ['address', function (v) { return v.trim().length >= 6; }]
+        ['phone', function (v) { return v.replace(/\D/g, '').length >= 7; }]
       ];
       if (dest !== 'lebanon') checks.push(['country', function (v) { return v.trim().length >= 2; }]);
       if (payment() === 'whish' && !whishExpress) {   // express skips the Whish account fields
@@ -1574,10 +1581,20 @@
       }, reduce ? 0 : 500);
       return false;
     }
-    ['fullname', 'phone', 'email', 'city', 'address', 'country', 'whishName', 'whishPhone'].forEach(function (n) {
+    ['firstName', 'lastName', 'phone', 'email', 'city', 'address', 'whishName', 'whishPhone'].forEach(function (n) {
       var el = field(n);
-      if (el) el.addEventListener('input', function () { if (el.closest('.field').classList.contains('is-invalid')) validate(); }, sig);
+      if (el) el.addEventListener('input', function () { var w = el.closest('.field') || el.closest('.cfield'); if (w && w.classList.contains('is-invalid')) validate(); }, sig);
     });
+    // the (?) next to Email and Phone
+    $$('[data-field-help]', co).forEach(function (b) {
+      var tip = doc.getElementById(b.getAttribute('aria-controls'));
+      if (tip) b.addEventListener('click', function () { tip.hidden = !tip.hidden; b.setAttribute('aria-expanded', tip.hidden ? 'false' : 'true'); }, sig);
+    });
+    // the name and address as one line each, the way the order email and WhatsApp message show them
+    function fullName() { return (field('firstName').value.trim() + ' ' + field('lastName').value.trim()).trim(); }
+    function fullAddress() {
+      return [field('address').value, field('address2').value].map(function (v) { return v.trim().replace(/\s*\n\s*/g, ', '); }).filter(Boolean).join(', ');
+    }
     // Whish Money: the name and number start as the customer's own details until they type different ones
     ['whishName', 'whishPhone'].forEach(function (n) {
       var el = field(n);
@@ -1588,11 +1605,11 @@
     function syncWhish() {
       var wn = field('whishName'), wp = field('whishPhone'), panel = $('[data-whish-panel]', co);
       if (!wn || !wp || !panel) return;
-      if (!wn.hasAttribute('data-typed')) wn.value = field('fullname').value.trim();
+      if (!wn.hasAttribute('data-typed')) wn.value = fullName();
       if (!wp.hasAttribute('data-typed')) wp.value = field('phone').value.trim();
       var abroad = dest !== 'lebanon', f = fee();
       $('[data-whish-country]', panel).textContent = abroad ? (field('country').value.trim() || 'Add the country above') : 'Lebanon';
-      var addr = [field('address').value.trim().replace(/\s*\n\s*/g, ', '), field('city').value.trim()].filter(Boolean).join(', ');
+      var addr = [fullAddress(), field('city').value.trim(), field('postcode').value.trim()].filter(Boolean).join(', ');
       $('[data-whish-address]', panel).textContent = addr || 'Add your address above';
       $('[data-whish-items]', panel).textContent = Cart.items.map(function (i) {
         var p = pv(i.id, i.colour);
@@ -1743,7 +1760,9 @@
     }, sig);
     clearBtn.addEventListener('click', function () { cardName.value = ''; nameTyped = true; syncClear(); cardName.focus(); }, sig);
     // the name on the card starts as the customer's full name, until they type their own
-    field('fullname').addEventListener('input', function () { if (!nameTyped) { cardName.value = field('fullname').value.trim(); syncClear(); } }, sig);
+    ['firstName', 'lastName'].forEach(function (n) {
+      field(n).addEventListener('input', function () { if (!nameTyped) { cardName.value = fullName(); syncClear(); } }, sig);
+    });
     ['billCountry', 'billAddress', 'billCity'].forEach(function (n) {
       field(n).addEventListener('input', function () { if (field(n).value.trim().length >= 2) setCfieldError(n, ''); }, sig);
     });
@@ -1767,14 +1786,16 @@
       var f = fee();
       return {
         ref: checkoutRef,
-        name: field('fullname').value.trim(),
+        name: fullName(),
         phone: field('phone').value.trim(),
         email: field('email').value.trim(),
+        news: field('news').checked,
         intl: dest !== 'lebanon',
         dest: dest === 'lebanon' ? 'Lebanon' : field('country').value.trim(),
         city: field('city').value.trim(),
-        address: field('address').value.trim().replace(/\s*\n\s*/g, ', '),
-        notes: field('notes').value.trim().replace(/\s*\n\s*/g, ' '),
+        postcode: field('postcode').value.trim(),
+        address: fullAddress(),
+        notes: '',
         billing: billingText(),
         payment: payment(), payLabel: payLabel(),
         whishName: payment() === 'whish' ? field('whishName').value.trim() : '',
@@ -1806,7 +1827,7 @@
         'Name: ' + o.name,
         'Phone: ' + o.phone,
         'Delivering to: ' + o.dest,
-        (o.intl ? 'City: ' : 'City / area: ') + o.city,
+        (o.intl ? 'City: ' : 'City / area: ') + o.city + (o.postcode ? ', postcode ' + o.postcode : ''),
         'Address: ' + o.address,
         'Payment: ' + o.payLabel
       ];
@@ -1852,8 +1873,10 @@
         'Full name': o.name,
         'Phone number': o.phone,
         'Email': o.email || 'Not given',
+        'Email me with news and offers': o.news ? 'Yes' : 'No',
         'Delivery': o.intl ? 'Outside Lebanon: ' + o.dest : 'Lebanon',
         'City / area': o.city,
+        'Postcode': o.postcode || 'Not given',
         'Full address': o.address,
         'Order notes': o.notes || 'None',
         'Payment': status
@@ -2082,7 +2105,8 @@
     }
     // back from Stripe's page without paying: put back the details the customer typed
     function refill(o) {
-      [['fullname', o.name], ['phone', o.phone], ['email', o.email], ['city', o.city], ['address', o.address], ['notes', o.notes]].forEach(function (f) {
+      var nm = (o.name || '').trim().split(/\s+/), first = nm.shift() || '';
+      [['firstName', first], ['lastName', nm.join(' ')], ['phone', o.phone], ['email', o.email], ['city', o.city], ['postcode', o.postcode], ['address', o.address]].forEach(function (f) {
         var el = field(f[0]);
         if (el && !el.value && f[1]) el.value = f[1];
       });
@@ -2100,7 +2124,7 @@
     function bagKey(o) { return o.ref + '|' + o.total + '|' + (o.ship || '') + '|' + JSON.stringify(o.items); }
     function billingDetails(o) {
       var d = { name: field('cardName').value.trim() || o.name, phone: o.phone || undefined, email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email) ? o.email : undefined };
-      if (billSame.checked) d.address = { line1: o.address.slice(0, 200), city: o.city.slice(0, 200), country: 'LB' };
+      if (billSame.checked) { d.address = { line1: o.address.slice(0, 200), city: o.city.slice(0, 200), country: 'LB' }; if (o.postcode) d.address.postal_code = o.postcode.slice(0, 20); }
       else {
         var country = field('billCountry').value.trim();
         d.address = { line1: field('billAddress').value.trim().slice(0, 200), city: field('billCity').value.trim().slice(0, 200) };
@@ -2477,7 +2501,7 @@
     // Whish Money has its own page inside checkout. The customer fills their details and
     // delivery on the main page; Continue checks those, then shows the Whish-only screen.
     function detailsReady() {
-      var names = ['fullname', 'phone', 'email', 'city', 'address'];
+      var names = ['email', 'firstName', 'lastName', 'address', 'city', 'phone'];
       if (dest !== 'lebanon') names.push('country');
       var bad = [];
       detailChecks().forEach(function (c) {

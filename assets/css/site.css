@@ -2220,3 +2220,23 @@ section[data-checkout] .brand-more__btn[aria-expanded="true"] + .brand-more__tip
 .quiz__card-sub { margin-top: 6px; font-family: var(--plain); font-size: clamp(12.5px, 1.3vw, 16px); line-height: 1.3; font-weight: 400; letter-spacing: .06em; color: #6E6E6E; }
 .quiz__card-price { margin-top: 10px; font-family: var(--plain); font-size: clamp(15px, 1.5vw, 19px); line-height: 1.2; font-weight: 700; letter-spacing: .03em; color: #111111; }
 .quiz__card-cta { margin-top: 12px; }
+
+/* Contact and Delivery, like the example the owner sent (28 Dec 2026): boxes whose name moves to the top once
+   filled, Country/Region as a list, first and last name side by side, City and Postcode side by side */
+section[data-checkout] [data-step-details], section[data-checkout] [data-step-delivery] { gap: 0; }
+section[data-checkout] [data-step-details] .co__step-head, section[data-checkout] [data-step-delivery] .co__step-head { margin-bottom: 16px; }
+section[data-checkout] [data-step-details] .cfield__tip { margin: 8px 0 0; }
+section[data-checkout] [data-step-delivery] .cfield__tip { margin: -6px 0 0; }
+section[data-checkout] .co__news { margin-top: 14px; }
+section[data-checkout] .co__fields { display: grid; gap: 14px; }
+section[data-checkout] .co__fields .cfields-2 { gap: 14px; }
+section[data-checkout] .cfield--select .cfield__input { -webkit-appearance: none; appearance: none; padding: 18px 40px 0 13px; cursor: pointer; text-overflow: ellipsis; }
+section[data-checkout] .cfield--select .cfield__label { visibility: visible; right: 40px; }
+section[data-checkout] .cfield__chev { pointer-events: none; }
+section[data-checkout] .cfield--text.cfield--icon .cfield__input { padding-right: 44px; }
+section[data-checkout] .cfield--text.cfield--icon .cfield__label { right: 44px; }
+section[data-checkout] [data-step-delivery] .ship { margin-top: 28px; }
+@media (max-width: 419px) {
+  section[data-checkout] .co__fields .cfields-2 .cfield__input::placeholder { font-size: 14px; }
+  section[data-checkout] .co__fields .cfields-2 .cfield__input { padding-left: 12px; padding-right: 10px; }
+}

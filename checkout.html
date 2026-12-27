@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-page="checkout" data-template="checkout" data-build="43995a61">
+<html lang="en" data-page="checkout" data-template="checkout" data-build="4541c089">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -23,7 +23,7 @@
   <link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/inter-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/eb-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/site.css?v=bfa80f33">
+  <link rel="stylesheet" href="assets/css/site.css?v=ef873e08">
   <style>.is-entering .curtain{animation:curtain-safety 0s 2.5s forwards}@keyframes curtain-safety{to{visibility:hidden}}</style>
   <script>(function(){var d=document.documentElement;d.classList.add('js');try{var c=JSON.parse(localStorage.getItem('961-cart')||'[]');if(Array.isArray(c)&&c.length){d.classList.add('has-bag');d.style.setProperty('--bag-lines',c.length)}}catch(e){}try{sessionStorage.removeItem('961-nav');}catch(e){}})();</script>
   
@@ -80,55 +80,24 @@
               <p class="express__or" aria-hidden="true"><span>OR</span></p>
             </section>
             <fieldset class="co__step" data-step-details>
-              <legend class="sr-only">Your details</legend>
-              <div class="co__step-head" aria-hidden="true"><span class="co__step-num">1</span><span class="h3">Your details</span></div>
-              <div class="fields fields--2">
-                <div class="field">
-                  <label class="field__label" for="co-name">Full name</label>
-                  <input class="field__input" id="co-name" name="fullname" type="text" autocomplete="name" required aria-describedby="co-name-err">
-                  <p class="field__error" id="co-name-err">Enter your full name.</p>
-                </div>
-                <div class="field">
-                  <label class="field__label" for="co-phone">Phone number</label>
-                  <input class="field__input" id="co-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+961" required aria-describedby="co-phone-err co-phone-hint">
-                  <p class="field__hint" id="co-phone-hint">We call you on this number to arrange delivery.</p>
-                  <p class="field__error" id="co-phone-err">Enter a phone number so we can reach you about delivery.</p>
-                </div>
-              </div>
-              <div class="field">
-                <label class="field__label" for="co-email">Email <span class="field__opt">Optional</span></label>
-                <input class="field__input" id="co-email" name="email" type="email" autocomplete="email" inputmode="email" aria-describedby="co-email-err">
-                <p class="field__error" id="co-email-err">Check your email address, or leave it empty.</p>
-              </div>
+              <legend class="sr-only">Contact</legend>
+              <div class="co__step-head" aria-hidden="true"><span class="h3">Contact</span></div>
+              <div class="cfield cfield--text cfield--icon" data-cfield="email"><div class="cfield__box"><input class="cfield__input" id="co-email" name="email" type="email" autocomplete="email" placeholder="Email" inputmode="email" aria-describedby="co-email-err"><label class="cfield__label" for="co-email">Email</label><button class="cfield__icon cfield__help" type="button" aria-label="Why we ask for your email" aria-expanded="false" aria-controls="co-email-tip" data-field-help><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="10" r="7.6"/><path d="M7.9 7.7a2.2 2.2 0 1 1 3.1 2c-.6.3-1 .8-1 1.5v.4"/><circle cx="10" cy="14.2" r=".4" fill="currentColor"/></svg></button></div><p class="cfield__err" id="co-email-err" data-cfield-err data-msg="Enter a valid email"></p></div>
+              <p class="cfield__tip" id="co-email-tip" hidden>We use it only for this order, so we can send you a message about it. You can leave it empty.</p>
+              <label class="check co__news" for="co-news"><input type="checkbox" id="co-news" name="news"><span class="check__box" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.4l3 3 6-6.6"/></svg></span><span class="check__text">Email me with news and offers</span></label>
             </fieldset>
 
             <fieldset class="co__step" data-step-delivery>
               <legend class="sr-only">Delivery</legend>
-              <div class="co__step-head" aria-hidden="true"><span class="co__step-num">2</span><span class="h3">Delivery</span></div>
-              <div class="choices" role="radiogroup" aria-label="Delivering to">
-                <div class="choice choice--simple"><input type="radio" name="destination" id="dest-lb" value="lebanon" checked><label for="dest-lb"><span class="choice__mark" aria-hidden="true"></span><span class="choice__title">Lebanon</span></label></div>
-                <div class="choice choice--simple"><input type="radio" name="destination" id="dest-int" value="international"><label for="dest-int"><span class="choice__mark" aria-hidden="true"></span><span class="choice__title">Outside Lebanon</span></label></div>
-              </div>
-              <div class="fields fields--2">
-                <div class="field" data-country-field hidden>
-                  <label class="field__label" for="co-country">Country</label>
-                  <input class="field__input" id="co-country" name="country" type="text" autocomplete="country-name" aria-describedby="co-country-err">
-                  <p class="field__error" id="co-country-err">Enter the country we are shipping to.</p>
-                </div>
-                <div class="field">
-                  <label class="field__label" for="co-city" data-city-label>City / area</label>
-                  <input class="field__input" id="co-city" name="city" type="text" autocomplete="address-level2" required aria-describedby="co-city-err">
-                  <p class="field__error" id="co-city-err">Enter your city or area.</p>
-                </div>
-              </div>
-              <div class="field">
-                <label class="field__label" for="co-address">Full address</label>
-                <textarea class="field__input" id="co-address" name="address" rows="3" autocomplete="street-address" placeholder="Street, building, floor and a nearby landmark" required aria-describedby="co-address-err"></textarea>
-                <p class="field__error" id="co-address-err">Enter your full address so we can deliver.</p>
-              </div>
-              <div class="field">
-                <label class="field__label" for="co-notes">Order notes <span class="field__opt">Optional</span></label>
-                <textarea class="field__input" id="co-notes" name="notes" rows="2" placeholder="Delivery times, a gift note, anything we should know"></textarea>
+              <div class="co__step-head" aria-hidden="true"><span class="h3">Delivery</span></div>
+              <div class="co__fields">
+                <div class="cfield cfield--select" data-cfield="country"><div class="cfield__box"><select class="cfield__input" id="co-country" name="country" autocomplete="country-name"><option>Afghanistan</option><option>Åland Islands</option><option>Albania</option><option>Algeria</option><option>Andorra</option><option>Angola</option><option>Anguilla</option><option>Antigua &amp; Barbuda</option><option>Argentina</option><option>Armenia</option><option>Aruba</option><option>Australia</option><option>Austria</option><option>Azerbaijan</option><option>Bahamas</option><option>Bahrain</option><option>Bangladesh</option><option>Barbados</option><option>Belarus</option><option>Belgium</option><option>Belize</option><option>Benin</option><option>Bermuda</option><option>Bhutan</option><option>Bolivia</option><option>Bosnia &amp; Herzegovina</option><option>Botswana</option><option>Brazil</option><option>British Virgin Islands</option><option>Brunei</option><option>Bulgaria</option><option>Burkina Faso</option><option>Burundi</option><option>Cambodia</option><option>Cameroon</option><option>Canada</option><option>Cape Verde</option><option>Cayman Islands</option><option>Central African Republic</option><option>Chad</option><option>Chile</option><option>China</option><option>Colombia</option><option>Comoros</option><option>Congo - Brazzaville</option><option>Congo - Kinshasa</option><option>Cook Islands</option><option>Costa Rica</option><option>Côte d’Ivoire</option><option>Croatia</option><option>Curaçao</option><option>Cyprus</option><option>Czechia</option><option>Denmark</option><option>Djibouti</option><option>Dominica</option><option>Dominican Republic</option><option>Ecuador</option><option>Egypt</option><option>El Salvador</option><option>Equatorial Guinea</option><option>Eritrea</option><option>Estonia</option><option>Eswatini</option><option>Ethiopia</option><option>Falkland Islands</option><option>Faroe Islands</option><option>Fiji</option><option>Finland</option><option>France</option><option>French Guiana</option><option>French Polynesia</option><option>Gabon</option><option>Gambia</option><option>Georgia</option><option>Germany</option><option>Ghana</option><option>Gibraltar</option><option>Greece</option><option>Greenland</option><option>Grenada</option><option>Guadeloupe</option><option>Guatemala</option><option>Guernsey</option><option>Guinea</option><option>Guinea-Bissau</option><option>Guyana</option><option>Haiti</option><option>Honduras</option><option>Hong Kong SAR</option><option>Hungary</option><option>Iceland</option><option>India</option><option>Indonesia</option><option>Iraq</option><option>Ireland</option><option>Isle of Man</option><option>Italy</option><option>Jamaica</option><option>Japan</option><option>Jersey</option><option>Jordan</option><option>Kazakhstan</option><option>Kenya</option><option>Kiribati</option><option>Kosovo</option><option>Kuwait</option><option>Kyrgyzstan</option><option>Laos</option><option>Latvia</option><option selected>Lebanon</option><option>Lesotho</option><option>Liberia</option><option>Libya</option><option>Liechtenstein</option><option>Lithuania</option><option>Luxembourg</option><option>Macao SAR</option><option>Madagascar</option><option>Malawi</option><option>Malaysia</option><option>Maldives</option><option>Mali</option><option>Malta</option><option>Martinique</option><option>Mauritania</option><option>Mauritius</option><option>Mayotte</option><option>Mexico</option><option>Moldova</option><option>Monaco</option><option>Mongolia</option><option>Montenegro</option><option>Montserrat</option><option>Morocco</option><option>Mozambique</option><option>Myanmar (Burma)</option><option>Namibia</option><option>Nauru</option><option>Nepal</option><option>Netherlands</option><option>New Caledonia</option><option>New Zealand</option><option>Nicaragua</option><option>Niger</option><option>Nigeria</option><option>North Macedonia</option><option>Norway</option><option>Oman</option><option>Pakistan</option><option>Palestinian Territories</option><option>Panama</option><option>Papua New Guinea</option><option>Paraguay</option><option>Peru</option><option>Philippines</option><option>Poland</option><option>Portugal</option><option>Qatar</option><option>Réunion</option><option>Romania</option><option>Rwanda</option><option>Samoa</option><option>San Marino</option><option>São Tomé &amp; Príncipe</option><option>Saudi Arabia</option><option>Senegal</option><option>Serbia</option><option>Seychelles</option><option>Sierra Leone</option><option>Singapore</option><option>Sint Maarten</option><option>Slovakia</option><option>Slovenia</option><option>Solomon Islands</option><option>Somalia</option><option>South Africa</option><option>South Korea</option><option>South Sudan</option><option>Spain</option><option>Sri Lanka</option><option>St. Kitts &amp; Nevis</option><option>St. Lucia</option><option>St. Vincent &amp; Grenadines</option><option>Sudan</option><option>Suriname</option><option>Sweden</option><option>Switzerland</option><option>Taiwan</option><option>Tajikistan</option><option>Tanzania</option><option>Thailand</option><option>Timor-Leste</option><option>Togo</option><option>Tonga</option><option>Trinidad &amp; Tobago</option><option>Tunisia</option><option>Türkiye</option><option>Turkmenistan</option><option>Turks &amp; Caicos Islands</option><option>Tuvalu</option><option>Uganda</option><option>Ukraine</option><option>United Arab Emirates</option><option>United Kingdom</option><option>United States</option><option>Uruguay</option><option>Uzbekistan</option><option>Vanuatu</option><option>Vatican City</option><option>Venezuela</option><option>Vietnam</option><option>Wallis &amp; Futuna</option><option>Yemen</option><option>Zambia</option><option>Zimbabwe</option></select><label class="cfield__label" for="co-country">Country/Region</label><span class="cfield__icon cfield__chev" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 8l4.5 4.5L14.5 8"/></svg></span></div></div>
+                <div class="cfields-2"><div class="cfield cfield--text" data-cfield="firstName"><div class="cfield__box"><input class="cfield__input" id="co-first" name="firstName" type="text" autocomplete="given-name" placeholder="First name" aria-describedby="co-first-err"><label class="cfield__label" for="co-first">First name</label></div><p class="cfield__err" id="co-first-err" data-cfield-err data-msg="Enter a first name"></p></div><div class="cfield cfield--text" data-cfield="lastName"><div class="cfield__box"><input class="cfield__input" id="co-last" name="lastName" type="text" autocomplete="family-name" placeholder="Last name" aria-describedby="co-last-err"><label class="cfield__label" for="co-last">Last name</label></div><p class="cfield__err" id="co-last-err" data-cfield-err data-msg="Enter a last name"></p></div></div>
+                <div class="cfield cfield--text" data-cfield="address"><div class="cfield__box"><input class="cfield__input" id="co-address" name="address" type="text" autocomplete="address-line1" placeholder="Address" aria-describedby="co-address-err"><label class="cfield__label" for="co-address">Address</label></div><p class="cfield__err" id="co-address-err" data-cfield-err data-msg="Enter an address"></p></div>
+                <div class="cfield cfield--text" data-cfield="address2"><div class="cfield__box"><input class="cfield__input" id="co-address2" name="address2" type="text" autocomplete="address-line2" placeholder="Apartment, suite, etc. (optional)"><label class="cfield__label" for="co-address2">Apartment, suite, etc. (optional)</label></div></div>
+                <div class="cfields-2"><div class="cfield cfield--text" data-cfield="city"><div class="cfield__box"><input class="cfield__input" id="co-city" name="city" type="text" autocomplete="address-level2" placeholder="City" aria-describedby="co-city-err"><label class="cfield__label" for="co-city">City</label></div><p class="cfield__err" id="co-city-err" data-cfield-err data-msg="Enter a city"></p></div><div class="cfield cfield--text" data-cfield="postcode"><div class="cfield__box"><input class="cfield__input" id="co-postcode" name="postcode" type="text" autocomplete="postal-code" placeholder="Postcode (optional)"><label class="cfield__label" for="co-postcode">Postcode (optional)</label></div></div></div>
+                <div class="cfield cfield--text cfield--icon" data-cfield="phone"><div class="cfield__box"><input class="cfield__input" id="co-phone" name="phone" type="tel" autocomplete="tel" placeholder="Phone" inputmode="tel" aria-describedby="co-phone-err"><label class="cfield__label" for="co-phone">Phone</label><button class="cfield__icon cfield__help" type="button" aria-label="Why we ask for your phone number" aria-expanded="false" aria-controls="co-phone-tip" data-field-help><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="10" r="7.6"/><path d="M7.9 7.7a2.2 2.2 0 1 1 3.1 2c-.6.3-1 .8-1 1.5v.4"/><circle cx="10" cy="14.2" r=".4" fill="currentColor"/></svg></button></div><p class="cfield__err" id="co-phone-err" data-cfield-err data-msg="Enter a phone number so we can reach you about delivery"></p></div>
+                <p class="cfield__tip" id="co-phone-tip" hidden>We call you on this number to arrange delivery.</p>
               </div>
               <div class="ship" data-ship>
                 <p class="ship__head">Shipping method</p>
@@ -492,6 +461,6 @@
   <div class="intro" aria-hidden="true"><div class="intro__word"><span>+</span><span>9</span><span>6</span><span>1</span></div></div>
   <p class="sr-only" id="route-announcer" aria-live="polite"></p>
   <script src="assets/js/content.js?v=32404138" defer></script>
-  <script src="assets/js/site.js?v=2280e9f4" defer></script>
+  <script src="assets/js/site.js?v=d60c8db3" defer></script>
 </body>
 </html>
