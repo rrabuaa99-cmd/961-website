@@ -1406,10 +1406,10 @@
       // Apple Pay is not a row here: it is the Express checkout button at the top of the form.
       if (appleInput) appleInput.closest('.choice').hidden = true;
       // That button shows once Netlify is ready, on devices that can use Apple Pay (iPhone, iPad, Safari on a Mac with
-      // Apple Pay, and computers, where Apple shows a code to scan with an iPhone; not Android). It is for customers
-      // only once Stripe is LIVE: in test mode Apple Pay "succeeds" with a real card without taking any money, so until
-      // then it is the owner's private preview (open the checkout once with ?cardtest).
-      appleExpressOk = appleSession() && !otherMobile && !safariNoPay && (liveKey || CARD_TEST);
+      // Apple Pay, and computers, where Apple shows a code to scan with an iPhone; not Android). Shown to customers at the
+      // owner's request (27 Dec 2026) while Stripe is still in TEST mode: a test-mode Apple Pay payment takes no money,
+      // the thank-you screen says so, and the order email is marked "Stripe TEST". Live keys make it real.
+      appleExpressOk = appleSession() && !otherMobile && !safariNoPay;
       cardForm.hidden = cardMode !== 'inline';
       cardRedirect.hidden = cardMode === 'inline';
       var unavail = $('[data-card-unavail]', co);
