@@ -1648,6 +1648,21 @@
         var waiting = CARD_FIELDS.length;
         return new Promise(function (done, fail) {
           var timer = setTimeout(function () { fail(new Error('Stripe fields did not load')); }, 20000);
+          // the card being typed: Stripe says its brand from the first digits; only that logo shows (Visa and
+          // Mastercard while the box is empty or the brand is not known yet)
+          var brandBox = $('[data-card-brands]', co), brandSay = $('[data-card-brand-say]', co), lastBrand = null;
+          var BRAND_NAMES = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express', discover: 'Discover', jcb: 'JCB', unionpay: 'UnionPay', diners: 'Diners Club' };
+          var showCardBrand = function (brand) {
+            var known = BRAND_NAMES[brand] ? brand : '';
+            if (!brandBox || known === lastBrand) return;
+            lastBrand = known;
+            $$('[data-brand]', brandBox).forEach(function (logo) {
+              var b = logo.getAttribute('data-brand');
+              logo.classList.toggle('is-off', known ? b !== known : (b !== 'visa' && b !== 'mastercard'));
+            });
+            brandBox.classList.toggle('is-detected', !!known);
+            if (brandSay) brandSay.textContent = known ? BRAND_NAMES[known] + ' card' : '';
+          };
           CARD_FIELDS.forEach(function (t) {
             var words = cardWords(t), box = $('[data-card-el="' + t + '"]', co), w = cfield(t);
             box.setAttribute('data-ph', words);
@@ -1657,6 +1672,7 @@
             var el = elements.create(t, opts);
             el.on('change', function (e) {
               cardState[t] = { empty: !!e.empty, complete: !!e.complete, error: e.error || null };
+              if (t === 'cardNumber') showCardBrand(e.empty ? '' : e.brand);
               w.classList.toggle('has-value', !e.empty);
               // Stripe says what is wrong (for example on leaving a half-typed number); typing clears it
               if (e.error) setCfieldError(t, e.error.message);

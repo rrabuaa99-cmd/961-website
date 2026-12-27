@@ -2160,3 +2160,8 @@ section[data-checkout] .cfield__brands .pay-logo { width: 38px; height: 24px; }
   section[data-checkout] .ap-badge { height: 26px; font-size: 13px; padding: 0 6px 0 5px; }
   section[data-checkout] .ap-badge svg { width: 13px; height: 13px; }
 }
+
+/* the card brand being typed (Stripe detects it): only its logo shows, with a small pop */
+section[data-checkout] .cfield__brands .pay-logo.is-off { display: none; }
+section[data-checkout] .cfield__brands.is-detected .pay-logo { animation: brand-in .22s var(--ease) both; }
+@keyframes brand-in { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
