@@ -204,7 +204,7 @@
     var set = function (view) { return [400, 600, 800, 1000, 1200, 1500].map(function (w) { return img(view, w) + ' ' + w + 'w'; }).join(', '); };
     return {
       id: id, name: p.name, price: p.price, url: p.url, colourKey: key, colour: c.label,
-      waName: c.label + ' ' + p.short, tile: c.tile, desc: c.desc, print: c.print,
+      waName: c.label + ' ' + p.short, type: p.short, colourCount: colourKeys(id).length, tile: c.tile, desc: c.desc, print: c.print,
       thumb: img('front', 400), thumb600: img('front', 600), img: img,
       views: [{ src: img('front', 1000), set: set('front'), src1500: img('front', 1500), alt: c.alt[0] }, { src: img('back', 1000), set: set('back'), src1500: img('back', 1500), alt: c.alt[1] }]
     };
@@ -602,7 +602,7 @@
   function quizCard(p) {
     return '<a class="quiz__card" href="' + p.url + (p.colourKey !== colourKeys(p.id)[0] ? '?colour=' + p.colourKey : '') + '">' +
       '<span class="quiz__card-media tile--' + p.tile + '"><img src="' + p.thumb600 + '" alt="' + esc(p.name) + ' in ' + p.colour.toLowerCase() + '" width="600" height="750" decoding="async"></span>' +
-      '<span class="quiz__card-info"><span class="quiz__card-name">' + esc(p.name) + '</span><span class="quiz__card-sub">' + p.colour + ' / S, M, L</span><span class="quiz__card-price">' + money(p.price) + '.00</span><span class="quiz__card-cta">View ' + esc(p.name.replace('+961 ', 'the ').toLowerCase().replace('the ', 'the ')) + ' →</span></span>' +
+      '<span class="quiz__card-info"><span class="quiz__card-name">' + esc(p.name) + '</span><span class="quiz__card-sub">' + esc(p.type) + '</span><span class="quiz__card-price">' + money(p.price) + '.00</span><span class="quiz__card-colours"><span class="card__dot card__dot--' + p.colourKey + '" aria-hidden="true"></span><span class="card__colours-n">' + p.colourCount + (p.colourCount === 1 ? ' Colour' : ' Colours') + '<span class="sr-only">: ' + esc(p.colour) + '</span></span></span><span class="quiz__card-cta">View ' + esc(p.name.replace('+961 ', 'the ').toLowerCase().replace('the ', 'the ')) + ' →</span></span>' +
     '</a>';
   }
   function renderQuizResult() {

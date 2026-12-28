@@ -2292,3 +2292,28 @@ section[data-checkout] [data-step-delivery] .ship { margin-top: 28px; }
   @keyframes fab-in { from { opacity: 0; transform: translateY(14px) scale(.8); } }
 }
 
+/* Product listings, like the second example the owner sent (28 Dec 2026): under the photo, lined up with
+   its left edge, the name in bold, the kind of piece in grey (HOODIE, T-SHIRT), the price in bold, then a
+   dot for each colour and how many colours there are. A crossed-out earlier price (.card__was) and the
+   discount labels on the photo are only for a real earlier price. */
+.card .card__info { background: #F6F6F4; padding: 14px 2px 20px; }
+.card .card__name { font-size: clamp(14px, 1.25vw, 17px); line-height: 1.25; font-weight: 700; letter-spacing: .045em; color: #111111; }
+.card .card__sub { margin-top: 3px; font-size: clamp(12px, 1vw, 13.5px); line-height: 1.35; font-weight: 400; letter-spacing: .1em; color: #7E7E7E; }
+.card .card__prices { margin-top: 9px; gap: 2px 10px; }
+.card .card__price { font-size: clamp(15px, 1.3vw, 17.5px); line-height: 1.2; font-weight: 700; letter-spacing: .02em; color: #111111; }
+.card .card__was { font-size: clamp(15px, 1.3vw, 17.5px); font-weight: 500; color: #A3A3A3; text-decoration-thickness: 1.5px; }
+.card__colours, .quiz__card-colours { display: flex; align-items: center; gap: 4px; margin: 9px 0 0; }
+.card__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1px solid transparent; }
+.card__dot--black { background: #111111; }
+.card__dot--white { background: #FFFFFF; border-color: #BDBDBD; }
+.card__colours-n { margin-left: 3px; font-family: var(--plain); font-size: clamp(11px, .9vw, 12.5px); line-height: 1; font-weight: 600; letter-spacing: .14em; color: #3D3D3D; }
+@media (max-width: 599px) {
+  .card .card__info { padding: 12px 2px 16px; }
+  .card .card__sub { margin-top: 3px; }
+  .card .card__prices { margin-top: 7px; gap: 2px 8px; }
+  .card__colours { margin-top: 8px; }
+}
+.quiz__card-sub { margin-top: 3px; letter-spacing: .1em; color: #7E7E7E; }
+.quiz__card-price { margin-top: 8px; }
+.quiz__card-colours { margin-top: 8px; }
+
