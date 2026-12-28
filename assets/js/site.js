@@ -602,7 +602,7 @@
   function quizCard(p) {
     return '<a class="quiz__card" href="' + p.url + (p.colourKey !== colourKeys(p.id)[0] ? '?colour=' + p.colourKey : '') + '">' +
       '<span class="quiz__card-media tile--' + p.tile + '"><img src="' + p.thumb600 + '" alt="' + esc(p.name) + ' in ' + p.colour.toLowerCase() + '" width="600" height="750" decoding="async"></span>' +
-      '<span class="quiz__card-info"><span class="quiz__card-name">' + esc(p.name) + '</span><span class="quiz__card-sub">' + esc(p.type) + '</span><span class="quiz__card-price">' + money(p.price) + '.00</span><span class="quiz__card-colours"><span class="card__dot card__dot--' + p.colourKey + '" aria-hidden="true"></span><span class="card__colours-n">' + p.colourCount + (p.colourCount === 1 ? ' Colour' : ' Colours') + '<span class="sr-only">: ' + esc(p.colour) + '</span></span></span><span class="quiz__card-cta">View ' + esc(p.name.replace('+961 ', 'the ').toLowerCase().replace('the ', 'the ')) + ' →</span></span>' +
+      '<span class="quiz__card-info"><span class="quiz__card-name">' + esc(p.name) + '</span><span class="quiz__card-sub">' + esc(p.type) + '</span><span class="quiz__card-price">' + money(p.price) + '.00</span><span class="quiz__card-colours"><span class="card__dot card__dot--' + p.colourKey + '" aria-hidden="true"></span><span class="card__colours-n">' + p.colourCount + (p.colourCount === 1 ? ' Color' : ' Colors') + '<span class="sr-only">: ' + esc(p.colour) + '</span></span></span><span class="quiz__card-cta">View ' + esc(p.name.replace('+961 ', 'the ').toLowerCase().replace('the ', 'the ')) + ' →</span></span>' +
     '</a>';
   }
   function renderQuizResult() {
