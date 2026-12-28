@@ -2371,3 +2371,24 @@ section[data-checkout] .co__summary .stot__save-label { display: inline-flex; al
 @media (prefers-reduced-motion: no-preference) {
   section[data-checkout] .co__summary .disc__tag { animation: opt-pop 300ms var(--spring, ease) backwards; }
 }
+
+/* OMT Pay (28 Dec 2026): OMT's yellow, with its black OMT mark; the Express checkout button, the button under Buy
+   now, the payment box and the OMT Pay page (the same page as Whish Money) */
+.xpay--omt { background: #FFDA00; }
+.xpay--omt .xpay__text { color: #111111; }
+.xpay--omt:hover { background: #F2CF00; }
+section[data-checkout] .express__row .xpay--omt { gap: 6px; }
+section[data-checkout] .express__row .xpay--omt .xpay__text { text-transform: none !important; font: 700 20px/1 var(--sans); letter-spacing: -.01em; }
+section[data-checkout] .express__row .xpay--omt .xpay__mark { height: 18px; }
+.omt-logo { display: block; width: 32px; height: 32px; border-radius: 7px; }
+.whish-page.is-omt .whish-page__logo { border-radius: 9px; }
+/* three express buttons in one row: on a narrow phone the logos and words shrink a little so nothing is cut off */
+section[data-checkout] .express__row { container-type: inline-size; }
+@supports (width: 1cqw) {
+  section[data-checkout] .express__row .xpay { padding: 0 clamp(4px, 1.6cqw, 12px); }
+  section[data-checkout] .express__row .xpay--whish .xpay__text,
+  section[data-checkout] .express__row .xpay--omt .xpay__text { font-size: clamp(13px, 4.5cqw, 20px); }
+  section[data-checkout] .express__row .xpay--whish .xpay__mark { height: clamp(13px, 4.4cqw, 20px); }
+  section[data-checkout] .express__row .xpay--omt .xpay__mark { height: clamp(12px, 4cqw, 18px); }
+  section[data-checkout] .express__row .xpay--whish, section[data-checkout] .express__row .xpay--omt { gap: clamp(3px, 1.2cqw, 6px); }
+}

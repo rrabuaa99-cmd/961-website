@@ -36,6 +36,7 @@
     // a clear "Test mode" note and takes no real money. It becomes live automatically once a live Stripe key is
     // connected on Netlify (the test note then disappears on its own).
     cardPayments: true,
+    cardBox: false,                      // the Credit card box at checkout and under Buy now (off: replaced by OMT Pay, 28 Dec 2026)
 
     // true shows the card option (Stripe sandbox, test mode) to EVERY visitor. false hides it again
     // (you can still try it with ?cardtest). Stripe's page says "Test mode", and your order email says TEST.
@@ -1236,11 +1237,19 @@
     }, sig);
     // Credit card under Buy now: the same as Buy now, with Credit card already chosen at the checkout
     var payCard = $('[data-buy-card]', box);
-    if (payCard) payCard.hidden = !CONFIG.cardPayments;
+    if (payCard) payCard.hidden = !CONFIG.cardPayments || !CONFIG.cardBox;
     if (payCard) payCard.addEventListener('click', function () {
       if (!need()) return;
       Cart.ensure(id, colour, size);
       store.set('961-pay', 'card', true);
+      go(parseHref('checkout.html'));
+    }, sig);
+    // OMT Pay under Buy now: the same as Buy now, then the OMT Pay page at the checkout (as from Express checkout)
+    var payOmt = $('[data-buy-omt]', box);
+    if (payOmt) payOmt.addEventListener('click', function () {
+      if (!need()) return;
+      Cart.ensure(id, colour, size);
+      store.set('961-pay', 'omt', true);
       go(parseHref('checkout.html'));
     }, sig);
     // Whish Money under Buy now: the same as Buy now, with Whish Money already chosen at the checkout
@@ -1406,7 +1415,17 @@
     // the free-delivery discount code the customer applied (kept for this visit, in this tab)
     function codeKey(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 40); }
     var appliedCode = (function () { try { var c = sessionStorage.getItem('961-code'); return CONFIG.freeDeliveryCodes.indexOf(c) > -1 ? c : ''; } catch (e) { return ''; } })();
-    var cardInput = $('#pay-card', co), quoteInput = $('#pay-quote', co), appleInput = $('#pay-apple', co), whishInput = $('#pay-whish', co);
+    var cardInput = $('#pay-card', co), quoteInput = $('#pay-quote', co), appleInput = $('#pay-apple', co), whishInput = $('#pay-whish', co), omtInput = $('#pay-omt', co);
+    // Whish Money and OMT Pay work the same way: the customer places the order, we send our number for that app to
+    // their phone, and they send the money themselves. Nothing is taken automatically. Both use the same page.
+    var WALLETS = {
+      whish: { name: 'Whish Money', short: 'Whish', app: 'Whish app', account: 'Whish account', number: 'Whish number', logo: 'assets/img/whish-icon.png' },
+      omt: { name: 'OMT Pay', short: 'OMT Pay', app: 'OMT Pay app', account: 'OMT Pay account', number: 'OMT Pay number', logo: 'assets/img/omt-icon.png' }
+    };
+    function isWallet(v) { return v === 'whish' || v === 'omt'; }
+    var walletName = 'whish';                     // the app the wallet page is showing
+    function W(v) { return WALLETS[v] || WALLETS[walletName]; }
+    function walletPageOpen() { return layout.classList.contains('co--whish'); }
     // Apple Pay works on this device: Safari on a Mac that can pay with Apple Pay
     var applePay = (function () { try { return !!(window.ApplePaySession && window.ApplePaySession.canMakePayments()); } catch (e) { return false; } })();
     // an iPhone or iPad (any browser there can use Apple Pay)
@@ -1444,7 +1463,9 @@
       $('#pay-cod', co).closest('.choice').hidden = abroad;
       var noLink = linksOn && Cart.count() > 0 && !cardLinkFor(Cart.items);
       // Credit card on Stripe's own secure fields (every card brand Stripe takes for this account).
-      if (cardInput) cardInput.closest('.choice').hidden = abroad || cardMode === 'off' || (cardMode === 'link' && noLink);
+      if (cardInput) cardInput.closest('.choice').hidden = !CONFIG.cardBox || abroad || cardMode === 'off' || (cardMode === 'link' && noLink);
+      // OMT Pay: a box of its own in Lebanon (and in Express checkout everywhere)
+      if (omtInput) omtInput.closest('.choice').hidden = abroad;
       // Apple Pay: the Express checkout button at the top and a box here. Both show once Netlify is ready, on devices
       // that can use Apple Pay (iPhone, iPad, Safari on a Mac with Apple Pay, and computers, where Apple shows a code to
       // scan with an iPhone; not Android). Shown to customers at the owner's request (27 Dec 2026) while Stripe is still
@@ -1458,13 +1479,13 @@
       cardRedirect.hidden = cardMode === 'inline';
       var unavail = $('[data-card-unavail]', co);
       if (unavail) {
-        unavail.hidden = abroad || !(cardMode === 'link' && noLink);
+        unavail.hidden = !CONFIG.cardBox || abroad || !(cardMode === 'link' && noLink);
         unavail.textContent = 'Card payment isn’t' + ' available for this exact bag yet. Please choose cash on delivery, or order on WhatsApp.';
       }
       quoteInput.closest('.choice').hidden = !abroad;
       var current = form.querySelector('input[name="payment"]:checked');
-      // Whish Money is offered in Lebanon and abroad, so it stays chosen when the destination changes
-      if (!current || (current.closest('.choice').hidden && current !== whishInput)) (abroad ? quoteInput : $('#pay-cod', co)).checked = true;
+      // Whish Money and OMT Pay are offered in Lebanon and abroad on their own page, so they stay chosen while it is open
+      if (!current || (current.closest('.choice').hidden && !(isWallet(current.value) && walletPageOpen()))) (abroad ? quoteInput : $('#pay-cod', co)).checked = true;
       // the payment boxes sit side by side: up to three in a row (four make two rows of two)
       var tiles = $('[data-pay-choices]', co), shownTiles = $$('.choice', tiles).filter(function (c) { return !c.hidden; }).length;
       tiles.style.setProperty('--tiles', shownTiles === 4 ? 2 : Math.max(1, Math.min(3, shownTiles)));
@@ -1591,10 +1612,10 @@
     // the button and the line under it follow the payment method (the chosen row already explains the rest)
     // Apple Pay with Netlify ready: Pay now opens the Apple Pay page
     function appleChosen() { return cardMode === 'inline' && payment() === 'applepay' && dest === 'lebanon'; }
-    function submitLabel() { return inlineCard() || appleChosen() ? 'Pay now' : paysByCard() ? 'Continue to payment' : 'Place order'; }
+    function submitLabel() { return inlineCard() || appleChosen() ? 'Pay now' : paysByCard() ? 'Continue to payment' : isWallet(payment()) && !walletPageOpen() ? 'Continue to ' + W(payment()).name : 'Place order'; }
     function updateSubmit() {
       if (!sending) $('.btn__label', submitBtn).textContent = submitLabel();
-      note.textContent = payment() === 'whish' ? 'Nothing is taken from your Whish account now. You send the money yourself after you order.' : dest !== 'lebanon' ? '' : inlineCard() || appleChosen() ? 'Your order is confirmed as soon as the payment goes through.' : payment() === 'cod' ? 'We call you to arrange delivery.' : '';
+      note.textContent = isWallet(payment()) ? 'Nothing is taken from your ' + W(payment()).account + ' now. You send the money yourself after you order.' : dest !== 'lebanon' ? '' : inlineCard() || appleChosen() ? 'Your order is confirmed as soon as the payment goes through.' : payment() === 'cod' ? 'We call you to arrange delivery.' : '';
       notice.hidden = true;
       cardError('');
       if (inlineCard()) mountCard();
@@ -1656,7 +1677,7 @@
         ['phone', function (v) { return v.replace(/\D/g, '').length >= 7; }]
       ];
       if (dest !== 'lebanon') checks.push(['country', function (v) { return v.trim().length >= 2; }]);
-      if (payment() === 'whish' && !whishExpress) {   // express skips the Whish account fields
+      if (isWallet(payment()) && !whishExpress) {   // express skips the Whish / OMT Pay account fields
         checks.push(['whishName', function (v) { return v.trim().length >= 2; }]);
         checks.push(['whishPhone', function (v) { return v.replace(/\D/g, '').length >= 7; }]);
       }
@@ -1721,7 +1742,7 @@
         return i.qty + ' \u00d7 ' + p.name + ', ' + p.colour + ', size ' + i.size;
       }).join('; ');
       $('[data-whish-total]', panel).textContent = abroad ? money(Cart.subtotal()) + ' + shipping' : money(Cart.subtotal() + (f || 0));
-      $('[data-whish-step2]', panel).textContent = abroad ? 'We send you the shipping cost and our Whish number.' : 'We send our Whish number to your phone.';
+      $('[data-whish-step2]', panel).textContent = abroad ? 'We send you the shipping cost and our ' + W().number + '.' : 'We send our ' + W().number + ' to your phone.';
     }
     // progress bar at the top: Bag (done), Details, Delivery, Payment. A step is done once its details are filled in.
 
@@ -1903,8 +1924,8 @@
         notes: '',
         billing: billingText(),
         payment: payment(), payLabel: payLabel(),
-        whishName: payment() === 'whish' ? field('whishName').value.trim() : '',
-        whishPhone: payment() === 'whish' ? field('whishPhone').value.trim() : '',
+        whishName: isWallet(payment()) ? field('whishName').value.trim() : '',
+        whishPhone: isWallet(payment()) ? field('whishPhone').value.trim() : '',
         placed: placedAt(),
         ship: dest === 'lebanon' ? shipMethod() : '',
         shipLabel: dest === 'lebanon' ? (shipMethod() === 'express' ? 'Express' : 'Standard') : '',
@@ -1937,14 +1958,14 @@
         'Address: ' + o.address,
         'Payment: ' + o.payLabel
       ];
-      if (o.payment === 'whish') out.push('Whish number: ' + o.whishPhone + (o.whishName ? ' (' + o.whishName + ')' : ''));
+      if (isWallet(o.payment)) out.push(W(o.payment).short + ' number: ' + o.whishPhone + (o.whishName ? ' (' + o.whishName + ')' : ''));
       if (o.email) out.push('Email: ' + o.email);
       if (o.notes) out.push('Notes: ' + o.notes);
       if (o.billing && o.billing !== 'Same as shipping address') out.push('Billing address: ' + o.billing);
       return out.join('\n');
     }
     function statusFor(o) {
-      if (o.payment === 'whish') return 'Whish Money';                // the status line says Pending verification
+      if (isWallet(o.payment)) return W(o.payment).name;             // the status line says Pending verification
       if (o.intl) return 'Nothing charged yet. Send the shipping quote and how to pay';
       // Google Pay express checkout (the button above the form)
       if (o.express) return 'Google Pay express checkout (Stripe' + (testPay(o) ? ' TEST' : '') + '), ' + (o.cardPaid ? 'PAID ' + money(o.total) + ' on Stripe' : 'check this payment in your Stripe dashboard before you ship') + '. Find it in Stripe' + (testPay(o) ? ' (sandbox)' : '') + ' under order ' + o.ref + (o.paymentId ? ', payment ' + o.paymentId : '');
@@ -1988,10 +2009,10 @@
         'Order notes': o.notes || 'None',
         'Payment': status
       };
-      if (o.payment === 'whish') {
+      if (isWallet(o.payment)) {
         body['Payment status'] = 'Pending verification';
-        body['Whish Money phone number'] = o.whishPhone;
-        body['Name on Whish account'] = o.whishName;
+        body[W(o.payment).name + ' phone number'] = o.whishPhone;
+        body['Name on ' + W(o.payment).account] = o.whishName;
         body['Country'] = o.dest;
         body['Order date and time'] = o.placed;
       }
@@ -2140,16 +2161,16 @@
       e.preventDefault();
       if (sending) return;
       // Whish Money always goes through its own page: if it is chosen but that page is not open yet, open it instead of submitting here.
-      if (payment() === 'whish' && !layout.classList.contains('co--whish')) { goWhish(false); return; }
+      if (isWallet(payment()) && !walletPageOpen()) { goWallet(payment(), false); return; }
       notice.hidden = true;
       cardError('');
       if (!check()) return;
       var o = collect();
       if (paysByCard()) { if (o.payment === 'applepay' && cardMode === 'inline') payAppleWhenReady(o); else if (inlineCard()) payInline(o); else startCardLink(o); return; }
-      var kind = o.payment === 'whish' ? 'whish' : o.intl ? 'intl' : o.payment;
+      var kind = isWallet(o.payment) ? 'whish' : o.intl ? 'intl' : o.payment;   // 'whish': Whish Money or OMT Pay
       clearPending();
       if (!EMBEDDED && !CONFIG.web3formsKey) { showNotice('Online orders are not switched on yet. Send this order on WhatsApp and we will confirm it there.', o); return; }
-      showConfirmation(o, kind, { preview: EMBEDDED, mail: { status: statusFor(o), subject: kind === 'whish' ? 'New +961 order ' + o.ref + ': ' + totalText(o) + ', Whish Money (pending verification)' : '' } });
+      showConfirmation(o, kind, { preview: EMBEDDED, mail: { status: statusFor(o), subject: kind === 'whish' ? 'New +961 order ' + o.ref + ': ' + totalText(o) + ', ' + W(o.payment).name + ' (pending verification)' : '' } });
     }, sig);
 
     // WhatsApp stays available as a second option
@@ -2165,6 +2186,7 @@
       form.classList.toggle('is-locked', on);
       if (expressApple) expressApple.disabled = on;
       if (expressWhish) expressWhish.disabled = on;
+      if (expressOmt) expressOmt.disabled = on;
       lockCard(on);
     }
 
@@ -2272,7 +2294,7 @@
             // never shown to customers (the owner asked, 28 Dec 2026): a plain message takes its place.
             var testCard = res.error.decline_code === 'test_mode_live_card' || /test mode|stripe\.com\/docs\/testing/i.test(res.error.message || '');
             failInline(testCard
-              ? 'This card can\u2019t be used right now. Your card was not charged. Please choose cash on delivery, or pay with Whish Money.'
+              ? 'This card can\u2019t be used right now. Your card was not charged. Please choose cash on delivery, or pay with OMT Pay or Whish Money.'
               : res.error.type === 'card_error' || res.error.type === 'validation_error'
               ? (res.error.message || 'Your card was declined.') + ' Your card was not charged.'
               : 'The payment did not go through and your card was not charged. Try again, or choose another payment method.', res.error);
@@ -2512,7 +2534,7 @@
         // on the iPhone that scanned the code on a computer
         applephone: ['Payment done.', 'Your ' + (testPay(o) ? 'test ' : '') + 'Apple Pay payment went through.' + (testPay(o) ? ' No real money was taken.' : '') + ' Your order confirmation is on the computer where you ordered. You can close this page.'],
         applephoneBack: ['Payment cancelled.', 'Nothing was charged. Go back to your computer to try again or to choose another way to pay.'],
-        whish: ['Thank you, ' + first + '.', 'We have your order. Your Whish Money payment is pending. ' + (o.intl ? 'We will send the shipping cost to ' + o.dest + ' and our Whish number to ' + o.phone + '. Open your Whish app, send the total' : 'We will send our Whish number to ' + o.phone + ' on WhatsApp or by text message. Open your Whish app, send ' + money(o.total)) + ' to that number and write ' + o.ref + ' in the note. Your order is confirmed as soon as the money arrives.'],
+        whish: ['Thank you, ' + first + '.', 'We have your order. Your ' + W(o.payment).name + ' payment is pending. ' + (o.intl ? 'We will send the shipping cost to ' + o.dest + ' and our ' + W(o.payment).number + ' to ' + o.phone + '. Open your ' + W(o.payment).app + ', send the total' : 'We will send our ' + W(o.payment).number + ' to ' + o.phone + ' on WhatsApp or by text message. Open your ' + W(o.payment).app + ', send ' + money(o.total)) + ' to that number and write ' + o.ref + ' in the note. Your order is confirmed as soon as the money arrives.'],
         whatsapp: ['Thank you, ' + first + '.', 'Your order is ready in WhatsApp. Press send to confirm it, and we will reply with your delivery details.']
       }[kind] || ['Thank you, ' + first + '.', 'We have your order.'];
       $('[data-confirm-title]', node).textContent = copy[0];
@@ -2536,7 +2558,7 @@
       }
       if (kind === 'whish') {
         var wt = $('[data-confirm-txn]', node);
-        wt.textContent = 'We will never ask for your Whish password, PIN or code. Only you can send the money, from your own Whish app.';
+        wt.textContent = 'We will never ask for your ' + W(o.payment).short + ' password, PIN or code. Only you can send the money, from your own ' + W(o.payment).app + '.';
         wt.hidden = false;
       }
       if (kind === 'whatsapp') {
@@ -2589,11 +2611,11 @@
     // Express checkout box above the form: Whish Money and Apple Pay, side by side. Nothing has to be filled in first:
     // Whish opens its own page (with the details and delivery on it); Apple Pay opens the +961 Apple Pay page, and
     // Apple Pay gives the name, phone number and delivery address (in Lebanon).
-    var express = $('[data-express]', co), expressApple = $('[data-express-apple]', co), expressWhish = $('[data-express-whish]', co);
+    var express = $('[data-express]', co), expressApple = $('[data-express-apple]', co), expressWhish = $('[data-express-whish]', co), expressOmt = $('[data-express-omt]', co);
     function payAvail(input) { return !!input && !input.closest('.choice').hidden; }
     function showExpress() {
       if (expressApple) expressApple.hidden = !appleExpressOk;
-      if (express) express.hidden = !(expressWhish || appleExpressOk);
+      if (express) express.hidden = !(expressWhish || expressOmt || appleExpressOk);
     }
     function chooseCard() {
       if (!payAvail(cardInput)) return false;
@@ -2602,14 +2624,36 @@
       updateSubmit();
       return true;
     }
-    function chooseWhish() {
-      if (!whishInput) return false;              // Whish has no box of its own: it is always there through Express checkout
-      whishInput.checked = true;
+    // the wallet page's words and logo, for Whish Money or OMT Pay
+    function brandWalletPage(v) {
+      var w = WALLETS[v], page = $('[data-whish-page]', co);
+      if (!w || !page) return;
+      page.setAttribute('aria-label', 'Pay with ' + w.name);
+      page.classList.toggle('is-omt', v === 'omt');
+      var t = {
+        sub: 'Send the payment yourself from your ' + w.app + ' after you order.',
+        nameLabel: 'Full name on your ' + w.account, nameErr: 'Enter the name on your ' + w.account + '.',
+        phoneLabel: w.name + ' phone number', phoneHint: 'The number your ' + w.account + ' uses.', phoneErr: 'Enter the phone number of your ' + w.account + '.',
+        step3: 'Send the amount from your ' + w.app + ', with your order number in the note.',
+        place: 'Place ' + w.short + ' order',
+        note: 'Nothing is taken from your ' + w.account + ' now. You send the money yourself after you order.'
+      };
+      $$('[data-w]', page).forEach(function (el) { var k = el.getAttribute('data-w'); if (t[k]) el.textContent = t[k]; });
+      var h = $('[data-whish-title]', page); if (h) h.textContent = 'Pay with ' + w.name;
+      var logo = $('[data-w-logo]', page); if (logo) logo.src = w.logo;
+    }
+    function chooseWallet(v) {
+      var input = v === 'omt' ? omtInput : whishInput;
+      if (!input) return false;                   // Whish has no box of its own: it is always there through Express checkout
+      walletName = v;
+      input.checked = true;
       $('[data-pay-error]', co).hidden = true;
+      brandWalletPage(v);
       updateSubmit();
       syncWhish();
       return true;
     }
+    function chooseWhish() { return chooseWallet('whish'); }
     // Whish Money has its own page inside checkout. The customer fills their details and
     // delivery on the main page; Continue checks those, then shows the Whish-only screen.
     function detailsReady() {
@@ -2650,12 +2694,15 @@
     function closeWhishPage() {
       restoreDetails();
       layout.classList.remove('co--whish', 'co--whish-express');
-      // back on the checkout: Whish is not one of the boxes, so the usual choice is picked again
-      if (payment() === 'whish') { (dest !== 'lebanon' ? quoteInput : $('#pay-cod', co)).checked = true; updateSubmit(); }
+      // back on the checkout: Whish is not one of the boxes, so the usual choice is picked again (OMT Pay keeps its box)
+      var cur = form.querySelector('input[name="payment"]:checked');
+      if (cur && isWallet(cur.value) && cur.closest('.choice').hidden) (dest !== 'lebanon' ? quoteInput : $('#pay-cod', co)).checked = true;
+      updateSubmit();
       scrollToEl(express && !express.hidden ? express : $('[data-pay-choices]', co), false, 48);
     }
-    function goWhish(express) {
-      if (!chooseWhish()) return;                 // mark Whish Money as the payment method
+    function goWhish(express) { goWallet('whish', express); }
+    function goWallet(v, express) {
+      if (!chooseWallet(v)) return;               // mark Whish Money or OMT Pay as the payment method
       if (!express) {                             // the regular path fills details first; express collects them on the Whish page
         var bad = detailsReady();
         if (bad.length) {                         // details still missing: stay here and point at the first gap
@@ -2670,7 +2717,7 @@
     if (whishContinue) whishContinue.addEventListener('click', function () { goWhish(false); }, sig);
     if (whishBack) whishBack.addEventListener('click', closeWhishPage, sig);
     if (whishPlace) whishPlace.addEventListener('click', function () {
-      if (!chooseWhish()) return;
+      if (!chooseWallet(walletName)) return;
       if (form.requestSubmit) form.requestSubmit(); else submitBtn.click();
     }, sig);
     // the Apple Pay order: the bag and delivery in Lebanon (standard, or express if picked below). Anything typed in
@@ -2686,6 +2733,7 @@
       return o;
     }
     if (expressWhish) expressWhish.addEventListener('click', function () { if (!sending) goWhish(true); }, sig);
+    if (expressOmt) expressOmt.addEventListener('click', function () { if (!sending) goWallet('omt', true); }, sig);
     if (expressApple) expressApple.addEventListener('click', function () {
       if (sending || !appleExpressOk || !Cart.count()) return;
       notice.hidden = true;
@@ -2697,6 +2745,7 @@
     var payPref = store.get('961-pay', true);
     if (payPref === 'card') { store.del('961-pay', true); chooseCard(); }
     else if (payPref === 'whish') { store.del('961-pay', true); goWhish(true); }   // the Whish page, as from Express checkout
+    else if (payPref === 'omt') { store.del('961-pay', true); goWallet('omt', true); }   // the OMT Pay page, as from Express checkout
 
     // back from Stripe after paying on a payment link: confirm, then (after the stars) email the order marked paid
     var back = null;
