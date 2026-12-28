@@ -15,6 +15,10 @@
     deliveryLebanon: 4,                  // PLACEHOLDER: standard delivery fee in USD inside Lebanon
     deliveryExpress: 6,                  // PLACEHOLDER: express delivery fee in USD inside Lebanon
     freeDeliveryOver: 99,                // orders over this amount (USD, before delivery) get free standard delivery in Lebanon
+    // Discount codes for free delivery in Lebanon (standard and express), typed in the checkout's Discount code box
+    // in any letters, with or without spaces. Keep equal to FREE_DELIVERY_CODES in netlify/functions/lib/catalog.mjs,
+    // which works out the card and Apple Pay amount.
+    freeDeliveryCodes: ['961OFFICIAL'],
 
     // Every order is emailed to your Gmail inbox through Web3Forms (free).
     // This access key is linked to that inbox. It is public by design.
@@ -1399,6 +1403,9 @@
     var cardForm = $('[data-card-form]', co), cardRedirect = $('[data-card-redirect]', co), cardErr = $('[data-card-error]', co);
     var notice = $('[data-send-notice]', co), waAlt = $('[data-wa-order]', co);
     var dest = 'lebanon', sending = false, lastOrder = null, whishExpress = false;
+    // the free-delivery discount code the customer applied (kept for this visit, in this tab)
+    function codeKey(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 40); }
+    var appliedCode = (function () { try { var c = sessionStorage.getItem('961-code'); return CONFIG.freeDeliveryCodes.indexOf(c) > -1 ? c : ''; } catch (e) { return ''; } })();
     var cardInput = $('#pay-card', co), quoteInput = $('#pay-quote', co), appleInput = $('#pay-apple', co), whishInput = $('#pay-whish', co);
     // Apple Pay works on this device: Safari on a Mac that can pay with Apple Pay
     var applePay = (function () { try { return !!(window.ApplePaySession && window.ApplePaySession.canMakePayments()); } catch (e) { return false; } })();
@@ -1469,8 +1476,14 @@
     var shipBlock = $('[data-ship]', co);
     function shipMethod() { var r = $('input[name="shipping"]:checked', co); return r ? r.value : 'standard'; }
     function standardFee() { return deliveryFee(Cart.subtotal()); }   // $4, or Free over the threshold
+    // the delivery fee before any code, and the fee the customer pays (free with a free-delivery code)
+    function feeBeforeCode() {
+      if (dest !== 'lebanon') return null;
+      return shipMethod() === 'express' ? CONFIG.deliveryExpress : standardFee();
+    }
     function fee() {
       if (dest !== 'lebanon') return null;
+      if (appliedCode) return 0;
       return shipMethod() === 'express' ? CONFIG.deliveryExpress : standardFee();
     }
     function render() {
@@ -1487,13 +1500,24 @@
       }).join('');
       var f = fee();
       $('[data-co-subtotal]', co).textContent = cents(Cart.subtotal());
-      var delEl = $('[data-co-delivery]', co);
+      var delEl = $('[data-co-delivery]', co), was = feeBeforeCode(), saved = appliedCode && was ? was : 0;
       delEl.textContent = f === null ? 'Quoted after you order' : f === 0 ? 'Free' : cents(f);
+      if (saved) { var s = doc.createElement('s'); s.className = 'stot__was'; s.textContent = cents(was); delEl.insertBefore(s, delEl.firstChild); }
       delEl.classList.toggle('is-muted', f === null);
+      // the applied code, and what it saves
+      var tags = $('[data-disc-tags]', co), savings = $('[data-co-savings]', co);
+      if (tags) {
+        tags.hidden = !appliedCode;
+        tags.innerHTML = appliedCode ? '<span class="disc__tag"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8.6 1.5h5.1c.45 0 .8.35.8.8v5.1c0 .21-.08.42-.23.57l-6.4 6.4a.8.8 0 0 1-1.13 0L1.63 9.26a.8.8 0 0 1 0-1.13l6.4-6.4c.15-.15.36-.23.57-.23z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><circle cx="11.2" cy="4.8" r="1.1" fill="currentColor"/></svg>' +
+          '<span class="disc__tag-code">' + esc(appliedCode) + '</span><button class="disc__tag-x" type="button" aria-label="Remove discount code ' + esc(appliedCode) + '" data-disc-remove><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></span>' +
+          (f === null ? '<span class="disc__tag-note">Free delivery with this code is for Lebanon only.</span>' : '') : '';
+      }
+      if (savings) { savings.hidden = !saved; $('[data-co-savings-amt]', savings).textContent = cents(saved); }
       // the (?) next to Shipping: the delivery prices and when it arrives
       var tip = $('[data-ship-tip]', co);
       if (tip) tip.textContent = f === null
         ? 'Outside Lebanon, we confirm the shipping cost with you before you pay.'
+        : appliedCode ? 'Your code ' + appliedCode + ' gives you free delivery in Lebanon, standard or express. Estimated delivery: ' + deliveryWindow() + '.'
         : 'Delivery in Lebanon is ' + money(CONFIG.deliveryLebanon) + ' (express ' + money(CONFIG.deliveryExpress) + '), and standard delivery is free on orders over ' + money(CONFIG.freeDeliveryOver) + '. ' + freeDeliveryLine(Cart.subtotal()) + ' Estimated delivery: ' + deliveryWindow() + '.';
       var freeTag = $('[data-co-free-tag]', co);
       if (freeTag) freeTag.hidden = f === null;  // free delivery is for Lebanon only
@@ -1505,8 +1529,8 @@
       if (eta) { eta.hidden = f === null; eta.textContent = 'Estimated delivery: ' + deliveryWindow() + '.'; }
       // the two shipping cards: standard shows $4 (or Free over the threshold), express shows the flat fee
       var stdP = $('[data-ship-std-price]', co), expP = $('[data-ship-exp-price]', co);
-      if (stdP) stdP.textContent = feeText(standardFee());
-      if (expP) expP.textContent = money(CONFIG.deliveryExpress);
+      if (stdP) stdP.textContent = appliedCode ? 'Free' : feeText(standardFee());
+      if (expP) expP.textContent = appliedCode ? 'Free' : money(CONFIG.deliveryExpress);
       var stdD = $('[data-ship-std-dates]', co), expD = $('[data-ship-exp-dates]', co);
       if (stdD) stdD.textContent = standardWindow();
       if (expD) expD.textContent = expressWindow();
@@ -1514,17 +1538,33 @@
       $$('[data-co-count]', co).forEach(function (el) { el.textContent = n + (n === 1 ? ' item' : ' items'); });
     }
     render();
-    // Discount code box, like the example the owner sent (28 Dec 2026). The shop has no discount codes yet, so every
-    // code gets "Enter a valid discount code". A real code would also need the total, the order email and the
-    // card / Apple Pay amount on Netlify to change, so codes are added there together, never here alone.
+    // Discount code box, like the example the owner sent (28 Dec 2026). The codes in CONFIG.freeDeliveryCodes give
+    // free delivery in Lebanon; anything else gets "Enter a valid discount code". The card and Apple Pay amount is
+    // worked out on Netlify from the same list, so a code is always added in both places.
     var discIn = $('[data-disc-input]', co), discBtn = $('[data-disc-apply]', co), discMsg = $('[data-disc-msg]', co), discField = $('[data-disc-field]', co);
     if (discIn && discBtn) {
       var discReset = function () { discMsg.hidden = true; discMsg.textContent = ''; discField.classList.remove('is-error'); discIn.removeAttribute('aria-invalid'); };
+      var codeChanged = function () { render(); showPaymentChoices(); updateSubmit(); };
       var discApply = function () {
         if (!discIn.value.trim()) return;
-        discMsg.textContent = 'Enter a valid discount code'; discMsg.hidden = false;
-        discField.classList.add('is-error'); discIn.setAttribute('aria-invalid', 'true');
+        var k = codeKey(discIn.value);
+        if (CONFIG.freeDeliveryCodes.indexOf(k) < 0) {
+          discMsg.textContent = 'Enter a valid discount code'; discMsg.hidden = false;
+          discField.classList.add('is-error'); discIn.setAttribute('aria-invalid', 'true');
+          return;
+        }
+        appliedCode = k;
+        try { sessionStorage.setItem('961-code', k); } catch (e) {}
+        discIn.value = ''; discBtn.disabled = true; discReset();
+        codeChanged();
       };
+      co.addEventListener('click', function (e) {
+        if (!e.target.closest('[data-disc-remove]')) return;
+        appliedCode = '';
+        try { sessionStorage.removeItem('961-code'); } catch (e2) {}
+        codeChanged();
+        discIn.focus();
+      }, sig);
       discIn.addEventListener('input', function () { discBtn.disabled = !discIn.value.trim(); discReset(); }, sig);
       discIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); discApply(); } }, sig);
       discBtn.addEventListener('click', discApply, sig);
@@ -1869,6 +1909,7 @@
         ship: dest === 'lebanon' ? shipMethod() : '',
         shipLabel: dest === 'lebanon' ? (shipMethod() === 'express' ? 'Express' : 'Standard') : '',
         items: Cart.items.map(function (i) { return { id: i.id, colour: i.colour, size: i.size, qty: i.qty }; }),
+        code: appliedCode,
         subtotal: Cart.subtotal(), fee: f, total: Cart.subtotal() + (f || 0)
       };
     }
@@ -1887,7 +1928,7 @@
         'Order: ' + o.ref,
         itemLines(o).map(function (l) { return '- ' + l; }).join('\n'),
         'Subtotal: ' + money(o.subtotal),
-        'Delivery: ' + (o.fee === null ? 'to be confirmed' : (o.shipLabel ? o.shipLabel + ' ' : '') + feeText(o.fee)),
+        'Delivery: ' + (o.fee === null ? 'to be confirmed' : (o.shipLabel ? o.shipLabel + ' ' : '') + feeText(o.fee) + (o.code && o.fee === 0 ? ' (code ' + o.code + ')' : '')),
         'Total: ' + totalText(o), '',
         'Name: ' + o.name,
         'Phone: ' + o.phone,
@@ -1933,7 +1974,8 @@
         }).join(' | '),
         'Subtotal': money(o.subtotal),
         'Shipping method': o.shipLabel ? o.shipLabel + ' (arrives ' + deliveryWindow() + ')' : 'To be arranged (outside Lebanon)',
-        'Delivery fee': o.fee === null ? 'To be quoted (outside Lebanon)' : o.fee === 0 ? 'Free (order over ' + money(CONFIG.freeDeliveryOver) + ')' : money(o.fee),
+        'Delivery fee': o.fee === null ? 'To be quoted (outside Lebanon)' : o.fee === 0 ? (o.code ? 'Free (discount code ' + o.code + ')' : 'Free (order over ' + money(CONFIG.freeDeliveryOver) + ')') : money(o.fee),
+        'Discount code': o.code ? o.code + (o.intl ? ' (free delivery is for Lebanon only, so it does not apply here)' : ' (free delivery in Lebanon)') : 'None',
         'Total': totalText(o),
         'Full name': o.name,
         'Phone number': o.phone,
@@ -2138,7 +2180,7 @@
     function cardLinkFor(items) {
       var sub = 0;
       items.forEach(function (i) { sub += pv(i.id, i.colour).price * i.qty; });
-      var links = freeDelivery(sub) ? CONFIG.stripeTestLinksFreeDelivery : CONFIG.stripeTestLinks;
+      var links = freeDelivery(sub) || appliedCode ? CONFIG.stripeTestLinksFreeDelivery : CONFIG.stripeTestLinks;
       return (links && links[cardCounts(items)]) || '';
     }
     function startCardLink(o) {
@@ -2186,7 +2228,7 @@
     // then Stripe takes the card (and shows the bank's check, like a code by text, if the bank asks for one).
     // The order email goes out only after Stripe says the money arrived.
     var intent = null;   // the open Stripe payment for this bag, reused if the customer tries again
-    function bagKey(o) { return o.ref + '|' + o.total + '|' + (o.ship || '') + '|' + JSON.stringify(o.items); }
+    function bagKey(o) { return o.ref + '|' + o.total + '|' + (o.ship || '') + '|' + (o.code || '') + '|' + JSON.stringify(o.items); }
     function billingDetails(o) {
       var d = { name: field('cardName').value.trim() || o.name, phone: o.phone || undefined, email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email) ? o.email : undefined };
       if (billSame.checked) { d.address = { line1: o.address.slice(0, 200), city: o.city.slice(0, 200), country: 'LB' }; if (o.postcode) d.address.postal_code = o.postcode.slice(0, 20); }
@@ -2208,7 +2250,7 @@
       var open = intent && intent.key === key ? Promise.resolve(intent) : fetchJson(stripeApi('/api/create-payment'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ items: o.items, ship: o.ship, order: { ref: o.ref, name: o.name, phone: o.phone, email: o.email, city: o.city, address: o.address, notes: o.notes } })
+        body: JSON.stringify({ items: o.items, ship: o.ship, code: o.code || '', order: { ref: o.ref, name: o.name, phone: o.phone, email: o.email, city: o.city, address: o.address, notes: o.notes } })
       }, 20000).then(function (j) {
         if (!j.clientSecret || !/^pi_/.test(j.id || '')) throw new Error('No payment');
         // the server's price must match the bag on screen
@@ -2322,7 +2364,7 @@
       return fetchJson(stripeApi('/api/create-applepay'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ items: o.items, ship: o.ship, order: { ref: o.ref, name: o.name, phone: o.phone, email: o.email, city: o.city, address: o.address, notes: o.notes }, back: location.origin + location.pathname, on: 'phone' })
+        body: JSON.stringify({ items: o.items, ship: o.ship, code: o.code || '', order: { ref: o.ref, name: o.name, phone: o.phone, email: o.email, city: o.city, address: o.address, notes: o.notes }, back: location.origin + location.pathname, on: 'phone' })
       }, 20000).then(function (j) {
         var own = stripeApi('/api/applepay-open/') + j.id;
         if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(j.id || '') || j.url !== own) throw new Error('No payment');
@@ -2633,7 +2675,7 @@
       o.payment = 'applepay'; o.payLabel = 'Apple Pay (express checkout)'; o.expressApple = true;
       o.intl = false; o.dest = 'Lebanon';
       o.ship = ship; o.shipLabel = ship === 'express' ? 'Express' : 'Standard';
-      o.fee = ship === 'express' ? CONFIG.deliveryExpress : standardFee();
+      o.fee = appliedCode ? 0 : ship === 'express' ? CONFIG.deliveryExpress : standardFee();
       o.total = o.subtotal + o.fee;
       o.whishName = ''; o.whishPhone = ''; o.billing = 'Same as shipping address';
       return o;

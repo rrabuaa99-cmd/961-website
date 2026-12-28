@@ -7,7 +7,7 @@
 //
 // Prices come from lib/catalog.mjs, on the server, so a visitor cannot change what they pay.
 
-import { cleanItems, itemsCents, PRODUCTS, COLOURS, deliveryCents, clean, json, preflight, keyMode, stripeReason } from './lib/catalog.mjs';
+import { cleanItems, itemsCents, PRODUCTS, COLOURS, deliveryCents, deliveryCode, clean, json, preflight, keyMode, stripeReason } from './lib/catalog.mjs';
 
 const STRIPE_API_VERSION = '2026-11-18.endive';
 
@@ -30,7 +30,8 @@ export default async (req) => {
 
   // card payments are for delivery in Lebanon: the bag, plus delivery unless the order gets it free
   const subtotal = itemsCents(items);
-  const delivery = deliveryCents(subtotal, body.ship);
+  const code = deliveryCode(body.code);   // a free-delivery discount code, if the customer applied one
+  const delivery = deliveryCents(subtotal, body.ship, code);
   const amount = subtotal + delivery;
 
   const order = body.order || {};
@@ -63,7 +64,8 @@ export default async (req) => {
   const meta = {
     order: ref,
     items: clean(summary, 450),
-    delivery: (body.ship === 'express' ? 'Express ' : '') + (delivery ? `$${delivery / 100}` : 'Free'),
+    delivery: (body.ship === 'express' ? 'Express ' : '') + (delivery ? `$${delivery / 100}` : code ? `Free (code ${code})` : 'Free'),
+    code,
     name,
     phone: clean(order.phone, 60),
     city: clean(order.city, 200),

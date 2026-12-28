@@ -11,8 +11,18 @@ export const DELIVERY_LEBANON_CENTS = 400; // PLACEHOLDER: keep equal to deliver
 export const FREE_DELIVERY_OVER_CENTS = 9900; // orders over this get free delivery; keep equal to freeDeliveryOver in assets/js/site.js
 export const DELIVERY_EXPRESS_CENTS = 600; // express delivery in Lebanon (never free); keep equal to deliveryExpress in assets/js/site.js
 
-// delivery for a bag in Lebanon: express when the customer picked it, otherwise standard (free over the threshold)
-export function deliveryCents(subtotal, ship) {
+// Discount codes that give free delivery in Lebanon (standard and express). Customers can type them in any
+// letters, with or without spaces. Keep equal to freeDeliveryCodes in assets/js/site.js.
+export const FREE_DELIVERY_CODES = ['961OFFICIAL'];
+export function deliveryCode(code) {
+  const k = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 40);
+  return FREE_DELIVERY_CODES.includes(k) ? k : '';
+}
+
+// delivery for a bag in Lebanon: free with a free-delivery code; express when the customer picked it, otherwise
+// standard (free over the threshold)
+export function deliveryCents(subtotal, ship, code) {
+  if (deliveryCode(code)) return 0;
   if (ship === 'express') return DELIVERY_EXPRESS_CENTS;
   return subtotal > FREE_DELIVERY_OVER_CENTS ? 0 : DELIVERY_LEBANON_CENTS;
 }
