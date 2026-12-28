@@ -217,6 +217,7 @@
   function $(s, c) { return (c || doc).querySelector(s); }
   function $$(s, c) { return Array.prototype.slice.call((c || doc).querySelectorAll(s)); }
   function money(n) { return '$' + n; }
+  function cents(n) { return '$' + Number(n).toFixed(2); }   // $19.00, as in the checkout order summary
   // free delivery in Lebanon on orders over CONFIG.freeDeliveryOver
   function freeDelivery(sub) { return sub > CONFIG.freeDeliveryOver; }
   function deliveryFee(sub) { return freeDelivery(sub) ? 0 : CONFIG.deliveryLebanon; }
@@ -1479,18 +1480,26 @@
       if (!n) return;
       linesEl.innerHTML = Cart.items.map(function (i) {
         var p = pv(i.id, i.colour);
-        return '<li class="sline"><div class="sline__media tile--' + p.tile + '"><img src="' + p.thumb + '" alt="' + esc(p.name) + ' in ' + p.colour.toLowerCase() + '" width="600" height="750" loading="lazy" decoding="async"><span class="sline__qty">' + i.qty + '</span></div>' +
-          '<div><p class="sline__name">' + esc(p.name) + '</p><p class="sline__meta">' + p.colour + ' / ' + i.size + ' / Qty ' + i.qty + '</p></div>' +
-          '<p class="sline__price">' + money(p.price * i.qty) + '</p></li>';
+        // like the example the owner sent (28 Dec 2026): picture with the quantity on a badge, the name, "size / colour", the price
+        return '<li class="sline"><div class="sline__media"><img src="' + p.thumb + '" alt="' + esc(p.name) + ' in ' + p.colour.toLowerCase() + '" width="600" height="750" loading="lazy" decoding="async"><span class="sline__qty"><span class="sr-only">Quantity </span>' + i.qty + '</span></div>' +
+          '<p class="sline__name">' + esc(p.name) + '</p><p class="sline__price">' + cents(p.price * i.qty) + '</p>' +
+          '<p class="sline__meta">' + i.size + ' / ' + p.colour + '</p></li>';
       }).join('');
       var f = fee();
-      $('[data-co-subtotal]', co).textContent = money(Cart.subtotal());
-      $('[data-co-delivery]', co).textContent = f === null ? 'Quoted after you order' : feeText(f);
+      $('[data-co-subtotal]', co).textContent = cents(Cart.subtotal());
+      var delEl = $('[data-co-delivery]', co);
+      delEl.textContent = f === null ? 'Quoted after you order' : f === 0 ? 'Free' : cents(f);
+      delEl.classList.toggle('is-muted', f === null);
+      // the (?) next to Shipping: the delivery prices and when it arrives
+      var tip = $('[data-ship-tip]', co);
+      if (tip) tip.textContent = f === null
+        ? 'Outside Lebanon, we confirm the shipping cost with you before you pay.'
+        : 'Delivery in Lebanon is ' + money(CONFIG.deliveryLebanon) + ' (express ' + money(CONFIG.deliveryExpress) + '), and standard delivery is free on orders over ' + money(CONFIG.freeDeliveryOver) + '. ' + freeDeliveryLine(Cart.subtotal()) + ' Estimated delivery: ' + deliveryWindow() + '.';
       var freeTag = $('[data-co-free-tag]', co);
       if (freeTag) freeTag.hidden = f === null;  // free delivery is for Lebanon only
       var freeNote = $('[data-co-free-note]', co);
       if (freeNote) { freeNote.hidden = f !== CONFIG.deliveryLebanon; freeNote.textContent = freeDeliveryLine(Cart.subtotal()); }
-      $('[data-co-total]', co).textContent = money(Cart.subtotal() + (f || 0));
+      $('[data-co-total]', co).textContent = cents(Cart.subtotal() + (f || 0));
       $('[data-co-total-note]', co).hidden = f !== null;
       var eta = $('[data-co-eta]', co);
       if (eta) { eta.hidden = f === null; eta.textContent = 'Estimated delivery: ' + deliveryWindow() + '.'; }
@@ -1505,6 +1514,28 @@
       $$('[data-co-count]', co).forEach(function (el) { el.textContent = n + (n === 1 ? ' item' : ' items'); });
     }
     render();
+    // Discount code box, like the example the owner sent (28 Dec 2026). The shop has no discount codes yet, so every
+    // code gets "Enter a valid discount code". A real code would also need the total, the order email and the
+    // card / Apple Pay amount on Netlify to change, so codes are added there together, never here alone.
+    var discIn = $('[data-disc-input]', co), discBtn = $('[data-disc-apply]', co), discMsg = $('[data-disc-msg]', co), discField = $('[data-disc-field]', co);
+    if (discIn && discBtn) {
+      var discReset = function () { discMsg.hidden = true; discMsg.textContent = ''; discField.classList.remove('is-error'); discIn.removeAttribute('aria-invalid'); };
+      var discApply = function () {
+        if (!discIn.value.trim()) return;
+        discMsg.textContent = 'Enter a valid discount code'; discMsg.hidden = false;
+        discField.classList.add('is-error'); discIn.setAttribute('aria-invalid', 'true');
+      };
+      discIn.addEventListener('input', function () { discBtn.disabled = !discIn.value.trim(); discReset(); }, sig);
+      discIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); discApply(); } }, sig);
+      discBtn.addEventListener('click', discApply, sig);
+    }
+    var shipHelp = $('[data-ship-help]', co), shipTip = $('[data-ship-tip]', co);
+    if (shipHelp && shipTip) {
+      var tipShow = function (on) { shipTip.hidden = !on; shipHelp.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+      shipHelp.addEventListener('click', function (e) { e.stopPropagation(); tipShow(shipTip.hidden); }, sig);
+      doc.addEventListener('click', function (e) { if (!shipTip.hidden && !shipTip.contains(e.target)) tipShow(false); }, sig);
+      doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !shipTip.hidden) { tipShow(false); shipHelp.focus(); } }, sig);
+    }
     doc.addEventListener('961:cart', function () {
       render();
       if (Cart.count()) { showPaymentChoices(); updateSubmit(); }

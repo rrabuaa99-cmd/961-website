@@ -2320,3 +2320,42 @@ section[data-checkout] [data-step-delivery] .ship { margin-top: 28px; }
 .quiz__card-price { margin-top: 8px; }
 .quiz__card-colours { margin-top: 8px; }
 .quiz__card-colours .card__colours-n { font-size: 10px; }
+
+/* Checkout order summary, like the example the owner sent (28 Dec 2026): white, in normal (not capital) letters;
+   each piece as a rounded picture with the quantity on a black badge, the name, "size / colour" in grey and the
+   price; a Discount code box with Apply; then Subtotal · items, Shipping (?) and a large Total with USD. */
+section[data-checkout] .co__summary .summary { display: block; padding: 0; background: #FFFFFF; border-radius: 0; color: #000000; font-family: var(--sans); font-weight: 400; }
+section[data-checkout] .co__summary, section[data-checkout] .co__summary * { text-transform: none !important; letter-spacing: normal !important; }
+section[data-checkout] .co__summary .summary__lines { display: grid; gap: 14px; min-height: max(0px, calc(var(--bag-lines, 0) * 80px - 14px)); }
+section[data-checkout] .co__summary .sline { grid-template-columns: 66px minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0; column-gap: 15px; align-items: center; }
+section[data-checkout] .co__summary .sline__media { grid-row: 1 / span 2; width: 66px; height: 66px; aspect-ratio: auto; box-sizing: border-box; border: 1px solid #E6E6E6; border-radius: 12px; background: #FFFFFF; overflow: visible; }
+section[data-checkout] .co__summary .sline__media img { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); object-fit: cover; object-position: 50% 28%; border-radius: 9px; }
+section[data-checkout] .co__summary .sline__qty { position: absolute; top: -5px; right: -5px; min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border: 2px solid #FFFFFF; border-radius: 9px; background: #000000; color: #FFFFFF; font: 700 12px/20px var(--sans); text-align: center; }
+section[data-checkout] .co__summary .sline__name { grid-column: 2; align-self: end; font: 400 14px/1.35 var(--sans); color: #000000; overflow-wrap: anywhere; }
+section[data-checkout] .co__summary .sline__price { grid-column: 3; grid-row: 1; align-self: end; font: 400 14px/1.35 var(--sans); color: #000000; font-variant-numeric: tabular-nums; }
+section[data-checkout] .co__summary .sline__meta { grid-column: 2 / span 2; align-self: start; margin-top: 1px; font: 400 13px/1.35 var(--sans); color: #707070; }
+/* Discount code */
+section[data-checkout] .co__summary .disc { margin-top: 20px; }
+section[data-checkout] .co__summary .disc__field { display: flex; align-items: center; height: 49px; box-sizing: border-box; border: 1px solid #DADADA; border-radius: 11px; background: #FFFFFF; transition: border-color var(--t-fast, 160ms) ease, box-shadow var(--t-fast, 160ms) ease; }
+section[data-checkout] .co__summary .disc__field:focus-within { border-color: #000000; box-shadow: 0 0 0 1px #000000; }
+section[data-checkout] .co__summary .disc__field.is-error { border-color: #DD1D1D; box-shadow: 0 0 0 1px #DD1D1D; }
+section[data-checkout] .co__summary .disc__input { flex: 1; min-width: 0; height: 100%; padding: 0 14px; border: 0; background: transparent; font: 400 14px/1 var(--sans); color: #000000; outline: none; }
+section[data-checkout] .co__summary .disc__input::placeholder { color: #707070; opacity: 1; }
+section[data-checkout] .co__summary .disc__apply { flex: none; height: 35px; min-width: 58px; margin-right: 6px; padding: 0 12px; box-sizing: border-box; border: 1px solid #ECECEC; border-radius: 8px; background: #FFFFFF; color: #7F7F7F; font: 600 14px/1 var(--sans); cursor: default; transition: background-color var(--t-fast, 160ms) ease, color var(--t-fast, 160ms) ease, border-color var(--t-fast, 160ms) ease; }
+section[data-checkout] .co__summary .disc__apply:not(:disabled) { border-color: #000000; background: #000000; color: #FFFFFF; cursor: pointer; }
+section[data-checkout] .co__summary .disc__msg { margin-top: 8px; font: 400 13px/1.35 var(--sans); color: #DD1D1D; }
+/* Subtotal, Shipping, Total */
+section[data-checkout] .co__summary .stot { display: grid; gap: 6px; margin-top: 20px; font: 400 14px/20px var(--sans); color: #000000; }
+section[data-checkout] .co__summary .stot__row { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+section[data-checkout] .co__summary .stot__row > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+section[data-checkout] .co__summary [data-co-delivery].is-muted { color: #707070; }
+section[data-checkout] .co__summary .stot__ship { display: inline-flex; align-items: center; gap: 6px; }
+section[data-checkout] .co__summary .stot__help { display: inline-grid; place-items: center; width: 20px; height: 20px; margin: -2px 0; padding: 0; border: 0; border-radius: 50%; background: none; color: #707070; cursor: pointer; }
+section[data-checkout] .co__summary .stot__help:hover, section[data-checkout] .co__summary .stot__help[aria-expanded="true"] { color: #000000; }
+section[data-checkout] .co__summary .stot__tip { padding: 10px 12px; border-radius: 8px; background: #F5F5F5; font: 400 13px/1.45 var(--sans); color: #333333; }
+section[data-checkout] .co__summary .stot__row--total { margin-top: 10px; align-items: baseline; }
+section[data-checkout] .co__summary .stot__row--total > span:first-child { font: 700 19px/24px var(--sans); }
+section[data-checkout] .co__summary .stot__amount { display: inline-flex; align-items: baseline; gap: 8px; }
+section[data-checkout] .co__summary .stot__cur { font: 400 12px/1 var(--sans); color: #707070; }
+section[data-checkout] .co__summary [data-co-total] { font: 700 19px/24px var(--sans); color: #000000; }
+section[data-checkout] .co__summary .stot__note { font: 400 13px/1.4 var(--sans); color: #707070; }
