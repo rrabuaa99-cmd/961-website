@@ -2268,7 +2268,12 @@
             if (pis === 'succeeded') return paidInline(o);
             if (pis && pis !== 'requires_payment_method') intent = null;   // start a fresh payment next time
             clearPending();
-            failInline(res.error.type === 'card_error' || res.error.type === 'validation_error'
+            // Stripe's own message about test mode ("Your request was in test mode, but used a non test card...") is
+            // never shown to customers (the owner asked, 28 Dec 2026): a plain message takes its place.
+            var testCard = res.error.decline_code === 'test_mode_live_card' || /test mode|stripe\.com\/docs\/testing/i.test(res.error.message || '');
+            failInline(testCard
+              ? 'This card can\u2019t be used right now. Your card was not charged. Please choose cash on delivery, or pay with Whish Money.'
+              : res.error.type === 'card_error' || res.error.type === 'validation_error'
               ? (res.error.message || 'Your card was declined.') + ' Your card was not charged.'
               : 'The payment did not go through and your card was not charged. Try again, or choose another payment method.', res.error);
             return;

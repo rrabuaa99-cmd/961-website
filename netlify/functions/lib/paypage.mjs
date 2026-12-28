@@ -82,6 +82,8 @@ li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
   function finish(res) {
     if (res && res.type === 'success') { done(); return true; }
     var m = res && res.error && res.error.message;
+    // Stripe's message about test mode is never shown to customers: a plain message takes its place
+    if (m && (/test mode|non test card/i.test(m) || res.error.decline_code === 'test_mode_live_card')) m = 'This card can\u2019t be used right now. Nothing was charged. Please go back and choose cash on delivery, or pay with Whish Money.';
     say(m || 'The payment did not go through. Nothing was charged. Please try again.', true);
     return false;
   }
