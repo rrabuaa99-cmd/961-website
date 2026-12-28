@@ -2300,24 +2300,22 @@ section[data-checkout] [data-step-delivery] .ship { margin-top: 28px; }
 /* the hoodie photos are close-ups: centre each on the hoodie so the taller shape keeps both sleeves in */
 .card .card__img[src*="hoodie-front"] { object-position: 43% 50%; }
 .card .card__img[src*="hoodie-back"] { object-position: 54% 50%; }
-.card .card__info { --n: 13px; background: #F6F6F4; padding: 14px 1px 27px; }
+/* --n is the name size: it follows the card's width (as in the example), from 13px up to 15px on wide cards */
+.card { container-type: inline-size; }
+.card .card__info { --n: 13px; background: #F6F6F4; padding: calc(var(--n) * 1.04) 1px calc(var(--n) * 2.08); }
+@supports (width: 1cqw) { .card .card__info { --n: clamp(13px, 2.6cqw, 15px); } }
 .card .card__name { font-size: var(--n); line-height: 1.2; font-weight: 700; letter-spacing: .035em; color: #000000; }
-.card .card__sub { margin-top: 7px; font-size: calc(var(--n) * .8); line-height: 1.2; font-weight: 400; letter-spacing: .1em; color: #747472; }
-.card .card__prices { margin-top: 8px; gap: 2px 11px; }
+.card .card__sub { margin-top: calc(var(--n) * .555); font-size: calc(var(--n) * .8); line-height: 1.2; font-weight: 400; letter-spacing: .1em; color: #747472; }
+.card .card__prices { margin-top: calc(var(--n) * .59); gap: 2px 11px; }
 .card .card__price { font-size: var(--n); line-height: 1.2; font-weight: 700; letter-spacing: .02em; color: #000000; }
 .card .card__was { font-size: var(--n); line-height: 1.2; font-weight: 500; letter-spacing: .02em; color: #939391; text-decoration-thickness: 1.5px; }
 .card__colours, .quiz__card-colours { display: flex; align-items: center; gap: 4px; margin: 8px 0 0; }
+.card .card__colours { margin-top: calc(var(--n) * .63); }
+.card .card__dot { width: calc(var(--n) * .78); height: calc(var(--n) * .78); }
 .card__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 1px solid transparent; }
 .card__dot--black { background: #000000; }
 .card__dot--white { background: #FFFFFF; border-color: #C9C9C7; }
 .card__colours-n { margin-left: 4px; font-family: var(--plain); font-size: calc(var(--n) * .72); line-height: 1; font-weight: 600; letter-spacing: .15em; color: #70706E; }
-@media (min-width: 1024px) {
-  .card .card__info { --n: 14px; padding: 14px 1px 29px; }
-  .card .card__sub { margin-top: 8px; }
-  .card .card__prices { margin-top: 8px; }
-  .card__colours { margin-top: 9px; }
-  .card__dot { width: 11px; height: 11px; }
-}
 .quiz__card-sub { margin-top: 3px; letter-spacing: .1em; color: #747472; }
 .quiz__card-price { margin-top: 8px; }
 .quiz__card-colours { margin-top: 8px; }
