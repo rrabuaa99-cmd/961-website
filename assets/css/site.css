@@ -2526,8 +2526,6 @@ html.ann-away .ann { opacity: 0; pointer-events: none; }
 
 
 /* Round 2 (29 Dec 2026) */
-/* announcement bar: the long start of the delivery line is dropped on small phones */
-@media (max-width: 479px) { .ann__long { display: none; } }
 /* headline band: brand lines that glide across the page */
 .hband { overflow: hidden; padding-block: clamp(18px, 2.6vw, 34px); border-block: 1px solid var(--line); }
 .hband__track { display: flex; width: max-content; animation: hband 42s linear infinite; }

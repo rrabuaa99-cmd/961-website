@@ -3373,7 +3373,6 @@
   function initAnnounce() {
     var ann = $('[data-ann]'); if (!ann) return;
     var msgs = $$('.ann__msg', ann), i = 0, timer = 0, paused = false, still = prefersReduce();
-    var eta = $('[data-ann-eta]', ann); if (eta) eta.textContent = 'arrives ' + deliveryWindow();
     function show(n) {
       var prev = i;
       i = (n + msgs.length) % msgs.length;
