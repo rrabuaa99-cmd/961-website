@@ -205,7 +205,7 @@
   // One product in one colour, with everything the page needs to show it
   function pv(id, colour) {
     var p = PRODUCTS[id], key = validColour(id, colour), c = p.colours[key];
-    var img = function (view, w) { return 'assets/img/' + c.img + '-' + view + '-' + w + '.webp'; };
+    var img = function (view, w) { return 'assets/img/' + c.img + '-' + view + '-' + w + '.webp?v=22837b5d'; };
     var set = function (view) { return [400, 600, 800, 1000, 1200, 1500].map(function (w) { return img(view, w) + ' ' + w + 'w'; }).join(', '); };
     return {
       id: id, name: p.name, price: p.price, url: p.url, colourKey: key, colour: c.label,
@@ -397,6 +397,34 @@
     $$('[data-free-del]', cartEl).forEach(function (el) { el.classList.toggle('is-free', freeDelivery(Cart.subtotal())); });
     var wa = $('[data-cart-wa]', cartEl);
     if (wa) wa.href = waLink(n ? cartMessage() : "Hi +961, I'd like to place an order.");
+    renderBagExtras(n);
+  }
+  // In the bag: offer the other piece (one tap on a size adds it), and say when the order arrives.
+  function renderBagExtras(n) {
+    var body = $('.drawer__body', cartEl), foot = $('[data-cart-foot]', cartEl);
+    if (!body || !foot) return;
+    var up = $('[data-upsell]', cartEl);
+    if (!up) { up = doc.createElement('div'); up.className = 'upsell'; up.setAttribute('data-upsell', ''); body.appendChild(up); }
+    var has = {}; Cart.items.forEach(function (i) { has[i.id] = true; });
+    var other = has.hoodie && !has.tshirt ? 'tshirt' : has.tshirt && !has.hoodie ? 'hoodie' : '';
+    up.hidden = !n || !other;
+    if (other && up.getAttribute('data-for') !== other) {
+      var v = pv(other, colourKeys(other)[0]);
+      up.setAttribute('data-for', other);
+      up.innerHTML = '<p class="upsell__label">Complete the set</p><div class="upsell__card">' +
+        '<a class="upsell__media tile--' + v.tile + '" href="' + v.url + '" tabindex="-1" aria-hidden="true"><img src="' + v.thumb + '" alt="" loading="lazy" decoding="async"></a>' +
+        '<div><p class="upsell__name">' + esc(v.name) + '</p><p class="upsell__price">' + money(v.price) + '</p>' +
+        '<div class="upsell__sizes" role="group" aria-label="Add the ' + esc(v.name) + ' to your bag"><span>Add</span>' +
+        SIZES.map(function (z) { return '<button type="button" data-upsell-add="' + z + '" data-id="' + other + '" aria-label="Add the ' + esc(v.name) + ' in size ' + z + '">' + z + '</button>'; }).join('') +
+        '</div></div></div>';
+    }
+    var eta = $('[data-cart-eta]', cartEl);
+    if (!eta) {
+      eta = doc.createElement('p'); eta.className = 'drawer__eta'; eta.setAttribute('data-cart-eta', '');
+      var fd = $('[data-free-del]', foot); if (fd) fd.insertAdjacentElement('afterend', eta); else foot.insertBefore(eta, foot.firstChild);
+    }
+    eta.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5h11v10h-11zM13.5 9.5h4l3 3.5v3.5h-7"/><circle cx="6.5" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/></svg>' +
+      '<span>Order today, arrives ' + esc(deliveryWindow()) + ' in Lebanon</span>';
   }
   if (cartEl) {
     cartEl.addEventListener('click', function (e) {
@@ -3093,6 +3121,7 @@
     initFaqSearch(sig);
     initProduct(sig);
     initQuickAdd(sig);
+    initShare(sig);
     initLook(sig);
     initAccordions(sig);
     initSizeGuideLinks(sig);
@@ -3344,6 +3373,7 @@
   function initAnnounce() {
     var ann = $('[data-ann]'); if (!ann) return;
     var msgs = $$('.ann__msg', ann), i = 0, timer = 0, paused = false, still = prefersReduce();
+    var eta = $('[data-ann-eta]', ann); if (eta) eta.textContent = 'arrives ' + deliveryWindow();
     function show(n) {
       var prev = i;
       i = (n + msgs.length) % msgs.length;
@@ -3456,7 +3486,32 @@
     doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); }, sig);
   }
 
+  // Share on product pages: the phone's share sheet, or the link copied where there is none.
+  function initShare(sig) {
+    $$('[data-share]', mainEl).forEach(function (b) {
+      var label = $('.share-btn__label', b);
+      function said(t) { label.textContent = t; b.classList.add('is-done'); clearTimeout(b._t); b._t = setTimeout(function () { label.textContent = 'Share'; b.classList.remove('is-done'); }, 2200); }
+      b.addEventListener('click', function () {
+        var url = location.href.split('#')[0].split('?')[0], title = doc.title;
+        if (navigator.share) { navigator.share({ title: title, text: title, url: url }).catch(function () {}); return; }
+        function fallback() {
+          var t = doc.createElement('textarea'); t.value = url; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+          doc.body.appendChild(t); t.select(); var ok = false; try { ok = doc.execCommand('copy'); } catch (e) { /* ignore */ } t.remove();
+          said(ok ? 'Link copied' : 'Copy the link above');
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { said('Link copied'); }, fallback);
+        else fallback();
+      }, sig);
+    });
+  }
+
   function boot() {
+    if (cartEl) cartEl.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-upsell-add]'); if (!b) return;
+      var id = b.getAttribute('data-id'); if (!PRODUCTS[id]) return;
+      Cart.add(id, colourKeys(id)[0], b.getAttribute('data-upsell-add'), 1);
+      bounceCart();
+    });
     initAnnounce();
     initNewsletter();
     renderCart();
