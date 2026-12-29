@@ -205,7 +205,7 @@
   // One product in one colour, with everything the page needs to show it
   function pv(id, colour) {
     var p = PRODUCTS[id], key = validColour(id, colour), c = p.colours[key];
-    var img = function (view, w) { return 'assets/img/' + c.img + '-' + view + '-' + w + '.webp?v=22837b5d'; };
+    var img = function (view, w) { return 'assets/img/' + c.img + '-' + view + '-' + w + '.webp?v=15940c58'; };
     var set = function (view) { return [400, 600, 800, 1000, 1200, 1500].map(function (w) { return img(view, w) + ' ' + w + 'w'; }).join(', '); };
     return {
       id: id, name: p.name, price: p.price, url: p.url, colourKey: key, colour: c.label,
@@ -1813,8 +1813,8 @@
         var font = new URL('assets/fonts/inter-latin-400-normal.woff2', location.href).href;
         var elements = stripe.elements({ fonts: [{ family: 'Inter', src: 'url(' + font + ')', weight: '400', style: 'normal' }], locale: 'en' });
         var style = {
-          base: { color: '#1E1E1E', fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif', fontSize: '16px', fontWeight: '400', lineHeight: '20px', '::placeholder': { color: '#8A8A8A' } },
-          invalid: { color: '#D91B1B' }
+          base: { color: '#F5F1E9', fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif', fontSize: '16px', fontWeight: '400', lineHeight: '20px', '::placeholder': { color: '#8F8983' } },
+          invalid: { color: '#FF5C5C' }
         };
         cardEls = {};
         var waiting = CARD_FIELDS.length;

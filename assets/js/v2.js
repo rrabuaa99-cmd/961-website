@@ -5,8 +5,8 @@
   'use strict';
   var doc = document, root = doc.documentElement;
   var PRODUCTS = {
-    tshirt: { name: 'The +961 Tee', price: 13, url: 't-shirt.html', colour: 'white', thumb: 'assets/img/wood-tee-front-200.webp' },
-    hoodie: { name: 'The +961 Hoodie', price: 19, url: 'hoodie.html', colour: 'black', thumb: 'assets/img/wood-hoodie-front-200.webp' }
+    tshirt: { name: 'The +961 Tee', price: 13, url: 't-shirt.html', colour: 'white', thumb: 'assets/img/p-tee-front-200.webp' },
+    hoodie: { name: 'The +961 Hoodie', price: 19, url: 'hoodie.html', colour: 'black', thumb: 'assets/img/p-hoodie-front-200.webp' }
   };
   var SIZES = ['S', 'M', 'L'];
   var KEY = '961-cart';

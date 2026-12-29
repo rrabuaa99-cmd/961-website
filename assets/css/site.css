@@ -2559,3 +2559,94 @@ html.ann-away .ann { opacity: 0; pointer-events: none; }
 .upsell__sizes button:active { transform: scale(.94); }
 .drawer__eta { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--muted); }
 .drawer__eta svg { flex: none; width: 18px; height: 18px; }
+
+/* ==========================================================================
+   Black checkout (29 Dec 2026): the owner asked for a black background on the
+   checkout, to match the rest of the shop. The layout, the words and the
+   buttons stay the same; only the colours change so everything stays easy
+   to read. The colours are the shop's own: near-black #080706 and cream.
+   ========================================================================== */
+html { color-scheme: dark; scrollbar-color: #3A3632 #080706; }
+html, body { background: #080706; }
+[data-theme="light"], [data-theme="dark"] {
+  --bg: #080706;
+  --fg: #F5F1E9;
+  --muted: #A39D96;
+  --line: rgba(255, 255, 255, .14);
+  --line-strong: rgba(255, 255, 255, .32);
+  --field: #141210;
+  background-color: #080706;
+  color: var(--fg);
+}
+[data-theme="dark"] ::selection, ::selection { background: #F5F1E9; color: #080706; }
+.header[data-theme="light"], .header[data-theme="dark"] { --hbg: #080706; }
+.intro, .curtain { background: #080706; color: #F5F1E9; }
+.cookie[data-theme="dark"] { box-shadow: 0 12px 32px -12px rgba(0, 0, 0, .8); }
+
+section[data-checkout], section[data-checkout] [data-theme] {
+  --co-tint: rgba(47, 116, 232, .16);
+  --co-border: rgba(255, 255, 255, .34);
+  --co-line: rgba(255, 255, 255, .16);
+  --co-ink: #F5F1E9;
+  --co-sub: #A39D96;
+  --co-error: #FF5C5C;
+  --bg: #080706;
+  --fg: var(--co-ink);
+  --muted: var(--co-sub);
+  --line: var(--co-line);
+  --line-strong: var(--co-border);
+  --field: #100E0C;
+  background: #080706;
+  background-image: none;
+  color: var(--co-ink);
+}
+/* text boxes, ticks and round marks */
+section[data-checkout] .field__input, section[data-checkout] .field__input:focus { background: #100E0C; color: var(--co-ink); }
+section[data-checkout] .field__input::placeholder, section[data-checkout] .cfield__input::placeholder, section[data-checkout] .cfield__el:empty::before { color: #8F8983; }
+section[data-checkout] .choice__mark, section[data-checkout] .check__box { background: #100E0C; }
+section[data-checkout] .cfield__box { background: #100E0C; }
+section[data-checkout] .cfield__icon { color: var(--co-sub); }
+section[data-checkout] .cfield__tip, section[data-checkout] .brand-more__tip { background: #F5F1E9; color: #080706; }
+section[data-checkout] .brand-more__tip::after { border-top-color: #F5F1E9; }
+section[data-checkout] .brand-more__btn { border-color: var(--co-line); background: #100E0C; }
+section[data-checkout] .cardform__error { background: rgba(255, 92, 92, .1); }
+/* boxes and panels */
+section[data-checkout] .pay-unavail, section[data-checkout] .choice__panel, section[data-checkout] .whish__review, section[data-checkout] .free-tag { background: #100E0C; }
+section[data-checkout] .choices--tiles > .choice > label { border-color: var(--co-line); background: #100E0C; }
+section[data-checkout] .choices--tiles > .choice > label:hover { border-color: var(--co-border); }
+section[data-checkout] .choices--tiles > .choice > input:checked + label { background: #100E0C; }
+section[data-checkout] .choices--tiles .choice__panel { background: none; }
+section[data-checkout] .confirm { background: #080706; }
+section[data-checkout] .btn--outline { --btn-bg: transparent; --btn-fg: var(--co-ink); --btn-bd: var(--co-border); --btn-hover-bg: #141210; --btn-hover-fg: var(--co-ink); }
+/* express checkout: the Apple Pay button turns white, as Apple asks for dark pages */
+.express__title, .express__or { color: #A39D96; }
+.xpay--wallet { background: #FFFFFF; }
+.xpay--wallet:hover { background: #E9E9E9; }
+.xpay--wallet .xpay__text, .xpay--wallet .xpay__mark--apple { color: #000000; }
+/* order summary */
+section[data-checkout] .summary, section[data-checkout] .co__summary .summary { background: transparent; color: var(--co-ink); }
+section[data-checkout] .sline__media, section[data-checkout] .co__summary .sline__media { border-color: rgba(255, 255, 255, .16); background: #000000; }
+section[data-checkout] .co__summary .sline__qty { border-color: #080706; background: #F5F1E9; color: #080706; }
+section[data-checkout] .co__summary .sline__name, section[data-checkout] .co__summary .sline__price, section[data-checkout] .co__summary .stot, section[data-checkout] .co__summary [data-co-total] { color: var(--co-ink); }
+section[data-checkout] .co__summary .sline__meta, section[data-checkout] .co__summary [data-co-delivery].is-muted, section[data-checkout] .co__summary .stot__help, section[data-checkout] .co__summary .stot__cur, section[data-checkout] .co__summary .stot__note, section[data-checkout] .co__summary .disc__tag-x, section[data-checkout] .co__summary .disc__tag-note, section[data-checkout] .co__summary .stot__was { color: var(--co-sub); }
+section[data-checkout] .co__summary .stot__help:hover, section[data-checkout] .co__summary .stot__help[aria-expanded="true"] { color: var(--co-ink); }
+section[data-checkout] .co__summary .stot__tip { background: #141210; color: #DCD7CF; }
+section[data-checkout] .co__summary .disc__field { border-color: rgba(255, 255, 255, .2); background: #100E0C; }
+section[data-checkout] .co__summary .disc__field:focus-within { border-color: #F5F1E9; box-shadow: 0 0 0 1px #F5F1E9; }
+section[data-checkout] .co__summary .disc__field.is-error { border-color: var(--co-error); box-shadow: 0 0 0 1px var(--co-error); }
+section[data-checkout] .co__summary .disc__input { color: var(--co-ink); }
+section[data-checkout] .co__summary .disc__input::placeholder { color: #8F8983; }
+section[data-checkout] .co__summary .disc__apply { border-color: rgba(255, 255, 255, .12); background: #1A1816; color: #8F8983; }
+section[data-checkout] .co__summary .disc__apply:not(:disabled) { border-color: #F5F1E9; background: #F5F1E9; color: #080706; }
+section[data-checkout] .co__summary .disc__msg { color: var(--co-error); }
+section[data-checkout] .co__summary .disc__tag { background: #1F1C1A; color: #E8E3DB; }
+section[data-checkout] .co__summary .disc__tag-x:hover { background: #2E2A27; color: var(--co-ink); }
+section[data-checkout] .choice > label { background: #100E0C; }
+section[data-checkout] .choice > input:checked + label { background: var(--co-tint); }
+section[data-checkout] .choices--tiles > .choice > label, section[data-checkout] .choices--tiles > .choice > input:checked + label { background: #100E0C; }
+/* product photos now have a black background, so their tiles are black too */
+.tile--light, .tile--dark, [data-theme="dark"] .tile--light, [data-theme="dark"] .tile--dark, .drawer .tile--light { background: #000000; }
+/* blue words are a little lighter on black so they stay easy to read */
+section[data-checkout] .text-link, section[data-checkout] .summary__edit, section[data-checkout] .apwait__links a, section[data-checkout] .cfield__clear { color: #7AAEFF; }
+/* pop-ups get a thin edge so they stand out from the black page */
+.modal__panel { box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 24px 60px -20px rgba(0, 0, 0, .9); }
