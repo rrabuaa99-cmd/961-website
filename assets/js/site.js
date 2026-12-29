@@ -298,7 +298,8 @@
       requestAnimationFrame(rafLoop);
     }
   }
-  function headerOffset() { return ($('#header') || { offsetHeight: 72 }).offsetHeight; }
+  // the header row only: the announcement bar above it slides away once the page has scrolled
+  function headerOffset() { var h = $('#header'); if (!h) return 72; var a = $('[data-ann]', h); return h.offsetHeight - (a ? a.offsetHeight : 0); }
   function scrollToY(y, immediate) {
     if (lenis) lenis.scrollTo(y, { immediate: !!immediate, force: true, duration: 1.1 });
     else window.scrollTo({ top: y, behavior: immediate || reduce ? 'auto' : 'smooth' });
@@ -3091,6 +3092,8 @@
     initEta();
     initFaqSearch(sig);
     initProduct(sig);
+    initQuickAdd(sig);
+    initLook(sig);
     initAccordions(sig);
     initSizeGuideLinks(sig);
     initTabs(sig);
@@ -3128,6 +3131,8 @@
     var u;
     try { u = new URL(href, location.href); } catch (e) { return null; }
     if (u.origin !== location.origin) return null;
+    // only pages in the shop's own folder (the exchange page at returns/ is a separate site)
+    if (u.pathname.slice(0, u.pathname.lastIndexOf('/')) !== location.pathname.slice(0, location.pathname.lastIndexOf('/'))) return null;
     var file = u.pathname.split('/').pop() || 'index.html';
     var m = /^([a-z0-9-]+)\.html$/.exec(file);
     if (!m || ROUTES.indexOf(m[1]) < 0) return null;
@@ -3334,7 +3339,126 @@
   doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'visible') checkVersion(); });
 
   /* ------------------------------------------------------------------ boot */
+  // Announcement bar: short, true shop facts that take turns every few seconds (paused while pointed at or focused,
+  // and never moving on its own for people who ask for less motion). It slides away once the page scrolls.
+  function initAnnounce() {
+    var ann = $('[data-ann]'); if (!ann) return;
+    var msgs = $$('.ann__msg', ann), i = 0, timer = 0, paused = false, still = prefersReduce();
+    function show(n) {
+      var prev = i;
+      i = (n + msgs.length) % msgs.length;
+      msgs.forEach(function (m, k) {
+        m.classList.toggle('is-active', k === i);
+        m.classList.toggle('is-out', k === prev && k !== i);
+        m.setAttribute('aria-hidden', k === i ? 'false' : 'true');
+        var a = m.querySelector('a'); if (a) a.tabIndex = k === i ? 0 : -1;
+      });
+    }
+    function tick() {
+      clearTimeout(timer);
+      if (still || msgs.length < 2) return;
+      timer = setTimeout(function () { if (!paused && !doc.hidden) show(i + 1); tick(); }, 4500);
+    }
+    var prevBtn = $('[data-ann-prev]', ann), nextBtn = $('[data-ann-next]', ann);
+    if (prevBtn) prevBtn.addEventListener('click', function () { show(i - 1); tick(); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { show(i + 1); tick(); });
+    ann.addEventListener('mouseenter', function () { paused = true; });
+    ann.addEventListener('mouseleave', function () { paused = false; });
+    ann.addEventListener('focusin', function () { paused = true; });
+    ann.addEventListener('focusout', function () { paused = false; });
+    show(0); tick();
+    var away = null, raf = 0;
+    function check() { raf = 0; var on = (window.scrollY || 0) > 24; if (on !== away) { away = on; root.classList.toggle('ann-away', on); } }
+    window.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(check); }, { passive: true });
+    check();
+  }
+
+  // The +961 email list in the footer: each sign-up is emailed to the shop (the same form service as orders).
+  // The footer stays put when pages change, so this is set up once.
+  function initNewsletter() {
+    var f = $('[data-news]'); if (!f) return;
+    var input = f.elements.email, btn = $('.fnews__btn', f), msg = $('[data-news-msg]', f), field = $('.fnews__field', f), busy = false;
+    function say(text, kind) { msg.textContent = text; msg.classList.toggle('is-error', kind === 'error'); msg.classList.toggle('is-ok', kind === 'ok'); field.classList.toggle('is-error', kind === 'error'); }
+    input.addEventListener('input', function () { if (field.classList.contains('is-error')) say('', ''); });
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (busy) return;
+      var email = input.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { say('Enter a valid email address.', 'error'); input.focus(); return; }
+      if (f.elements.botcheck && f.elements.botcheck.checked) { say('You are on the list. Thank you.', 'ok'); return; }
+      function done() { busy = false; btn.disabled = false; say('You are on the list. Thank you.', 'ok'); input.value = ''; store.set('961-news', '1'); }
+      if (EMBEDDED || !CONFIG.web3formsKey) { done(); return; }
+      busy = true; btn.disabled = true; say('Adding you…', '');
+      var data = new FormData();
+      data.append('access_key', CONFIG.web3formsKey);
+      data.append('subject', 'New +961 email list sign-up: ' + email);
+      data.append('from_name', '+961 Website');
+      data.append('Email', email);
+      data.append('Signed up on', location.pathname.split('/').pop() || 'index.html');
+      data.append('Date', new Date().toLocaleString('en-GB', { timeZone: 'Asia/Beirut' }) + ' (Beirut time)');
+      fetch(ORDER_ENDPOINT, { method: 'POST', headers: { Accept: 'application/json' }, body: data })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.success === false) throw new Error('send'); }); })
+        .then(done)
+        .catch(function () { busy = false; btn.disabled = false; say('That did not go through. Please try again in a moment.', 'error'); });
+    });
+  }
+
+  // Quick add: pick a size, then add the piece to the bag without leaving the page.
+  function initQuickAdd(sig) {
+    $$('[data-qa]', mainEl).forEach(function (box) {
+      var id = box.getAttribute('data-qa'), p = PRODUCTS[id]; if (!p) return;
+      var btn = $('[data-qa-add]', box), label = $('.qa__label', box), msg = $('.qa__msg', box), sizes = $('.qa__sizes', box);
+      var idle = label.textContent;
+      function chosen() { var r = $('input:checked', box); return r ? r.value : ''; }
+      $$('input[type=radio]', box).forEach(function (r) { r.addEventListener('change', function () { msg.textContent = ''; msg.classList.remove('is-error'); }, sig); });
+      sizes.addEventListener('animationend', function () { sizes.classList.remove('is-shaking'); }, sig);
+      btn.addEventListener('click', function () {
+        var size = chosen();
+        if (!size) {
+          msg.textContent = 'Choose a size first.'; msg.classList.add('is-error');
+          sizes.classList.remove('is-shaking'); void sizes.offsetWidth; sizes.classList.add('is-shaking');
+          var first = $('input', box); if (first) first.focus({ preventScroll: true });
+          return;
+        }
+        Cart.add(id, colourKeys(id)[0], size, 1);
+        bounceCart();
+        msg.classList.remove('is-error');
+        msg.innerHTML = 'Added to your bag, size ' + esc(size) + '. <button type="button">View bag</button>';
+        $('button', msg).addEventListener('click', function () { openLayer(cartEl, { scrim: true }); });
+        btn.classList.remove('is-added'); void btn.offsetWidth; btn.classList.add('is-added');
+        label.textContent = 'Added';
+        clearTimeout(btn._t);
+        btn._t = setTimeout(function () { label.textContent = idle; btn.classList.remove('is-added'); }, 2200);
+      }, sig);
+    });
+  }
+
+  // Shop the look: the + points on the photo open a small card for each piece and light up its row beside the photo.
+  function initLook(sig) {
+    var stage = $('[data-look]', mainEl); if (!stage) return;
+    var dots = $$('[data-look-dot]', stage);
+    function close() {
+      dots.forEach(function (d) { d.setAttribute('aria-expanded', 'false'); d.parentNode.classList.remove('is-open'); $('#' + d.getAttribute('aria-controls')).hidden = true; });
+      $$('[data-look-item]', mainEl).forEach(function (it) { it.classList.remove('is-active'); });
+    }
+    dots.forEach(function (d) {
+      d.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = d.getAttribute('aria-expanded') === 'true';
+        close();
+        if (open) return;
+        d.setAttribute('aria-expanded', 'true'); d.parentNode.classList.add('is-open');
+        $('#' + d.getAttribute('aria-controls')).hidden = false;
+        var it = $('[data-look-item="' + d.getAttribute('data-look-dot') + '"]', mainEl); if (it) it.classList.add('is-active');
+      }, sig);
+    });
+    doc.addEventListener('click', function (e) { if (!e.target.closest('.look__pop')) close(); }, sig);
+    doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); }, sig);
+  }
+
   function boot() {
+    initAnnounce();
+    initNewsletter();
     renderCart();
     if (EMBEDDED && location.hash) {
       // The preview always opens on the home page, never on the last page visited.
