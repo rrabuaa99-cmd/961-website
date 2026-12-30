@@ -2650,3 +2650,10 @@ section[data-checkout] .choices--tiles > .choice > label, section[data-checkout]
 section[data-checkout] .text-link, section[data-checkout] .summary__edit, section[data-checkout] .apwait__links a, section[data-checkout] .cfield__clear { color: #7AAEFF; }
 /* pop-ups get a thin edge so they stand out from the black page */
 .modal__panel { box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 24px 60px -20px rgba(0, 0, 0, .9); }
+/* Checkout top bar (30 Dec 2026): only Back and the +961 logo, the way the owner asked.
+   The menu, the links, Instagram, WhatsApp and the bag button are hidden on this page only. */
+html[data-page="checkout"] .header .menu-toggle,
+html[data-page="checkout"] .header .nav,
+html[data-page="checkout"] .header .header__right > * { display: none !important; }
+html[data-page="checkout"] .header .back-btn { margin-left: -4px; margin-right: 0; }
+html[data-page="checkout"] .header .back-btn::after { display: none; }
