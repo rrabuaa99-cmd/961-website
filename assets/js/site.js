@@ -15,6 +15,9 @@
     deliveryLebanon: 4,                  // PLACEHOLDER: standard delivery fee in USD inside Lebanon
     deliveryExpress: 6,                  // PLACEHOLDER: express delivery fee in USD inside Lebanon
     freeDeliveryOver: 99,                // orders over this amount (USD, before delivery) get free standard delivery in Lebanon
+    // The only countries at checkout (30 Dec 2026, the owner's request). Both get exactly the same: the same
+    // delivery fees, free delivery over freeDeliveryOver, the discount codes, Cash on delivery and delivery time.
+    deliveryCountries: ['Lebanon', 'Syria'],
     // Discount codes for free delivery in Lebanon (standard and express), typed in the checkout's Discount code box
     // in any letters, with or without spaces. Keep equal to FREE_DELIVERY_CODES in netlify/functions/lib/catalog.mjs,
     // which works out the card and Apple Pay amount.
@@ -233,7 +236,7 @@
   function feeText(f) { return f === 0 ? 'Free' : money(f); }
   function freeDeliveryGap(sub) { return Math.floor(CONFIG.freeDeliveryOver - sub) + 1; }  // dollars to add to go over
   function freeDeliveryLine(sub) {
-    return freeDelivery(sub) ? 'Your order gets free delivery in Lebanon.' : 'Add ' + money(freeDeliveryGap(sub)) + ' more for free delivery in Lebanon.';
+    return freeDelivery(sub) ? 'Your order gets free delivery.' : 'Add ' + money(freeDeliveryGap(sub)) + ' more for free delivery.';
   }
   // Estimated delivery in Lebanon: 2 to 4 working days after the order (Monday to Friday, fixed public holidays skipped)
   var HOLIDAYS = ['1-1', '1-6', '2-9', '3-25', '5-1', '5-25', '8-15', '11-22', '12-25'];
@@ -354,7 +357,7 @@
       var p = pv(i.id, i.colour);
       return '- ' + p.waName + ', size ' + i.size + ', quantity ' + i.qty + ': ' + money(p.price * i.qty);
     });
-    return "Hi +961, I'd like to order:\n" + lines.join('\n') + '\nTotal: ' + money(Cart.subtotal()) + (freeDelivery(Cart.subtotal()) ? ' (free delivery in Lebanon)' : ' (delivery not included)');
+    return "Hi +961, I'd like to order:\n" + lines.join('\n') + '\nTotal: ' + money(Cart.subtotal()) + (freeDelivery(Cart.subtotal()) ? ' (free delivery)' : ' (delivery not included)');
   }
 
   var cartEl = $('#cart');
@@ -428,7 +431,7 @@
       var fd = $('[data-free-del]', foot); if (fd) fd.insertAdjacentElement('afterend', eta); else foot.insertBefore(eta, foot.firstChild);
     }
     eta.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5h11v10h-11zM13.5 9.5h4l3 3.5v3.5h-7"/><circle cx="6.5" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/></svg>' +
-      '<span>Order today, arrives ' + esc(deliveryWindow()) + ' in Lebanon</span>';
+      '<span>Order today, arrives ' + esc(deliveryWindow()) + '</span>';
   }
   if (cartEl) {
     cartEl.addEventListener('click', function (e) {
@@ -1571,8 +1574,8 @@
       var tip = $('[data-ship-tip]', co);
       if (tip) tip.textContent = f === null
         ? 'Outside Lebanon, we confirm the shipping cost with you before you pay.'
-        : appliedCode ? 'Your code ' + appliedCode + ' gives you free delivery in Lebanon, standard or express. Estimated delivery: ' + deliveryWindow() + '.'
-        : 'Delivery in Lebanon is ' + money(CONFIG.deliveryLebanon) + ' (express ' + money(CONFIG.deliveryExpress) + '), and standard delivery is free on orders over ' + money(CONFIG.freeDeliveryOver) + '. ' + freeDeliveryLine(Cart.subtotal()) + ' Estimated delivery: ' + deliveryWindow() + '.';
+        : appliedCode ? 'Your code ' + appliedCode + ' gives you free delivery, standard or express. Estimated delivery: ' + deliveryWindow() + '.'
+        : 'Delivery in Lebanon and Syria is ' + money(CONFIG.deliveryLebanon) + ' (express ' + money(CONFIG.deliveryExpress) + '), and standard delivery is free on orders over ' + money(CONFIG.freeDeliveryOver) + '. ' + freeDeliveryLine(Cart.subtotal()) + ' Estimated delivery: ' + deliveryWindow() + '.';
       var freeTag = $('[data-co-free-tag]', co);
       if (freeTag) freeTag.hidden = f === null;  // free delivery is for Lebanon only
       var freeNote = $('[data-co-free-note]', co);
@@ -1655,11 +1658,11 @@
     }
 
     // destination
-    // the Country/Region list: Lebanon, or any other country (shipped after a quote)
+    // the Country/Region list: Lebanon and Syria, treated exactly the same (any other country would be quoted)
     var countrySel = field('country');
     showPaymentChoices();
     function onCountry() {
-      var next = countrySel.value === 'Lebanon' ? 'lebanon' : 'international';
+      var next = CONFIG.deliveryCountries.indexOf(countrySel.value) > -1 ? 'lebanon' : 'international';   // 'lebanon': delivered by us, cash on delivery
       if (next === dest) { syncWhish(); return; }
       dest = next;
       if (shipBlock) shipBlock.hidden = dest !== 'lebanon';   // the shipping method is for Lebanon; abroad is quoted
@@ -1767,7 +1770,7 @@
       if (!wn.hasAttribute('data-typed')) wn.value = fullName();
       if (!wp.hasAttribute('data-typed')) wp.value = field('phone').value.trim();
       var abroad = dest !== 'lebanon', f = fee();
-      $('[data-whish-country]', panel).textContent = abroad ? (field('country').value.trim() || 'Add the country above') : 'Lebanon';
+      $('[data-whish-country]', panel).textContent = abroad ? (field('country').value.trim() || 'Add the country above') : (field('country').value.trim() || 'Lebanon');
       var addr = [fullAddress(), field('city').value.trim(), field('postcode').value.trim()].filter(Boolean).join(', ');
       $('[data-whish-address]', panel).textContent = addr || 'Add your address above';
       $('[data-whish-items]', panel).textContent = Cart.items.map(function (i) {
@@ -1950,7 +1953,7 @@
         email: field('email').value.trim(),
         news: field('news').checked,
         intl: dest !== 'lebanon',
-        dest: dest === 'lebanon' ? 'Lebanon' : field('country').value.trim(),
+        dest: field('country').value.trim() || 'Lebanon',
         city: field('city').value.trim(),
         postcode: field('postcode').value.trim(),
         address: fullAddress(),
@@ -2029,13 +2032,13 @@
         'Subtotal': money(o.subtotal),
         'Shipping method': o.shipLabel ? o.shipLabel + ' (arrives ' + deliveryWindow() + ')' : 'To be arranged (outside Lebanon)',
         'Delivery fee': o.fee === null ? 'To be quoted (outside Lebanon)' : o.fee === 0 ? (o.code ? 'Free (discount code ' + o.code + ')' : 'Free (order over ' + money(CONFIG.freeDeliveryOver) + ')') : money(o.fee),
-        'Discount code': o.code ? o.code + (o.intl ? ' (free delivery is for Lebanon only, so it does not apply here)' : ' (free delivery in Lebanon)') : 'None',
+        'Discount code': o.code ? o.code + (o.intl ? ' (free delivery is for Lebanon and Syria only, so it does not apply here)' : ' (free delivery)') : 'None',
         'Total': totalText(o),
         'Full name': o.name,
         'Phone number': o.phone,
         'Email': o.email || 'Not given',
         'Email me with news and offers': o.news ? 'Yes' : 'No',
-        'Delivery': o.intl ? 'Outside Lebanon: ' + o.dest : 'Lebanon',
+        'Delivery': o.intl ? 'Outside Lebanon: ' + o.dest : o.dest || 'Lebanon',
         'City / area': o.city,
         'Postcode': o.postcode || 'Not given',
         'Full address': o.address,
