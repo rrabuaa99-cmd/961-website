@@ -35,8 +35,12 @@
     // card button under Buy now). On now in TEST mode (Stripe sandbox) at the owner's request: the card form shows
     // a clear "Test mode" note and takes no real money. It becomes live automatically once a live Stripe key is
     // connected on Netlify (the test note then disappears on its own).
-    cardPayments: true,
+    cardPayments: false,                 // off since 30 Dec 2026: the owner wants Cash on delivery only (this also hides Apple Pay)
     cardBox: false,                      // the Credit card box at checkout and under Buy now (off: replaced by OMT Pay, 28 Dec 2026)
+    // Whish Money and OMT Pay at checkout (Express checkout buttons, the OMT Pay box and their own pages).
+    // false since 30 Dec 2026: the owner asked for Cash on delivery only, so no order can come in with a payment
+    // that never arrives. true brings them back exactly as they were.
+    walletPayments: false,
 
     // true shows the card option (Stripe sandbox, test mode) to EVERY visitor. false hides it again
     // (you can still try it with ?cardtest). Stripe's page says "Test mode", and your order email says TEST.
@@ -1494,7 +1498,7 @@
       // Credit card on Stripe's own secure fields (every card brand Stripe takes for this account).
       if (cardInput) cardInput.closest('.choice').hidden = !CONFIG.cardBox || abroad || cardMode === 'off' || (cardMode === 'link' && noLink);
       // OMT Pay: a box of its own in Lebanon (and in Express checkout everywhere)
-      if (omtInput) omtInput.closest('.choice').hidden = abroad;
+      if (omtInput) omtInput.closest('.choice').hidden = abroad || !CONFIG.walletPayments;
       // Apple Pay: the Express checkout button at the top and a box here. Both show once Netlify is ready, on devices
       // that can use Apple Pay (iPhone, iPad, Safari on a Mac with Apple Pay, and computers, where Apple shows a code to
       // scan with an iPhone; not Android). Shown to customers at the owner's request (27 Dec 2026) while Stripe is still
@@ -2644,7 +2648,9 @@
     function payAvail(input) { return !!input && !input.closest('.choice').hidden; }
     function showExpress() {
       if (expressApple) expressApple.hidden = !appleExpressOk;
-      if (express) express.hidden = !(expressWhish || expressOmt || appleExpressOk);
+      if (expressWhish) expressWhish.hidden = !CONFIG.walletPayments;
+      if (expressOmt) expressOmt.hidden = !CONFIG.walletPayments;
+      if (express) express.hidden = !((CONFIG.walletPayments && (expressWhish || expressOmt)) || appleExpressOk);
     }
     function chooseCard() {
       if (!payAvail(cardInput)) return false;
@@ -2731,6 +2737,7 @@
     }
     function goWhish(express) { goWallet('whish', express); }
     function goWallet(v, express) {
+      if (!CONFIG.walletPayments) return;         // Cash on delivery only for now
       if (!chooseWallet(v)) return;               // mark Whish Money or OMT Pay as the payment method
       if (!express) {                             // the regular path fills details first; express collects them on the Whish page
         var bad = detailsReady();
