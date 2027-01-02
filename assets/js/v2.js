@@ -10,6 +10,20 @@
   };
   var SIZES = ['S', 'M', 'L'];
   var KEY = '961-cart';
+  /* Shopify checkout (the owner asked for it, 2 Jan 2027). While `on` is false the bag's Checkout button opens the
+     site's own checkout (checkout.html). When true, the bag is sent to the +961 Shopify store and the customer pays on
+     Shopify's checkout. Safety: if Shopify's prices are not in US dollars or do not match the prices here, or Shopify
+     does not answer, the customer goes to the site's own checkout instead, so nobody is ever charged a wrong price.
+     The token is Shopify's public Storefront token (made to sit in a web page; it cannot change the store). */
+  var SHOPIFY = {
+    on: false,
+    api: 'https://0ytq-f1zkpu-3k.myshopify.com/api/2026-10/graphql.json',
+    token: 'd7256163c844143832576b9ec7981258',
+    variants: {
+      tshirt: { S: '51916318703873', M: '51916318736641', L: '51916318769409' },
+      hoodie: { S: '51916319162625', M: '51916319195393', L: '51916319228161' }
+    }
+  };
   function $(s, c) { return (c || doc).querySelector(s); }
   function $$(s, c) { return Array.prototype.slice.call((c || doc).querySelectorAll(s)); }
   function money(n) { return '$' + n; }
@@ -91,6 +105,8 @@
   doc.addEventListener('click', function (e) {
     var t = e.target.closest ? e.target : null; if (!t) return;
     if (t.closest('[data-bag-open]')) { e.preventDefault(); openBag(); return; }
+    var go = t.closest('.bag__go');
+    if (go && SHOPIFY.on) { e.preventDefault(); toShopify(go); return; }
     if (t.closest('[data-bag-close]') || t.closest('[data-scrim]')) { closeBag(); return; }
     var s = t.closest('[data-step]');
     if (s) { Cart.step(s.getAttribute('data-id'), s.getAttribute('data-size'), +s.getAttribute('data-step')); return; }
@@ -100,6 +116,28 @@
     var a = t.closest('[data-bag] a[href*="#shop"]');
     if (a && $('#shop')) { closeBag(); }
   });
+  // the bag to Shopify: make a Shopify cart with the same pieces, check the prices, then open Shopify's checkout
+  var shopifyBusy = false;
+  function toShopify(go) {
+    if (shopifyBusy || !Cart.count()) return;
+    var own = go.getAttribute('href') || 'checkout.html';
+    var lines = Cart.items.map(function (i) { return { merchandiseId: 'gid://shopify/ProductVariant/' + SHOPIFY.variants[i.id][i.size], quantity: i.qty }; });
+    var label = go.innerHTML;
+    shopifyBusy = true; go.setAttribute('aria-busy', 'true'); go.firstChild.textContent = 'Opening checkout… ';
+    var done = function (url) { shopifyBusy = false; go.removeAttribute('aria-busy'); go.innerHTML = label; location.href = url; };
+    var timer = setTimeout(function () { done(own); }, 12000);
+    fetch(SHOPIFY.api, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Shopify-Storefront-Access-Token': SHOPIFY.token },
+      body: JSON.stringify({ query: 'mutation ($lines: [CartLineInput!]!) { cartCreate(input: { lines: $lines }) { cart { checkoutUrl cost { subtotalAmount { amount currencyCode } } } userErrors { message } } }', variables: { lines: lines } })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      clearTimeout(timer);
+      var c = d && d.data && d.data.cartCreate && d.data.cartCreate.cart;
+      var sub = c && c.cost && c.cost.subtotalAmount;
+      var ok = c && /^https:\/\/[a-z0-9-]+\.myshopify\.com\//.test(c.checkoutUrl || '') && sub && sub.currencyCode === 'USD' && Math.abs(parseFloat(sub.amount) - Cart.subtotal()) < 0.01;
+      done(ok ? c.checkoutUrl : own);
+    }).catch(function () { clearTimeout(timer); done(own); });
+  }
   doc.addEventListener('keydown', function (e) {
     if (!root.classList.contains('bag-open')) return;
     if (e.key === 'Escape') { closeBag(); return; }
